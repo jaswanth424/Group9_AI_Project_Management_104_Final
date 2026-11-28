@@ -188,6 +188,8 @@ def model_measures(df: pd.DataFrame) -> dict:
     out["auc"], out["auc_ci"] = auc_with_ci(pos.astype(int), p)
     prec, prev = out["precision"], out["prevalence"]
     out["lift"] = prec / prev if prec is not None and prev else None
+    pci = out["precision_ci"]
+    out["lift_ci"] = (pci[0] / prev, pci[1] / prev) if pci and prev else None
     return out
 
 

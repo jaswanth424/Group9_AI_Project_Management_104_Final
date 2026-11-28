@@ -34,8 +34,9 @@ def _start_session(request: Request, response: Response, db: Session, user: User
     db.add(AuthSession(token=token, user_id=user.id,
                        expires_at=datetime.now(timezone.utc) + timedelta(hours=SESSION_HOURS)))
     log_action(db, user, "auth.login", user.username, {"method": how})
-    response.set_cookie(COOKIE, token, httponly=True, samesite="lax",
-                        secure=request.app.state.settings.cookie_secure,
+    secure = request.app.state.settings.cookie_secure
+    # Over HTTPS the app may be shown inside a hosting page's frame, which needs SameSite=None
+    response.set_cookie(COOKIE, token, httponly=True, samesite="none" if secure else "lax", secure=secure,
                         max_age=SESSION_HOURS * 3600)
     return user_payload(db, user)
 

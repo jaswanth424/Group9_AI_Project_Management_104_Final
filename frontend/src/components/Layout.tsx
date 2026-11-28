@@ -5,6 +5,7 @@ import { NavLink } from "react-router-dom";
 import { api, simClock, type Status } from "../api";
 import { useAuth } from "../auth";
 import { SECTIONS, visibleNav } from "../nav";
+import { ConcernButton } from "./Concern";
 
 export function useStatus() {
   return useQuery({ queryKey: ["status"], queryFn: () => api<Status>("/api/meta/status"), refetchInterval: 1500 });
@@ -26,7 +27,7 @@ function SideNav() {
   const { me } = useAuth();
   const items = visibleNav(me?.permissions ?? []);
   return (
-    <nav className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
+    <nav className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white print:hidden">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-4">
         <HeartPulse className="h-6 w-6 text-brand-600" aria-hidden />
         <div className="leading-tight">
@@ -79,7 +80,7 @@ function TopBar() {
       {status?.standin_warning && (
         <div className="bg-red-700 px-4 py-1 text-center text-xs font-semibold text-white">{status.standin_warning}</div>
       )}
-      <div className="flex items-center gap-6 px-5 py-2 text-sm">
+      <div className="flex items-center gap-6 px-5 py-2 text-sm print:hidden">
         {status && (
           <>
             <Item label="Simulated time">
@@ -104,6 +105,7 @@ function TopBar() {
           </>
         )}
         <div className="ml-auto flex items-center gap-3">
+          <ConcernButton />
           <div className="text-right leading-tight">
             <div className="text-sm font-medium">{me?.display_name}</div>
             <div className="text-xs text-slate-500">
@@ -132,11 +134,11 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-screen">
+    <div className="flex h-screen print:block print:h-auto">
       <SideNav />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-6 print:overflow-visible">{children}</main>
       </div>
     </div>
   );

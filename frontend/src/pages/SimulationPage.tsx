@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, simClock, type SimState, type SiteSummary } from "../api";
 import { useAuth } from "../auth";
 import { ModeBadge } from "../components/Layout";
+import { Faults, LoadTest, SimSettings, StartingPoints } from "../components/SimTools";
 
 const SPEEDS = [
   { value: 1, label: "1 hour/s" },
@@ -146,6 +147,14 @@ export default function SimulationPage() {
           </tbody>
         </table>
       </div>
+      {control && (
+        <>
+          <StartingPoints />
+          <SimSettings />
+          <Faults />
+          <LoadTest />
+        </>
+      )}
     </div>
   );
 }

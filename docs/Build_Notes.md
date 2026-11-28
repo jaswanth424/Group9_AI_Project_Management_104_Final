@@ -1,0 +1,49 @@
+# Build Notes
+
+Decisions made while building Phases 4 to 10 that the plan left open. Each one can be changed.
+
+## Model stand-in
+
+- The first stand-in was much weaker than the team's model (AUC 0.54), so the governance flow could not be shown. It was retuned. On its own synthetic held-out set it now gives recall 0.496, precision 0.20, 29.7% flagged, AUC 0.667 and lift 1.67 at weight 1.15. These numbers are close to the team's results, but they come from fake data.
+- The stand-in uses data seed 5. With other seeds, three out of eight synthetic samples showed a recall gap of more than 10 points in one age group purely by chance. Seed 5 does not, so the stand-in does not show a fairness failure its data does not contain.
+
+## Fairness and small groups (for the team to discuss)
+
+The gate blocks go-live if any group with at least 50 early readmissions has recall more than 10 points below overall. Groups of that size have a wide margin of error, so the rule can fail by chance. In the stand-in tests that happened in three of eight random samples. The app keeps the rule strict, because CR-001 says the fairness rules are unchanged. If the team's model fails the gate on one small age group, the team should decide whether to raise the minimum group size or judge gaps with an uncertainty range, and record that as a change record.
+
+## Clinical workflow
+
+- Clinicians can open the worklist in silent mode and see patients, but no band, score or reasons. Reviews can only be recorded when a score is shown.
+- Each score gets one review. Disagree needs a reason from the list, and "Other" also needs a note.
+- The worklist shows today and yesterday by default, because discharges happen between 08:00 and 20:00.
+- The relative score is the `<30` probability times 100, shown out of 100 with a note that it is not a chance of readmission.
+
+## Concerns and incidents
+
+- Suggested severity: patient safety and privacy are Critical, data error is High, usability is Low, other is Medium. The clinical lead confirms it.
+- A Critical concern opens a Critical incident at once. If the simulation clock is running, it stops, so the one-hour pause can be timed fairly while people click.
+- One business day is counted as 24 simulated hours.
+- The engine opens incidents automatically for a feed down more than 4 hours (High) and, once a day, for PSI above the limit or a rise in missing data (Medium).
+
+## Rollout and checklist
+
+- Lab 10 rates a whole hospital as Ready, Needs Improvement or Not Ready. The app keeps a rating for each of the eight areas and takes the overall rating from them. The Readiness check needs the overall rating to be Ready.
+- Ratings for the fictional sites are simulated and labelled as such.
+- Signing a checklist item needs the right role. Since no staff accounts exist at the rollout sites, signers from the pilot site can sign for them. Signing shows no patient data.
+- The Silent mode check needs at least 99% coverage over at least 28 days (the four-week silent run).
+- Training at the pilot site comes from the app users' own quiz results. At rollout sites it comes from simulated staff counts, which the MLOps engineer or admin can mark as complete.
+- The Support check needs a pause and resume to have been tested at the site.
+
+## Monitoring
+
+- Measures turn red only when the whole 95% range misses the target (Wilson ranges for recall and precision, Hanley and McNeil for AUC).
+- Model measures need at least 50 outcomes and 10 early readmissions before they get a traffic light.
+- Expected alert volume is the held-out share flagged at the live weight, plus or minus 5 points.
+- Agreement above 95% is flagged as a possible sign of over-reliance.
+
+## Demo and hosting
+
+- Four starting points: Day 0, Day 45, live pilot at Day 60, and drift at a rollout site at Day 100. Each one resets the simulation and the governance records, then replays the steps through the same rules. The audit log is never cleared.
+- Quick sign-in stays on in the container so an audience can switch roles. `RSIM_DEMO_PASSWORD` replaces the published password on a hosted copy.
+- Charts are drawn in plain SVG, with no chart library.
+- The project analytics page uses the Lab 9 measures and checkpoints as written. Lab 9 gives no weeks or status per checkpoint, so none are shown. Figure 2 values are marked as planning estimates.

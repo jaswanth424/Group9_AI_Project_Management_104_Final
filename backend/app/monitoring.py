@@ -125,8 +125,9 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
                  "na" if not mm.get("enough") else "info", "num"),
     ]
     if approved:
-        model.append(_measure("lift", "Lift over chance", mm.get("lift"), None, "None", f"At least {t['lift_min']}",
-                              base["lift"], gated(judge(mm.get("lift"), None, minimum=t["lift_min"])), "x"))
+        model.append(_measure("lift", "Lift over chance", mm.get("lift"), mm.get("lift_ci"), "None",
+                              f"At least {t['lift_min']}", base["lift"],
+                              gated(judge(mm.get("lift"), mm.get("lift_ci"), minimum=t["lift_min"])), "x"))
     # Performance drift: AUROC drop from the validated baseline (Lab 10)
     auc = mm.get("auc")
     drop = None if auc is None else base["auc_lt30"] - auc
@@ -331,9 +332,11 @@ def fairness(db: Session, ctx: Ctx, site_id: int | None, window: str, frame: pd.
 def headline(db: Session, ctx: Ctx, site_id: int) -> dict:
     """Summary numbers for the global rollout view. No patient-level data."""
     m = monitoring(db, ctx, site_id, "cumulative", summary_only=True)
+    recent = monitoring(db, ctx, site_id, "rolling", summary_only=True)  # drift and data quality: last 30 days
     by = {x["key"]: x for x in m["model"]}
-    psi_red = [d["label"] for d in m["drift"] if d["status"] == "red"]
-    psi_amber = [d["label"] for d in m["drift"] if d["status"] == "amber"]
+    psi_red = [d["label"] for d in recent["drift"] if d["status"] == "red"]
+    psi_amber = [d["label"] for d in recent["drift"] if d["status"] == "amber"]
+    m["data_quality"], m["drift"] = recent["data_quality"], recent["drift"]
     return {"n_outcomes": m["n_outcomes"], "enough": m["enough"],
             "recall": by["recall"]["value"], "recall_status": by["recall"]["status"],
             "auc": by["auc"]["value"], "auc_status": by["auc"]["status"],

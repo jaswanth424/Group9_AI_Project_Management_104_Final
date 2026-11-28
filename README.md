@@ -1,23 +1,46 @@
 # Readmission Risk Dashboard (Simulation)
 
-A simulated version of the Group 9 (MAI 104) early hospital readmission risk dashboard. It runs the team's LightGBM model on held-out patients, inside a simulated hospital with a clock, roles, monitoring and governance.
+A simulated version of the Group 9 (MAI 104) early hospital readmission risk dashboard for adults with diabetes. It runs the team's LightGBM model on held-out patients inside a simulated hospital with a clock, nine roles, monitoring, fairness, incidents, governance, a global rollout and an admin console.
 
 **Simulation only. Not for clinical use.**
 
 - Design: [docs/Implementation_Plan.md](docs/Implementation_Plan.md)
-- Build plan for the first phases: [docs/plans/2026-11-28-foundation.md](docs/plans/2026-11-28-foundation.md)
+- Demo script: [docs/Demo_Script.md](docs/Demo_Script.md)
+- Decisions made during the build: [docs/Build_Notes.md](docs/Build_Notes.md)
+
+## Quick start on this laptop
+
+Needs Python 3.13 and Node.js.
+
+```powershell
+.\start.ps1
+```
+
+This sets up anything missing, builds the front end and opens http://localhost:8000. Use `-Fresh` for a clean database before a demo, and `-Network` to let other devices on the same Wi-Fi open it.
+
+The sign-in page lists a demo account for every role. The demo password is in `backend/app/seed_accounts.json`.
+
+## What is in the app
+
+| Area | Screens |
+|---|---|
+| Clinical | Worklist, patient detail with reasons and SHAP chart, review and decision (disagree needs a reason), Report a concern on every screen, training check |
+| Oversight | Monitoring (model, calibration, data quality, drift, system health, clinical use, coverage), fairness, incidents and pause, audit log |
+| Governance | Model registry and validation gate, target change records (CR-001), what-if explorer, global rollout with readiness scorecard and pre-go-live checklist, project analytics |
+| Administration | Admin console (live decision weight, rules, units, clinical options, users), reports with CSV and print, simulation controls, fault injection, demo starting points, load test, settings history |
 
 ## Model files
 
-The app needs three files from the team's Colab notebook in `backend/artifacts/`:
+The app needs these files from the team's Colab notebook in `backend/artifacts/`:
 
 - `readmission_model_v1.joblib`
 - `holdout_test_cleaned.csv`
 - `train_baseline_cleaned.csv`
+- `versions.json`, the library versions recorded at export
 
-plus `versions.json`, the library versions recorded at export. The export code is in brief Section 5.5 and plan Phase 0.
+The export code is in brief Section 5.5 and plan Phase 0. After copying them in, start with `.\start.ps1 -Fresh`. No code changes are needed.
 
-Until those files arrive, the app runs on a **development stand-in**: synthetic patients and a small model trained on them. Every screen then shows a red strip saying so. To make the stand-in:
+Until then the app runs on a **development stand-in**: synthetic patients and a small model trained on them, tuned to behave roughly like the team's model. Every screen shows a red strip saying so. To remake it:
 
 ```powershell
 cd backend
@@ -26,19 +49,17 @@ cd backend
 
 The script refuses to overwrite the team's real model.
 
-## First-time setup
+## Putting it online
 
-Needs Python 3.13 (the model was trained with LightGBM 4.6.0 and scikit-learn 1.6.1) and Node.js.
+The `Dockerfile` builds one container that serves the whole app. It suits Hugging Face Spaces (Docker type, free CPU tier) or Render.
 
-```powershell
-cd backend
-py -3.13 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-cd ..\frontend
-npm install
-```
+1. Create a Space with the Docker SDK and push this folder to it. To use the team's model, include `backend/artifacts/` in that push. Without it, the container makes the stand-in.
+2. In the Space settings, add a secret `RSIM_DEMO_PASSWORD` so the password in this repository does not work there.
+3. Share the direct app link (ending in `.hf.space`), not the Space page. Browsers can block sign-in cookies inside the Space page's frame.
 
-## Running
+Quick sign-in stays on in the container so an audience can switch roles in one click. Anyone with the link can then act as any role, including the admin, which is fine for synthetic data. Set `RSIM_QUICK_SIGNIN=0` to require passwords. The database resets when the host restarts.
+
+## Running for development
 
 Backend (port 8000):
 
@@ -54,10 +75,6 @@ cd frontend
 npm run dev
 ```
 
-Then open http://localhost:5173. The sign-in page lists demo accounts for every role. The demo password is in `backend/app/seed_accounts.json`.
-
-After `npm run build`, the backend also serves the built front end on port 8000, so one program runs the whole app.
-
 ## Tests
 
 ```powershell
@@ -67,7 +84,10 @@ cd ..\frontend
 npm test
 ```
 
-`tests/test_parity_real.py` checks that the app reproduces the notebook's held-out results (recall 0.489, precision 0.193, 29.1% flagged). It is skipped until the team's real model is in `backend/artifacts/`.
+- `tests/test_acceptance.py` covers acceptance criteria 2 to 10 of the brief.
+- `tests/test_route_access.py` tries every protected route as every role.
+- `tests/test_metrics.py` checks the monitoring maths against scikit-learn and hand-worked examples.
+- `tests/test_parity_real.py` checks that the app reproduces the notebook's held-out results (recall 0.489, precision 0.193, 29.1% flagged). It is skipped until the team's real model is in `backend/artifacts/`.
 
 ## Settings
 
@@ -77,6 +97,7 @@ Environment variables, all optional:
 |---|---|---|
 | `RSIM_ARTIFACTS_DIR` | `backend/artifacts` | Where the model files are |
 | `RSIM_DB_URL` | `sqlite:///backend/data/readmission_sim.db` | Database |
-| `RSIM_QUICK_SIGNIN` | `1` | One-click demo sign-in. Turn off before putting the app online |
+| `RSIM_QUICK_SIGNIN` | `1` | One-click demo sign-in |
+| `RSIM_DEMO_PASSWORD` | from `seed_accounts.json` | Password given to demo accounts when the database is created |
 | `RSIM_COOKIE_SECURE` | `0` | Set to `1` when served over HTTPS |
 | `RSIM_SEED` | `42` | Seed for the simulation |
