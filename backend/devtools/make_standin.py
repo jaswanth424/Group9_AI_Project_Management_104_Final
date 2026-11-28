@@ -101,12 +101,17 @@ def synthetic_rows(n: int, rng: np.random.Generator) -> tuple[pd.DataFrame, np.n
         values = _draw_categorical(rng, n, col)
         df[col] = values.astype(int) if isinstance(CATEGORIES[col][0][0], int) else values
 
-    # A made-up rule that gives the stand-in model something to learn
-    z_early = (-2.3 + 0.45 * df["number_inpatient"] + 0.25 * df["number_emergency"]
-               + 0.08 * (df["number_diagnoses"] - 7)
-               + 0.5 * (df["discharge_disposition"] == "Transferred to Other Care")
-               - 0.35 * (df["diag_1_category"] == "Respiratory"))
-    z_late = -0.6 + 0.3 * df["number_inpatient"] + 0.15 * df["number_outpatient"]
+    # A made-up rule that gives the stand-in model something to learn. The constants were tuned so the
+    # stand-in behaves roughly like the team's model on its held-out set (about 11.5% early readmissions,
+    # AUC near 0.67, about 29% flagged at weight 1.15). That lets the governance flow be demonstrated.
+    s = 1.7
+    z_early = (-2.45 + s * (0.45 * df["number_inpatient"] + 0.25 * df["number_emergency"]
+                            + 0.08 * (df["number_diagnoses"] - 7)
+                            + 0.5 * (df["discharge_disposition"] == "Transferred to Other Care")
+                            - 0.35 * (df["diag_1_category"] == "Respiratory")
+                            + 0.03 * (df["time_in_hospital"] - 4) + 0.015 * (df["num_medications"] - 16)))
+    z_late = -0.6 + s * (0.3 * df["number_inpatient"] + 0.15 * df["number_outpatient"]
+                         + 0.1 * df["number_emergency"] + 0.02 * (df["number_diagnoses"] - 7))
     logits = np.column_stack([np.zeros(n), z_early, z_late])
     p = np.exp(logits) / np.exp(logits).sum(axis=1, keepdims=True)
     u = rng.random(n)[:, None]
@@ -122,7 +127,7 @@ def apply_encoder(encoder: OneHotEncoder, raw: pd.DataFrame, encode_cols: list[s
     return pd.concat([numeric, dummies], axis=1)
 
 
-def make_standin(out_dir: Path, n_train: int = 6000, n_holdout: int = 20075, seed: int = 42) -> None:
+def make_standin(out_dir: Path, n_train: int = 12000, n_holdout: int = 20075, seed: int = 42) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)
     raw_train, y_train = synthetic_rows(n_train, rng)
@@ -133,8 +138,8 @@ def make_standin(out_dir: Path, n_train: int = 6000, n_holdout: int = 20075, see
     x_train = apply_encoder(encoder, raw_train, ENCODE_COLS)
     final_cols = list(x_train.columns)
 
-    model = lgb.LGBMClassifier(n_estimators=60, num_leaves=15, learning_rate=0.08,
-                               class_weight="balanced", random_state=seed, verbose=-1)
+    model = lgb.LGBMClassifier(n_estimators=120, num_leaves=15, learning_rate=0.05, min_child_samples=50,
+                               class_weight={0: 1.0, 1: 3.7, 2: 1.25}, random_state=seed, verbose=-1)
     model.fit(np.asarray(x_train[final_cols]), y_train)
 
     joblib.dump({

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from sqlalchemy import select
@@ -35,7 +36,8 @@ def seed_database(db: Session, defaults: dict, seed: int) -> None:
 
     if db.scalars(select(User)).first() is None:
         spec = json.loads(ACCOUNTS_FILE.read_text())
-        password_hash = hash_password(spec["demo_password"])
+        # A hosted copy sets its own password so the published demo password does not work there
+        password_hash = hash_password(os.environ.get("RSIM_DEMO_PASSWORD") or spec["demo_password"])
         codes = {s.code: s.id for s in db.scalars(select(Site))}
         for acct in spec["accounts"]:
             db.add(User(username=acct["username"], display_name=acct["display_name"], role=acct["role"],

@@ -12,15 +12,21 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
 from . import settings_svc
+from .admin_routes import router as admin_router
 from .audit import router as audit_router
 from .auth.routes import router as auth_router
+from .clinical_routes import router as clinical_router
 from .config import AppSettings
 from .db import make_session_factory
+from .governance import ReferenceData, seed_governance
 from .holdout import HoldoutStore
 from .meta_routes import router as meta_router
+from .metrics import Baseline
 from .models import ReferenceRun
+from .oversight_routes import router as oversight_router
 from .scoring.artifacts import check_versions, load_bundle
-from .scoring.reference import run_reference, tradeoff_curve
+from .scoring.reference import metrics_for, tradeoff_curve
+from .training import router as training_router
 from .scoring.scorer import Scorer
 from .seed import seed_database
 from .sim.engine import SimulationEngine
@@ -29,18 +35,38 @@ from .sim.runner import SimRunner
 
 log = logging.getLogger("rsim")
 
+# Let route results carry numpy scalars (from pandas and scikit-learn) without hand conversion
+import numpy as _np  # noqa: E402
+from fastapi import encoders as _encoders  # noqa: E402
 
-def _ensure_reference_run(db, scorer: Scorer, holdout: HoldoutStore) -> None:
+for _t, _f in ((_np.bool_, bool), (_np.int64, int), (_np.int32, int), (_np.float32, float), (_np.float64, float)):
+    _encoders.ENCODERS_BY_TYPE[_t] = _f
+
+
+def _ensure_reference_run(db, scorer: Scorer, holdout: HoldoutStore, proba) -> None:
     """Score the whole held-out file once per model version (parity check and trade-off curve)."""
     version = scorer.bundle.model_version
     if db.scalars(select(ReferenceRun).where(ReferenceRun.model_version == version)).first():
         return
     weights = scorer.bundle.decision_weights
-    proba = scorer.predict_proba(holdout.features)
-    metrics = run_reference(scorer, holdout, weights)
+    pred = scorer.classify(proba, weights)
+    metrics = metrics_for(holdout.labels, proba, pred)
     db.add(ReferenceRun(model_version=version, weights=list(weights), metrics=metrics.as_dict(),
                         tradeoff=tradeoff_curve(proba, holdout.labels)))
     db.commit()
+
+
+def _baseline(settings: AppSettings, bundle, defaults: dict) -> Baseline:
+    import pandas as pd
+
+    path = settings.baseline_path
+    if path.exists():
+        frame = pd.read_csv(path, keep_default_na=False, na_values=[""])
+    else:
+        log.warning("Training baseline %s not found. Drift is measured against the held-out file.", path.name)
+        frame = HoldoutStore(settings.holdout_path).features
+    fields = sorted(set(defaults["rules"]["psi_key_predictors"]) | set(bundle.raw_columns))
+    return Baseline.from_frame(frame, fields)
 
 
 def create_app(settings: AppSettings | None = None) -> FastAPI:
@@ -56,11 +82,15 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     if settings.db_url.startswith("sqlite:///"):
         Path(settings.db_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     session_factory = make_session_factory(settings.db_url)
+    proba = scorer.predict_proba(holdout.features)
     with session_factory() as db:
         defaults = settings_svc.get_active(db).data
         seed_database(db, defaults, settings.seed)
-        _ensure_reference_run(db, scorer, holdout)
+        seed_governance(db)
+        _ensure_reference_run(db, scorer, holdout, proba)
     engine = SimulationEngine(session_factory, scorer, holdout)
+    baseline = _baseline(settings, bundle, defaults)
+    engine.baseline = baseline
     runner = SimRunner(engine)
 
     @asynccontextmanager
@@ -78,8 +108,12 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     app.state.holdout = holdout
     app.state.engine = engine
     app.state.runner = runner
+    app.state.reference = ReferenceData(proba, holdout.labels, holdout.features, bundle.is_standin)
+    app.state.baseline = baseline
+    app.state.load_test = None
 
-    for router in (auth_router, audit_router, meta_router, sim_router):
+    for router in (auth_router, audit_router, meta_router, sim_router, clinical_router, oversight_router,
+                   admin_router, training_router):
         app.include_router(router)
 
     @app.get("/api/health")

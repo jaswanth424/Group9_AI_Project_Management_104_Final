@@ -11,7 +11,8 @@ from devtools.make_standin import make_standin
 def artifacts_dir(tmp_path_factory) -> Path:
     """A small development stand-in bundle, built once per test session."""
     out = tmp_path_factory.mktemp("artifacts")
-    make_standin(out, n_train=3000, n_holdout=2000, seed=42)
+    # 4,000 rows give the pilot site 1,600, enough for the 60-day live-pilot starting point
+    make_standin(out, n_train=3000, n_holdout=4000, seed=42)
     return out
 
 

@@ -9,18 +9,28 @@ import threading
 from collections import defaultdict
 
 import numpy as np
+import pandas as pd
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from .. import settings_svc
+from .. import incidents, settings_svc
 from ..audit import log_action
-from ..models import (Encounter, Explanation, Outcome, PoolRow, Prediction, Review, SimState, Site,
-                      Unit)
+from ..models import (Concern, Encounter, Explanation, FaultInjection, Incident, Outcome, PoolRow, Prediction,
+                      Review, SimState, Site, Unit)
 from .names import fake_identity
 from .pools import build_pools
 
 TOP_EXPLANATIONS = 10
 SILENT_RUN_START_WEEK = 17
+FAULT_KINDS = {
+    "feed_outage": "Feed outage: discharges are not sent to the scoring service",
+    "missing_rise": "Rise in missing values: diagnosis, admission source and discharge fields arrive as not recorded",
+    "population_shift": "Population shift: older patients and more transfers to other care",
+    "slow_scoring": "Slow scoring service: each score takes longer to return",
+}
+SHIFT_AGES = {"[70-80)", "[80-90)", "[90-100)"}
+MISSING_FIELDS = {"diag_1_category": "Missing", "diag_2_category": "Missing", "diag_3_category": "Missing",
+                  "admission_source": "Unknown", "discharge_disposition": "Unknown"}
 
 
 def _py(value):
@@ -32,6 +42,7 @@ class SimulationEngine:
         self.session_factory = session_factory
         self.scorer = scorer
         self.holdout = holdout
+        self.baseline = None  # set by the app, used for automatic drift alerts
         self.lock = threading.RLock()
         with self.session_factory() as db:
             if db.scalars(select(PoolRow).limit(1)).first() is None:
@@ -70,11 +81,12 @@ class SimulationEngine:
         db.commit()
 
     def reset(self, seed: int | None = None, user=None) -> None:
-        """Clear simulation data. Users, settings history and the audit log are kept."""
+        """Clear simulation data. Users, settings history, governance records and the audit log are kept."""
         with self.lock, self.session_factory() as db:
             state = self._state(db)
             new_seed = state.seed if seed is None else int(seed)
-            for table in (Review, Explanation, Outcome, Prediction, Encounter, PoolRow):
+            for table in (Review, Explanation, Outcome, Prediction, Concern, Incident, FaultInjection,
+                          Encounter, PoolRow):
                 db.execute(delete(table))
             sites = {s.id: s for s in db.scalars(select(Site))}
             for unit in db.scalars(select(Unit)):
@@ -88,6 +100,40 @@ class SimulationEngine:
             db.commit()
             self._build_pools(db, new_seed)
             log_action(db, user, "sim.reset", f"run {state.run_number}", {"seed": new_seed})
+
+    # ---- faults ---------------------------------------------------------------------------
+    @staticmethod
+    def _active_faults(db: Session, run: int, hour: int) -> list[FaultInjection]:
+        return [f for f in db.scalars(select(FaultInjection).where(FaultInjection.run_number == run,
+                                                                    FaultInjection.start_hour <= hour))
+                if f.end_hour is None or f.end_hour > hour]
+
+    def inject(self, site_id: int, kind: str, hours: int | None, params: dict, user=None) -> FaultInjection:
+        if kind not in FAULT_KINDS:
+            raise ValueError(f"Unknown fault: {kind}")
+        with self.lock, self.session_factory() as db:
+            state = self._state(db)
+            fault = FaultInjection(run_number=state.run_number, site_id=site_id, kind=kind, start_hour=state.hour,
+                                   end_hour=state.hour + int(hours) if hours else None, params=params or {})
+            db.add(fault)
+            db.flush()
+            log_action(db, user, "fault.inject", f"site {site_id}",
+                       {"kind": kind, "hours": hours, "params": params, "fault": fault.id}, commit=False)
+            db.commit()
+            db.refresh(fault)
+            return fault
+
+    def end_fault(self, fault_id: int, user=None) -> None:
+        with self.lock, self.session_factory() as db:
+            fault = db.get(FaultInjection, fault_id)
+            if fault is None:
+                raise ValueError("No such fault")
+            hour = self._state(db).hour
+            if fault.end_hour is None or fault.end_hour > hour:
+                fault.end_hour = max(hour, fault.start_hour)
+                fault.ended_by_user = True
+            log_action(db, user, "fault.end", f"fault {fault_id}", {"kind": fault.kind}, commit=False)
+            db.commit()
 
     # ---- running the clock ----------------------------------------------------------------
     def tick(self) -> dict | None:
@@ -109,19 +155,41 @@ class SimulationEngine:
             return self.advance(target - current)
 
     def advance(self, hours: int) -> dict:
+        """Move the clock forward. Fault windows are honoured hour by hour where they start or end."""
         if hours <= 0:
             raise ValueError("hours must be positive")
-        with self.lock, self.session_factory() as db:
+        with self.lock:
+            totals = {"discharges": 0, "outcomes": 0, "reviews": 0, "unscored": 0}
+            with self.session_factory() as db:
+                state = self._state(db)
+                h0, end = state.hour, state.hour + int(hours)
+                cuts = sorted({h for f in db.scalars(select(FaultInjection).where(
+                    FaultInjection.run_number == state.run_number))
+                    for h in (f.start_hour, f.end_hour) if h is not None and h0 < h < end})
+            start = h0
+            for stop in cuts + [end]:
+                part = self._advance_window(start, stop)
+                for k in totals:
+                    totals[k] += part.get(k, 0)
+                self._automatic_alerts(start, stop)
+                start = stop
+            totals.update({"from_hour": h0, "to_hour": end})
+            return totals
+
+    def _advance_window(self, h0: int, h1: int) -> dict:
+        with self.session_factory() as db:
             state = self._state(db)
-            h0, h1 = state.hour, state.hour + int(hours)
             sv = settings_svc.get_active(db)
             cfg = sv.data["simulation"]
-            counts = {"from_hour": h0, "to_hour": h1, "discharges": 0, "outcomes": 0, "reviews": 0}
-
-            new = self._discharges(db, state, h0, h1, cfg)
+            faults = self._active_faults(db, state.run_number, h0)
+            counts = {"discharges": 0, "outcomes": 0, "reviews": 0, "unscored": 0}
+            new = self._discharges(db, state, h0, h1, cfg, faults)
             counts["discharges"] = len(new)
-            if new:
-                self._score(db, new, sv)
+            down = {f.site_id for f in faults if f.kind == "feed_outage"}
+            to_score = [e for e in new if e.site_id not in down]
+            counts["unscored"] = len(new) - len(to_score)
+            if to_score:
+                self._score(db, to_score, sv, faults)
             counts["outcomes"] = self._outcomes(db, h0, h1, cfg["outcome_delay_hours"])
             if cfg["auto_reviewer"]["enabled"]:
                 counts["reviews"] = self._auto_review(db, state, h1, sv)
@@ -136,10 +204,40 @@ class SimulationEngine:
         hours = np.sort(rng.integers(lo, hi + 1, per_day))
         return [day * 24 + int(h) for h in hours]
 
-    def _discharges(self, db: Session, state: SimState, h0: int, h1: int, cfg: dict) -> list[Encounter]:
+    def _take_rows(self, db: Session, site_id: int, n: int, shifted: bool) -> list[PoolRow]:
+        q = select(PoolRow).where(PoolRow.site_id == site_id, PoolRow.used.is_(False)).order_by(PoolRow.position)
+        if not shifted:
+            return db.scalars(q.limit(n)).all()
+        rows = db.scalars(q).all()
+        feats = self.holdout.features
+        def matches(r):
+            rec = feats.iloc[r.source_row]
+            return str(rec["age"]) in SHIFT_AGES or rec["discharge_disposition"] == "Transferred to Other Care"
+        first = [r for r in rows if matches(r)]
+        rest = [r for r in rows if not matches(r)]
+        # About 4 in 5 discharges come from the older or transferred group while the shift lasts
+        out, i, j = [], 0, 0
+        for k in range(n):
+            if k % 5 != 4 and i < len(first):
+                out.append(first[i])
+                i += 1
+            elif j < len(rest):
+                out.append(rest[j])
+                j += 1
+            elif i < len(first):
+                out.append(first[i])
+                i += 1
+            else:
+                break
+        return out
+
+    def _discharges(self, db: Session, state: SimState, h0: int, h1: int, cfg: dict,
+                    faults: list[FaultInjection]) -> list[Encounter]:
         per_day = int(cfg["discharges_per_unit_per_day"])
         window = tuple(cfg["discharge_hours"])
         sites = {s.id: s for s in db.scalars(select(Site))}
+        shifted = {f.site_id for f in faults if f.kind == "population_shift"}
+        missing = {f.site_id: float(f.params.get("rate", 0.35)) for f in faults if f.kind == "missing_rise"}
         created: list[Encounter] = []
         for unit in db.scalars(select(Unit).order_by(Unit.id)):
             if not unit.feed_active:
@@ -149,16 +247,20 @@ class SimulationEngine:
                    if h0 < h <= h1]
             if not due:
                 continue
-            rows = db.scalars(select(PoolRow).where(PoolRow.site_id == unit.site_id, PoolRow.used.is_(False))
-                              .order_by(PoolRow.position).limit(len(due))).all()
+            rows = self._take_rows(db, unit.site_id, len(due), unit.site_id in shifted)
             for hour, pool_row in zip(due, rows):
                 pool_row.used = True
                 site = sites[unit.site_id]
                 name, mrn = fake_identity(state.seed, pool_row.source_row, site.code)
-                record = self.holdout.features.iloc[pool_row.source_row]
+                record = {k: _py(v) for k, v in self.holdout.features.iloc[pool_row.source_row].items()}
+                if unit.site_id in missing:
+                    rng = np.random.default_rng([state.seed, state.run_number, pool_row.source_row, 7])
+                    for field, token in MISSING_FIELDS.items():
+                        if rng.random() < missing[unit.site_id]:
+                            record[field] = token
                 enc = Encounter(run_number=state.run_number, site_id=unit.site_id, unit_id=unit.id,
                                 source_row=pool_row.source_row, fake_name=name, fake_mrn=mrn,
-                                discharge_hour=hour, inputs={k: _py(v) for k, v in record.items()})
+                                discharge_hour=hour, inputs=record)
                 db.add(enc)
                 created.append(enc)
             if len(rows) < len(due):
@@ -168,21 +270,26 @@ class SimulationEngine:
         db.flush()
         return created
 
-    def _score(self, db: Session, encounters: list[Encounter], sv) -> None:
+    def _score(self, db: Session, encounters: list[Encounter], sv, faults: list[FaultInjection]) -> None:
         from ..scoring.encode import unseen_fields
 
-        raw = self.holdout.rows(e.source_row for e in encounters)
+        raw = pd.DataFrame([e.inputs for e in encounters])[list(self.scorer.bundle.raw_columns)]
         weights = settings_svc.decision_weights(sv)
         results = self.scorer.score(raw, weights)
         unseen = unseen_fields(self.scorer.bundle, raw)
         per_record_ms = results[0].latency_ms / len(results)
+        slow = {f.site_id: float(f.params.get("seconds", 12)) for f in faults if f.kind == "slow_scoring"}
         modes = {u.id: u.mode for u in db.scalars(select(Unit))}
         version = self.scorer.bundle.model_version
         for enc, res, miss in zip(encounters, results, unseen):
             enc.unseen = miss
+            latency = per_record_ms
+            if enc.site_id in slow:
+                jitter = np.random.default_rng([enc.id, 11]).uniform(0.7, 1.3)
+                latency += slow[enc.site_id] * 1000 * jitter
             pred = Prediction(encounter_id=enc.id, model_version=version, settings_version=sv.id,
                               prob_no=res.prob_no, prob_lt30=res.prob_lt30, prob_gt30=res.prob_gt30,
-                              weighted_class=res.weighted_class, band=res.band, latency_ms=per_record_ms,
+                              weighted_class=res.weighted_class, band=res.band, latency_ms=latency,
                               shown=modes[enc.unit_id] == "live", scored_hour=enc.discharge_hour)
             db.add(pred)
             db.flush()
@@ -203,14 +310,18 @@ class SimulationEngine:
         clinical = sv.data["clinical"]
         delay, agree_rate = int(cfg["delay_hours"]), float(cfg["agree_rate"])
         reviewed = select(Review.prediction_id)
-        pending = db.scalars(select(Prediction).where(Prediction.shown.is_(True),
-                                                      Prediction.scored_hour + delay <= h1,
-                                                      Prediction.id.not_in(reviewed))).all()
+        live_units = select(Unit.id).where(Unit.mode == "live")
+        pending = db.scalars(select(Prediction).join(Encounter, Prediction.encounter_id == Encounter.id)
+                             .where(Prediction.shown.is_(True), Prediction.scored_hour + delay <= h1,
+                                    Encounter.unit_id.in_(live_units), Prediction.id.not_in(reviewed))).all()
         for pred in pending:
             rng = np.random.default_rng([state.seed, state.run_number, pred.encounter_id])
             agrees = rng.random() < agree_rate
+            done = None
             if agrees and pred.band == "High":
                 decision, ftype, reason = "follow_up", str(rng.choice(clinical["follow_up_types"])), None
+                if rng.random() < 0.9:  # most simulated follow-ups are completed within two days
+                    done = pred.scored_hour + delay + int(rng.integers(12, 48))
             elif agrees:
                 decision, ftype, reason = "no_follow_up", None, None
             else:
@@ -218,15 +329,63 @@ class SimulationEngine:
             db.add(Review(prediction_id=pred.id, user_id=None, role="simulated", decision=decision,
                           follow_up_type=ftype, disagree_reason=reason, simulated=True,
                           note="Simulated clinician (auto-reviewer)" if reason == "Other" else None,
-                          created_hour=pred.scored_hour + delay))
+                          follow_up_done_hour=done, created_hour=pred.scored_hour + delay))
         return len(pending)
+
+    # ---- automatic alerts -----------------------------------------------------------------
+    def _automatic_alerts(self, h0: int, h1: int) -> None:
+        """Open incidents for a feed down over 4 hours, and once a day for data drift or missing data."""
+        with self.session_factory() as db:
+            state = self._state(db)
+            rules = settings_svc.get_active(db).data["rules"]
+            limit = int(rules["feed_failure_high_hours"])
+            for f in self._active_faults(db, state.run_number, h1 - 1 if h1 > 0 else 0):
+                if f.kind == "feed_outage" and h1 - f.start_hour > limit and not incidents.has_open(
+                        db, state.run_number, f.site_id, "feed_failure"):
+                    incidents.open_incident(db, severity="High", source="monitoring", kind="feed_failure",
+                                            title=f"Feed failure over {limit} hours", site_id=f.site_id,
+                                            description="Discharges are not reaching the scoring service. "
+                                                        "Fallback: normal discharge care without scores.",
+                                            commit=False)
+            if self.baseline is not None and h0 // 24 != h1 // 24:
+                self._drift_alerts(db, state, rules)
+            db.commit()
+
+    def _drift_alerts(self, db: Session, state: SimState, rules: dict) -> None:
+        from ..metrics import QUALITY_FIELDS, is_missing
+
+        since = state.hour - 720
+        for site in db.scalars(select(Site)):
+            encs = db.scalars(select(Encounter.inputs).where(Encounter.site_id == site.id,
+                                                             Encounter.run_number == state.run_number,
+                                                             Encounter.discharge_hour > since)).all()
+            if len(encs) < 100:
+                continue
+            frame = pd.DataFrame(list(encs))
+            red = [f for f in rules["psi_key_predictors"]
+                   if (v := self.baseline.psi(f, frame[f])) is not None and v > rules["psi_max"]]
+            if red and not incidents.has_open(db, state.run_number, site.id, "data_drift"):
+                incidents.open_incident(db, severity="Medium", source="monitoring", kind="data_drift",
+                                        title="Data drift on key predictors", site_id=site.id,
+                                        description="PSI above the limit for: " + ", ".join(red), commit=False)
+            rises = [f for f in QUALITY_FIELDS if f in frame and
+                     is_missing(frame[f]).mean() * 100 - self.baseline.missing_pct.get(f, 0)
+                     > rules["missing_inputs_rise_alert_points"]]
+            if rises and not incidents.has_open(db, state.run_number, site.id, "data_quality"):
+                incidents.open_incident(db, severity="Medium", source="monitoring", kind="data_quality",
+                                        title="Rise in missing inputs", site_id=site.id,
+                                        description="Missing rate up more than the alert limit for: "
+                                                    + ", ".join(rises), commit=False)
 
     # ---- summary --------------------------------------------------------------------------
     def summary(self) -> list[dict]:
         with self.session_factory() as db:
+            run = self._state(db).run_number
+
             def per_site(stmt):
                 return defaultdict(int, {k: v for k, v in db.execute(stmt)})
-            discharges = per_site(select(Encounter.site_id, func.count()).group_by(Encounter.site_id))
+            discharges = per_site(select(Encounter.site_id, func.count()).where(Encounter.run_number == run)
+                                  .group_by(Encounter.site_id))
             shown = per_site(select(Encounter.site_id, func.count()).join(Prediction)
                              .where(Prediction.shown.is_(True)).group_by(Encounter.site_id))
             scored = per_site(select(Encounter.site_id, func.count()).join(Prediction).group_by(Encounter.site_id))
@@ -236,7 +395,7 @@ class SimulationEngine:
             units = {u.site_id: u for u in db.scalars(select(Unit))}
             return [{
                 "site_id": s.id, "site": s.name, "country": s.country, "region": s.region,
-                "phase": s.phase, "unit": units[s.id].name, "mode": units[s.id].mode,
+                "phase": s.phase, "unit": units[s.id].name, "unit_id": units[s.id].id, "mode": units[s.id].mode,
                 "feed_active": units[s.id].feed_active, "discharges": discharges[s.id],
                 "scored": scored[s.id], "shown": shown[s.id], "outcomes": outcomes[s.id],
                 "rows_left": left[s.id],

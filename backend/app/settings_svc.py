@@ -53,6 +53,34 @@ def create_version(db: Session, user_id: int | None, changes: dict, reason: str,
     return version
 
 
+def restore_version(db: Session, user_id: int | None, version_id: int, reason: str,
+                    sim_hour: int = 0) -> SettingsVersion:
+    """Roll back: a new version whose settings equal an earlier one. History is never rewritten."""
+    if not reason or not reason.strip():
+        raise ValueError("A reason is required for every settings change.")
+    old = db.get(SettingsVersion, version_id)
+    if old is None:
+        raise ValueError(f"No settings version {version_id}")
+    active = get_active(db)
+    version = SettingsVersion(id=active.id + 1, data=copy.deepcopy(old.data),
+                              changes={"rollback_to": version_id}, reason=reason.strip(),
+                              user_id=user_id, created_hour=sim_hour)
+    db.add(version)
+    db.commit()
+    return version
+
+
+def reset_to_defaults(db: Session, user_id: int | None, reason: str, sim_hour: int = 0) -> SettingsVersion:
+    if not reason or not reason.strip():
+        raise ValueError("A reason is required for every settings change.")
+    active = get_active(db)
+    version = SettingsVersion(id=active.id + 1, data=load_project_defaults(), changes={"reset_to_defaults": True},
+                              reason=reason.strip(), user_id=user_id, created_hour=sim_hour)
+    db.add(version)
+    db.commit()
+    return version
+
+
 def decision_weights(sv: SettingsVersion) -> tuple[float, float, float]:
     w = sv.data["decision_weights"]
     return (float(w[0]), float(w[1]), float(w[2]))

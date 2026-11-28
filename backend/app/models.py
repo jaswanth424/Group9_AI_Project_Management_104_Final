@@ -119,6 +119,7 @@ class Review(Base):
     disagree_reason: Mapped[str | None] = mapped_column(String(60), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
+    follow_up_done_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_hour: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -176,3 +177,125 @@ class PoolRow(Base):
     source_row: Mapped[int] = mapped_column(Integer, unique=True)
     position: Mapped[int] = mapped_column(Integer)
     used: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+
+
+class Concern(Base):
+    """Report a concern (brief module D)."""
+    __tablename__ = "concerns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_number: Mapped[int] = mapped_column(Integer)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    username: Mapped[str] = mapped_column(String(60))
+    role: Mapped[str] = mapped_column(String(30))
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id"), nullable=True)
+    category: Mapped[str] = mapped_column(String(20))       # safety, privacy, data_error, usability, other
+    description: Mapped[str] = mapped_column(Text)
+    encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"), nullable=True)
+    suggested_severity: Mapped[str] = mapped_column(String(10))
+    severity: Mapped[str | None] = mapped_column(String(10), nullable=True)  # confirmed by the clinical lead
+    status: Mapped[str] = mapped_column(String(12), default="open")  # open, triaged, answered
+    response: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_hour: Mapped[int] = mapped_column(Integer)
+    triaged_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    answered_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    incident_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class Incident(Base):
+    """Incident log (brief module J)."""
+    __tablename__ = "incidents"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_number: Mapped[int] = mapped_column(Integer)
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id"), nullable=True)
+    unit_id: Mapped[int | None] = mapped_column(ForeignKey("units.id"), nullable=True)
+    severity: Mapped[str] = mapped_column(String(10))  # Critical, High, Medium, Low
+    source: Mapped[str] = mapped_column(String(20))    # concern, monitoring, manual
+    kind: Mapped[str] = mapped_column(String(30), default="other")
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    owner_role: Mapped[str] = mapped_column(String(30))
+    opened_hour: Mapped[int] = mapped_column(Integer)
+    due_hour: Mapped[int] = mapped_column(Integer)
+    responded_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    resolved_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pause_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    paused_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="open")  # open, responding, resolved
+    notes: Mapped[list] = mapped_column(JSON, default=list)
+    concern_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class FaultInjection(Base):
+    __tablename__ = "fault_injections"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_number: Mapped[int] = mapped_column(Integer)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"))
+    kind: Mapped[str] = mapped_column(String(20))  # feed_outage, missing_rise, population_shift, slow_scoring
+    start_hour: Mapped[int] = mapped_column(Integer)
+    end_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = until ended
+    params: Mapped[dict] = mapped_column(JSON, default=dict)
+    ended_by_user: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class TrainingResult(Base):
+    __tablename__ = "training_results"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    quiz_pct: Mapped[float] = mapped_column(Float)
+    confidence_pct: Mapped[float] = mapped_column(Float)
+    passed: Mapped[bool] = mapped_column(Boolean)
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_hour: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ChangeRecord(Base):
+    """Target change record (plan Section 4.1)."""
+    __tablename__ = "change_records"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(12), unique=True)
+    title: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(Text)
+    measures: Mapped[list] = mapped_column(JSON)   # [{measure, original, revised, result}]
+    reasons: Mapped[list] = mapped_column(JSON)
+    safeguards: Mapped[list] = mapped_column(JSON)
+    evidence: Mapped[str] = mapped_column(Text, default="")
+    review_date: Mapped[str] = mapped_column(String(60))
+    status: Mapped[str] = mapped_column(String(12), default="draft")  # draft, raised, reviewed, approved, rejected
+    raised_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reviewed_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    approved_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    raised_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reviewed_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    approved_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    comments: Mapped[list] = mapped_column(JSON, default=list)
+
+
+class ChecklistItem(Base):
+    """Pre-go-live checklist (brief module M)."""
+    __tablename__ = "checklist_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"), index=True)
+    key: Mapped[str] = mapped_column(String(30))
+    position: Mapped[int] = mapped_column(Integer)
+    signed_by_user: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    signed_by_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    signed_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    evidence: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class SiteReadiness(Base):
+    __tablename__ = "site_readiness"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"), index=True)
+    area: Mapped[str] = mapped_column(String(60))
+    rating: Mapped[str] = mapped_column(String(20))  # Ready, Needs Improvement, Not Ready
+    note: Mapped[str] = mapped_column(Text, default="")
+
+
+class SiteStaff(Base):
+    """Simulated staff counts at each site, used for training coverage (brief module O)."""
+    __tablename__ = "site_staff"
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"), primary_key=True)
+    pilot_users: Mapped[int] = mapped_column(Integer)
+    trained: Mapped[int] = mapped_column(Integer, default=0)
