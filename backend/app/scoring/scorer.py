@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -14,6 +15,9 @@ from .encode import encode, field_map
 # Weighted class -> risk band (brief Section 5.6)
 BANDS = {1: "High", 2: "Moderate", 0: "Low"}
 LT30 = 1
+
+# The model was fitted on a plain array, as in the notebook, so this warning is expected
+warnings.filterwarnings("ignore", message="X does not have valid feature names")
 
 
 @dataclass(frozen=True)
