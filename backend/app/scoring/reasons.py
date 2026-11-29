@@ -61,6 +61,17 @@ DISCHARGE_TEXT = {
     "Unknown": "Discharge destination not recorded",
 }
 
+# Short form for tables, where the label already says "Discharge destination"
+DESTINATION_SHORT = {
+    "Home": "Home",
+    "Transferred to Other Care": "Another care facility",
+    "Transferred to Specialty Hospital": "Specialty hospital",
+    "Left AMA": "Left against medical advice",
+    "Outpatient": "Outpatient care",
+    "Hospice": "Hospice",
+    "Unknown": "Not recorded",
+}
+
 DOSE_TEXT = {"No": "not prescribed", "Steady": "steady dose", "Up": "dose increased", "Down": "dose decreased"}
 
 VALUE_TEXT: dict[str, dict[str, str]] = {
@@ -109,7 +120,7 @@ def display_value(field: str, value: str) -> str:
     if field in DRUG_FLAGS or field == "other_medications":
         return {"1": "Yes", "0": "No"}.get(value, value)
     if field == "discharge_disposition":
-        return DISCHARGE_TEXT.get(value, value)
+        return DESTINATION_SHORT.get(value, value)
     return value.replace("_", " ")
 
 

@@ -11,6 +11,8 @@
   :focus-visible { outline: 2px solid #2f6f5c; outline-offset: 2px; }
   /* Let grid cells shrink below their content, so wide tables scroll inside their card on phones */
   .grid > * { min-width: 0; }
+  /* Keep hidden labels inside a table's scroll box, so they cannot widen the page */
+  .overflow-x-auto { position: relative; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }

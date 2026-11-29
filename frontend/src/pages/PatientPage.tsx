@@ -28,7 +28,7 @@ export default function PatientPage() {
 
         <div className="space-y-6">
           {p.visible && p.shap && (
-            <Section title="What moved the score" subtitle="Top 10 factors by SHAP value, in model log-odds units. Bars to the right raise the score.">
+            <Section title="What moved the score" subtitle="The ten items in the record that moved this patient's score the most. Bars to the right raised it, bars to the left lowered it. They show association, not cause.">
               <ShapBars rows={p.shap} />
               <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
                 Model {p.model_version}, settings version {p.settings_version}, scored {hourLabel(p.scored_hour)} in {(p.latency_ms ?? 0).toFixed(0)} ms.

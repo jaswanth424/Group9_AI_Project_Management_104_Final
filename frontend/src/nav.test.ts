@@ -5,10 +5,11 @@ const labels = (perms: string[]) => visibleNav(perms).map((i) => i.label);
 
 describe("visibleNav", () => {
   it("shows the worklist to a clinician and hides the admin console", () => {
-    const nurse = labels(["worklist.view", "review.record", "monitoring.view_summary"]);
+    const nurse = labels(["worklist.view", "review.record", "concern.report", "training.take"]);
     expect(nurse).toContain("Discharge overview");
     expect(nurse).toContain("Follow-up plan");
-    expect(nurse).toContain("Monitoring");
+    expect(nurse).not.toContain("Monitoring");
+    expect(nurse).not.toContain("Fairness");
     expect(nurse).not.toContain("Admin console");
     expect(nurse).not.toContain("Simulation");
   });

@@ -79,6 +79,8 @@ def to_confirm(inputs: dict) -> list[str]:
         items.append("The patient left against medical advice. Confirm a follow-up contact.")
     elif dest == "Home":
         items.append("Confirm home support and transport.")
+    elif dest in ("Unknown", ""):
+        items.append("Discharge destination is not recorded. Confirm where the patient is going.")
     if inputs.get("insulin") in ("Up", "Down") or inputs.get("change") == "Ch":
         items.append("Confirm the new diabetes medicine plan with the patient.")
     if inputs.get("A1Cresult") == "NotTested":

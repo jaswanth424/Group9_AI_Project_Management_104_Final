@@ -57,7 +57,7 @@ export default function LoginPage() {
           </span>
         </div>
         <div className="my-10 max-w-md lg:my-0">
-          <h1 className="text-[34px] font-semibold leading-[1.15] tracking-tight text-white lg:text-[42px]">Plan the right follow-up before patients go home.</h1>
+          <h1 className="text-[34px] font-semibold leading-[1.15] tracking-tight text-white lg:text-[42px]">Plan the right follow-up for patients going home.</h1>
           <p className="mt-4 text-[15px] leading-relaxed text-[#c4d6cc]">
             A simulation of the Group 9 early readmission dashboard for adults with diabetes at Cedar Valley Hospital.
             The model ranks who may be readmitted within 30 days and shows why. A clinician makes every decision.

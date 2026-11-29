@@ -1,5 +1,5 @@
-import { ArrowDownWideNarrow, Check, ChevronRight, ClipboardCheck, EyeOff, PauseCircle, Pencil, Phone, Search, ShieldCheck, TriangleAlert, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowDownWideNarrow, Check, ChevronRight, ClipboardCheck, EyeOff, PauseCircle, Pencil, Phone, PhoneOutgoing, Search, ShieldCheck, TriangleAlert, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import { PatientPanel, dischargeLabel } from "../components/PatientSummary";
@@ -28,6 +28,7 @@ function ReviewCell({ status }: { status: string | null }) {
   if (status === null) return <span className="text-xs text-slate-400">Not shown</span>;
   if (status === "not_reviewed") return <span className="text-sm text-slate-500">Pending</span>;
   if (status === "follow_up") return <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-brand-700"><Phone className="h-3.5 w-3.5" aria-hidden />Call planned</span>;
+  if (status === "call_done") return <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-slate-700"><PhoneOutgoing className="h-3.5 w-3.5 text-brand-500" aria-hidden />Call done</span>;
   return <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-slate-700"><Check className="h-3.5 w-3.5 text-brand-500" aria-hidden />Reviewed</span>;
 }
 
@@ -112,6 +113,10 @@ export default function WorklistPage() {
     if (!params.get("patient") && firstId) select(firstId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firstId, params]);
+  // The next patient still waiting for review, in the order of the list
+  const nextRow = rows.find((r) => r.review_status === "not_reviewed" && r.id !== selected) ?? null;
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { panelRef.current?.scrollTo({ top: 0 }); }, [selected]);
 
   if (isLoading) return <Loading />;
   if (error || !data) return <Note tone="danger">{String(error)}</Note>;
@@ -222,7 +227,7 @@ export default function WorklistPage() {
                     <tr>
                       <th className="th px-3 pl-5">Patient</th>
                       <th className="th px-3">Discharge</th>
-                      <th className="th px-3">Risk band</th>
+                      <th className="th px-3 whitespace-nowrap">Risk band{live && <Tip text="The band is the outcome the model rates most likely: High is readmission within 30 days, Moderate is readmission after 30 days, Low is no readmission. The score only measures the within-30-days outcome, so a Low patient can score higher than a Moderate one." />}</th>
                       <th className="th px-3">Priority</th>
                       <th className="th px-3">Review</th>
                       <th className="th px-3 w-8"><span className="sr-only">Open</span></th>
@@ -247,7 +252,9 @@ export default function WorklistPage() {
                           <td className="td px-3 whitespace-nowrap">{r.scored
                             ? <span className="inline-flex items-center gap-2"><BandBadge band={r.band} />{r.score !== null && <span className="text-xs tabular-nums text-slate-500" title="Relative score out of 100">{r.score}</span>}</span>
                             : <span className="text-xs text-amber-700">Not scored</span>}</td>
-                          <td className="td px-3 whitespace-nowrap"><PriorityText priority={r.priority} suggested={r.review_status === "not_reviewed" ? r.suggested_priority : null} /></td>
+                          <td className="td px-3 whitespace-nowrap">{r.review_status === "reviewed"
+                            ? <span className="text-xs text-slate-400">No call</span>
+                            : <PriorityText priority={r.priority} suggested={r.review_status === "not_reviewed" ? r.suggested_priority : null} />}</td>
                           <td className="td px-3"><ReviewCell status={r.review_status} /></td>
                           <td className="td px-3 pr-4 text-slate-400"><ChevronRight className="h-4 w-4" aria-hidden /></td>
                         </tr>
@@ -265,8 +272,10 @@ export default function WorklistPage() {
           {live && <CohortBar rows={all} />}
         </div>
 
-        <div className="xl:sticky xl:top-0 xl:max-h-[calc(100vh-8.5rem)] xl:overflow-y-auto xl:rounded-2xl">
-          {selected ? <PatientPanel id={selected} nowHour={data.hour} slotsLeft={data.slots_left} />
+        <div ref={panelRef} className="xl:sticky xl:top-0 xl:max-h-[calc(100vh-8.5rem)] xl:overflow-y-auto xl:rounded-2xl">
+          {selected ? <PatientPanel id={selected} nowHour={data.hour} slotsLeft={data.slots_left}
+            next={live && data.can_review ? (nextRow && { id: nextRow.id, name: nextRow.name }) : undefined}
+            onNext={live && data.can_review ? select : undefined} />
             : <section className="card p-6"><Empty>Select a patient to see the discharge summary.</Empty></section>}
         </div>
       </div>

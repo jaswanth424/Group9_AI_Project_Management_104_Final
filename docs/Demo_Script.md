@@ -58,13 +58,14 @@ Account: Priya Raman (nurse). Screen: Discharge overview.
 
 1. The top cards show who is going home today, how many are in the High band, how many reviews are done, and how many follow-up call slots are left.
 2. The discharge queue lists pending reviews first, then by relative score. The tabs filter by band. Click a patient: the summary on the right shows the room, attending physician, the band and relative score (not a percentage chance), the top 3 reasons, facts from the record and points to confirm before discharge.
-3. Choose "Disagree with score" and try to save without a reason. It cannot be saved. Pick a reason and save.
-4. On a second High patient, choose "Arrange follow-up". Set the priority (it starts at the band's suggestion, the clinician decides), the follow-up type and who makes the call. Save. The patient now shows "Clinical review recorded" and is on the follow-up plan.
-5. "Full record" opens the SHAP chart and every input the model used.
+3. Choose "Disagree with score" and try to save without a reason. It cannot be saved. Pick a reason and save. A clinician who disagrees can still tick "Arrange follow-up anyway", for example when the score looks too low.
+4. Press "Next patient to review". On this High patient, choose "Arrange follow-up". Set the priority (it starts at the band's suggestion, the clinician decides), the follow-up type and who makes the call. Save. The patient now shows "Clinical review recorded" and is on the follow-up plan. The count next to Discharge overview in the side menu drops by one.
+5. "Full record" opens the chart of what moved the score and every input the model used.
+6. Open the Follow-up plan and pick "Assigned to me". Press "Log call" and choose "No answer". The call stays open and shows the attempt. Log it again and choose "Reached the patient". It moves to the done list.
 
 Account: Kofi Mensah (case manager). Screen: Follow-up plan.
 
-6. The call list is sorted by priority. Mark one call done. Remove another with a reason, for example a family doctor appointment already booked. Both steps go to the audit log.
+7. The call list is sorted by priority. Remove a call with a reason, for example a family doctor appointment already booked. Every step goes to the audit log.
 
 ## 7. A Critical concern (1.5 minutes)
 

@@ -113,13 +113,91 @@ def test_care_team_counts_follow_permissions(client):
     assert client.get("/api/care-team").json()["counts"] == {}
 
 
+def test_disagree_can_still_arrange_follow_up(client):
+    _go_live(client)
+    sign_in(client, "nurse1")
+    row = _first_flag(client)
+    url = f"/api/patients/{row['id']}/review"
+    # The follow-up type is still checked when a disagreement arranges a call
+    assert client.post(url, json={"decision": "disagree", "disagree_reason": "Clinical context not in data",
+                                  "follow_up_type": "Not a type"}).status_code == 422
+    r = client.post(url, json={"decision": "disagree", "disagree_reason": "Clinical context not in data",
+                               "follow_up_type": "Medication review", "assigned_to": "Kofi Mensah"})
+    assert r.status_code == 200, r.text
+    p = client.get(f"/api/patients/{row['id']}").json()
+    assert p["review"]["decision"] == "disagree" and p["review"]["on_plan"] is True
+    plan = client.get("/api/follow-ups").json()
+    assert [i for i in plan["open"] if i["patient"]["id"] == row["id"]]
+    wl = client.get("/api/worklist", params={"days": 2}).json()
+    assert [x for x in wl["rows"] if x["id"] == row["id"]][0]["review_status"] == "follow_up"
+
+
+def test_disagree_without_follow_up_stays_off_the_plan(client):
+    _go_live(client)
+    sign_in(client, "nurse1")
+    row = _first_flag(client)
+    client.post(f"/api/patients/{row['id']}/review",
+                json={"decision": "disagree", "disagree_reason": "Patient already has a plan"})
+    p = client.get(f"/api/patients/{row['id']}").json()
+    assert p["review"]["on_plan"] is False and p["review"]["assigned_to"] is None
+    assert not [i for i in client.get("/api/follow-ups").json()["open"] if i["patient"]["id"] == row["id"]]
+
+
+def test_call_attempt_keeps_call_open(app, client):
+    _go_live(client)
+    sign_in(client, "nurse1")
+    row = _first_flag(client)
+    client.post(f"/api/patients/{row['id']}/review", json={"decision": "follow_up",
+                                                           "follow_up_type": "Call within 48 hours"})
+    rid = client.get(f"/api/patients/{row['id']}").json()["review"]["id"]
+    assert client.post(f"/api/reviews/{rid}/attempt", json={"outcome": "maybe"}).status_code == 422
+    r = client.post(f"/api/reviews/{rid}/attempt", json={"outcome": "no_answer"})
+    assert r.status_code == 200 and r.json()["attempts"] == 1
+    client.post(f"/api/reviews/{rid}/attempt", json={"outcome": "left_message"})
+    item = [i for i in client.get("/api/follow-ups").json()["open"] if i["review"]["id"] == rid][0]
+    assert item["review"]["attempts"] == 2 and item["review"]["last_attempt_outcome"] == "Left a message"
+    assert len(_actions(app, "follow_up.attempt")) == 2
+    assert client.post(f"/api/reviews/{rid}/follow-up-done").status_code == 200
+    assert client.post(f"/api/reviews/{rid}/attempt", json={"outcome": "no_answer"}).status_code == 409
+    wl = client.get("/api/worklist", params={"days": 2}).json()
+    assert [x for x in wl["rows"] if x["id"] == row["id"]][0]["review_status"] == "call_done"
+
+
+def test_done_count_is_not_capped_by_the_list(client):
+    _go_live(client)
+    sign_in(client, "nurse1")
+    plan = client.get("/api/follow-ups").json()
+    shown_done = [i for i in plan["closed"] if i["review"]["follow_up_done_hour"] is not None]
+    assert plan["done_7d"] >= len(shown_done)
+    assert plan["closed_total"] >= len(plan["closed"])
+
+
+def test_side_menu_counts_reviews_still_to_do(client):
+    _go_live(client)
+    sign_in(client, "nurse1")
+    wl = client.get("/api/worklist").json()
+    pending = [r for r in wl["rows"] if r["today"] and r["visible"] and r["review_status"] == "not_reviewed"]
+    assert client.get("/api/care-team").json()["counts"]["/worklist"] == len(pending)
+    if pending:
+        client.post(f"/api/patients/{pending[0]['id']}/review", json={"decision": "no_follow_up"})
+        assert client.get("/api/care-team").json()["counts"]["/worklist"] == len(pending) - 1
+
+
+def test_destination_reads_plainly(client):
+    from app.clinical_context import to_confirm
+    from app.scoring.reasons import display_value
+    assert display_value("discharge_disposition", "Unknown") == "Not recorded"
+    assert display_value("discharge_disposition", "Home") == "Home"
+    assert any("not recorded" in t for t in to_confirm({"discharge_disposition": "Unknown"}))
+
+
 def test_old_database_gets_new_columns(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
     with engine.begin() as conn:
         conn.execute(text("CREATE TABLE reviews (id INTEGER PRIMARY KEY, prediction_id INTEGER, role VARCHAR(30), "
                           "decision VARCHAR(20), created_hour INTEGER)"))
     added = add_missing_columns(engine)
-    assert {"reviews.priority", "reviews.assigned_to", "reviews.removed_hour"} <= set(added)
+    assert {"reviews.priority", "reviews.assigned_to", "reviews.removed_hour", "reviews.attempts"} <= set(added)
     assert add_missing_columns(engine) == []
 
 

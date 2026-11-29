@@ -1,11 +1,11 @@
-import { ArrowRight, Check, CheckCircle2, Clock, Phone, PhoneCall, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, Phone, PhoneCall, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
-import { dischargeLabel, type PatientReview } from "../components/PatientSummary";
+import { AttemptLine, LogCallDialog, dischargeLabel, type PatientReview } from "../components/PatientSummary";
 import {
-  Avatar, BandBadge, Empty, ErrorText, Loading, Modal, Note, PageHeader, PriorityText, SiteSelect, Stat, hourLabel,
-  useAction, useApi,
+  Avatar, BandBadge, Empty, ErrorText, Loading, Modal, Note, PageHeader, PriorityText, SiteSelect, Stat, Tabs,
+  hourLabel, useAction, useApi,
 } from "../components/ui";
 
 interface Item {
@@ -16,8 +16,10 @@ interface Item {
 interface Plan {
   unit: { id: number; name: string; site: string; site_id: number; mode: string };
   hour: number; open: Item[]; closed: Item[]; planned_today: number; capacity: number; slots_left: number;
-  can_edit: boolean; assignees: string[]; follow_up_types: string[];
+  can_edit: boolean; assignees: string[]; follow_up_types: string[]; done_7d: number; closed_total: number;
 }
+
+type Filter = "all" | "mine" | "late";
 
 function RemoveDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const act = useAction();
@@ -40,8 +42,8 @@ function RemoveDialog({ item, onClose }: { item: Item; onClose: () => void }) {
 }
 
 function CallCard({ item, plan }: { item: Item; plan: Plan }) {
-  const act = useAction();
   const [removing, setRemoving] = useState(false);
+  const [logging, setLogging] = useState(false);
   const r = item.review;
   return (
     <article className={`rounded-2xl border bg-white p-5 ${item.overdue ? "border-[#eedcae]" : "border-slate-200"}`}>
@@ -57,16 +59,18 @@ function CallCard({ item, plan }: { item: Item; plan: Plan }) {
             {item.patient.mrn}, <PriorityText priority={r.priority} /> priority, {r.follow_up_type}
           </p>
           <p className="mt-0.5 text-sm text-slate-500">
-            Assigned to <span className="text-slate-800">{r.assigned_to ?? "not assigned"}</span>. Planned {hourLabel(r.hour)} by {r.simulated ? "a simulated clinician" : r.by}.
+            Assigned to <span className="text-slate-800">{r.assigned_to ?? "not assigned"}</span>. Planned {hourLabel(r.hour)} by {r.simulated ? "a simulated clinician" : r.by}
+            {r.decision === "disagree" && ", who disagreed with the score but wanted follow-up"}.
           </p>
+          {r.attempts > 0 && <div className="mt-2"><AttemptLine r={r} /></div>}
           {r.note && <p className="mt-3 border-l-2 border-brand-300 pl-3 text-[15px] text-slate-700">{r.note}</p>}
         </div>
         <div className="flex items-center gap-2">
           <Link to={`/worklist?patient=${item.patient.id}`} className="btn-secondary">Review record<ArrowRight className="h-4 w-4" aria-hidden /></Link>
           {plan.can_edit && (
             <>
-              <button className="btn-primary" disabled={act.isPending} onClick={() => act.mutate({ path: `/api/reviews/${r.id}/follow-up-done` })}>
-                <Check className="h-4 w-4" aria-hidden />Call done
+              <button className="btn-primary" onClick={() => setLogging(true)}>
+                <PhoneCall className="h-4 w-4" aria-hidden />Log call
               </button>
               <button className="btn-ghost" onClick={() => setRemoving(true)} aria-label={`Remove ${item.patient.name} from the plan`} title="Remove from plan">
                 <X className="h-4 w-4" />
@@ -75,8 +79,8 @@ function CallCard({ item, plan }: { item: Item; plan: Plan }) {
           )}
         </div>
       </div>
-      <ErrorText error={act.error} />
       {removing && <RemoveDialog item={item} onClose={() => setRemoving(false)} />}
+      {logging && <LogCallDialog review={r} name={item.patient.name} onClose={() => setLogging(false)} />}
     </article>
   );
 }
@@ -84,12 +88,15 @@ function CallCard({ item, plan }: { item: Item; plan: Plan }) {
 export default function FollowUpsPage() {
   const { me } = useAuth();
   const [siteId, setSiteId] = useState<number | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
   const q = siteId ? `?site_id=${siteId}` : "";
   const { data, isLoading, error } = useApi<Plan>(["follow-ups", siteId], `/api/follow-ups${q}`, 3000);
   if (isLoading) return <Loading />;
   if (error || !data) return <Note tone="danger">{String(error)}</Note>;
   const overdue = data.open.filter((i) => i.overdue).length;
-  const doneWeek = data.closed.filter((i) => i.review.follow_up_done_hour !== null).length;
+  const isMine = (i: Item) => !!me && i.review.assigned_to === me.display_name;
+  const mineCount = data.open.filter(isMine).length;
+  const shown = data.open.filter((i) => filter === "mine" ? isMine(i) : filter === "late" ? i.overdue : true);
   const used = Math.min(data.planned_today, data.capacity);
   return (
     <div className="space-y-6">
@@ -107,7 +114,7 @@ export default function FollowUpsPage() {
           </div>} />
         <Stat label="Open calls" icon={PhoneCall} value={data.open.length} sub="Sorted by priority, oldest first" />
         <Stat label="Past 48 hours" icon={TriangleAlert} tone={overdue ? "high" : undefined} value={overdue} sub="Calls not made within two days" />
-        <Stat label="Done in the last 7 days" icon={CheckCircle2} value={doneWeek} sub="Completed calls" />
+        <Stat label="Done in the last 7 days" icon={CheckCircle2} value={data.done_7d} sub="Patients reached" />
       </div>
 
       {data.unit.mode !== "live" && data.open.length === 0 && (
@@ -121,13 +128,22 @@ export default function FollowUpsPage() {
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-[18px] font-semibold">Coordinator call list</h2>
-            <p className="mt-0.5 text-sm text-slate-500">{data.open.length} open, {data.slots_left} slots left today</p>
+            <p className="mt-0.5 text-sm text-slate-500">{data.open.length} open, {data.slots_left} slots left today. Log each call, including ones where nobody answered.</p>
           </div>
           <PhoneCall className="h-5 w-5 text-slate-400" aria-hidden />
         </div>
+        <div className="mb-4">
+          <Tabs<Filter> value={filter} onChange={setFilter} tabs={[
+            { key: "all", label: "All open", count: data.open.length },
+            { key: "mine", label: "Assigned to me", count: mineCount },
+            { key: "late", label: "Past 48 hours", count: overdue },
+          ]} />
+        </div>
         <div className="space-y-3">
-          {data.open.length ? data.open.map((i) => <CallCard key={i.review.id} item={i} plan={data} />)
-            : <Empty>No open calls. When a clinician arranges follow-up on the discharge overview, the call appears here.</Empty>}
+          {shown.length ? shown.map((i) => <CallCard key={i.review.id} item={i} plan={data} />)
+            : <Empty>{data.open.length
+              ? (filter === "mine" ? "No open calls are assigned to you." : "No calls are past 48 hours.")
+              : "No open calls. When a clinician arranges follow-up on the discharge overview, the call appears here."}</Empty>}
         </div>
       </section>
 
@@ -135,6 +151,7 @@ export default function FollowUpsPage() {
         <section className="card overflow-hidden">
           <div className="px-5 pb-3 pt-5">
             <h2 className="text-[16px] font-semibold">Done or removed in the last 7 days</h2>
+            {data.closed_total > data.closed.length && <p className="mt-0.5 text-sm text-slate-500">The latest {data.closed.length} of {data.closed_total}</p>}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">

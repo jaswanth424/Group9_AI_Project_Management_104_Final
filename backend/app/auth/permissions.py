@@ -78,8 +78,11 @@ P = Permission
 _CLINICAL = {P.worklist_view, P.review_record, P.concern_report, P.training_take}
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
-    Role.nurse: frozenset(_CLINICAL | {P.monitoring_summary}),
-    Role.physician: frozenset(_CLINICAL | {P.monitoring_summary}),
+    # Ward staff see the discharge overview and follow-up plan only. Model monitoring and fairness
+    # belong to the clinical lead and the technical team (owner ruling 29 Nov 2026, departs from
+    # brief Section 9, which gave nurses and physicians a summary view).
+    Role.nurse: frozenset(_CLINICAL),
+    Role.physician: frozenset(_CLINICAL),
     Role.case_manager: frozenset(_CLINICAL),
     Role.clinical_lead: frozenset(_CLINICAL | {
         P.monitoring_full, P.monitoring_summary, P.scores_pause, P.mode_switch, P.audit_view,

@@ -1,6 +1,6 @@
 import {
-  ArrowDown, ArrowUp, BedDouble, Check, CheckCircle2, EyeOff, FlaskConical, History, Lock, PauseCircle, PhoneCall,
-  Pill, ShieldCheck, Siren, TriangleAlert, type LucideIcon,
+  ArrowDown, ArrowRight, ArrowUp, BedDouble, Check, CheckCircle2, EyeOff, FlaskConical, History, Lock, PauseCircle,
+  PhoneCall, PhoneMissed, Pill, ShieldCheck, Siren, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -11,7 +11,8 @@ export interface PatientReview {
   id: number; decision: string; follow_up_type: string | null; disagree_reason: string | null; note: string | null;
   by: string; role: string; simulated: boolean; hour: number; follow_up_done_hour: number | null;
   priority: string | null; assigned_to: string | null; removed_hour: number | null; removed_reason: string | null;
-  updated_hour: number | null;
+  updated_hour: number | null; on_plan: boolean; attempts: number; last_attempt_hour: number | null;
+  last_attempt_outcome: string | null;
 }
 
 export interface Patient {
@@ -48,6 +49,61 @@ const DECISIONS = [
 const DECISION_TEXT: Record<string, string> = {
   follow_up: "Follow-up arranged", no_follow_up: "No extra follow-up", disagree: "Disagreed with the score",
 };
+const decisionText = (r: PatientReview) =>
+  r.decision === "disagree" && r.on_plan ? "Disagreed with the score, follow-up arranged" : DECISION_TEXT[r.decision];
+
+/* ---------- logging a follow-up call ---------- */
+
+const OUTCOMES = [
+  { key: "done", label: "Reached the patient", hint: "The follow-up is done and leaves the plan." },
+  { key: "no_answer", label: "No answer", hint: "The call stays open so someone can try again." },
+  { key: "left_message", label: "Left a message", hint: "The call stays open until the patient is reached." },
+  { key: "wrong_number", label: "Number not working", hint: "The call stays open. Check the contact details." },
+];
+
+/** Record what happened on a follow-up call. Only "Reached the patient" closes it. */
+export function LogCallDialog({ review, name, onClose }: { review: PatientReview; name: string; onClose: () => void }) {
+  const act = useAction();
+  // Nothing is chosen at first, so a stray click cannot close a call by mistake
+  const [outcome, setOutcome] = useState("");
+  useEffect(() => { if (act.isSuccess) onClose(); }, [act.isSuccess, onClose]);
+  return (
+    <Modal title={`Log the call to ${name}`} onClose={onClose}>
+      <form className="space-y-4" onSubmit={(e) => {
+        e.preventDefault();
+        act.mutate(outcome === "done"
+          ? { path: `/api/reviews/${review.id}/follow-up-done` }
+          : { path: `/api/reviews/${review.id}/attempt`, body: { outcome } });
+      }}>
+        <p className="text-sm text-slate-600">{review.follow_up_type}{review.attempts > 0 && `. ${review.attempts} earlier ${review.attempts === 1 ? "attempt" : "attempts"}, last one: ${review.last_attempt_outcome?.toLowerCase()}`}.</p>
+        <fieldset className="grid gap-1.5">
+          <legend className="label">What happened?</legend>
+          {OUTCOMES.map((o) => (
+            <label key={o.key} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-sm ${outcome === o.key ? "border-brand-500 bg-mint-soft" : "border-slate-200 hover:border-slate-300"}`}>
+              <input type="radio" name="outcome" value={o.key} checked={outcome === o.key} onChange={() => setOutcome(o.key)} className="mt-0.5 accent-brand-700" />
+              <span><span className="font-medium text-slate-900">{o.label}</span><span className="block text-xs text-slate-500">{o.hint}</span></span>
+            </label>
+          ))}
+        </fieldset>
+        <ErrorText error={act.error} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" disabled={!outcome || act.isPending}>{outcome === "done" ? "Mark follow-up done" : "Save attempt"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function AttemptLine({ r }: { r: PatientReview }) {
+  if (!r.attempts) return null;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
+      <PhoneMissed className="h-3 w-3" aria-hidden />
+      {r.attempts} {r.attempts === 1 ? "attempt" : "attempts"}, last {r.last_attempt_outcome?.toLowerCase()} {hourLabel(r.last_attempt_hour)}
+    </span>
+  );
+}
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -81,15 +137,18 @@ function ReviewForm({ p, slotsLeft }: { p: Patient; slotsLeft?: number }) {
   const [assignee, setAssignee] = useState(mine ?? "");
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
+  const [planAnyway, setPlanAnyway] = useState(false);
   const needsNote = decision === "disagree" && reason === "Other";
-  const ready = decision === "no_follow_up" || (decision === "follow_up" && fu && assignee)
-    || (decision === "disagree" && reason && (!needsNote || note.trim()));
+  // A follow-up is planned when the clinician arranges one, or disagrees and still wants one
+  const plan = decision === "follow_up" || (decision === "disagree" && planAnyway);
+  const ready = decision !== "" && (!plan || (fu && assignee))
+    && (decision !== "disagree" || (reason && (!needsNote || note.trim())));
   return (
     <form className="space-y-4" onSubmit={(e) => {
       e.preventDefault();
       act.mutate({ path: `/api/patients/${p.id}/review`, body: {
-        decision, priority, follow_up_type: decision === "follow_up" ? fu : null,
-        assigned_to: decision === "follow_up" ? assignee : null,
+        decision, priority: plan ? priority : null, follow_up_type: plan ? fu : null,
+        assigned_to: plan ? assignee : null,
         disagree_reason: decision === "disagree" ? reason : null, note: note || null } });
     }}>
       <fieldset>
@@ -103,14 +162,30 @@ function ReviewForm({ p, slotsLeft }: { p: Patient; slotsLeft?: number }) {
           ))}
         </div>
       </fieldset>
-      <div>
-        <label className="label" htmlFor={`prio-${p.id}`}>Clinician-assigned follow-up priority</label>
-        <select id={`prio-${p.id}`} className="input" value={priority} onChange={(e) => setPriority(e.target.value)}>
-          {p.options.priorities.map((x) => <option key={x}>{x}</option>)}
-        </select>
-        <p className="mt-1 text-xs text-slate-500">Suggested from the band: {p.suggested_priority}. You decide.</p>
-      </div>
-      {decision === "follow_up" && (
+      {decision === "disagree" && (
+        <div className="space-y-3">
+          <div>
+            <label className="label" htmlFor={`dr-${p.id}`}>Reason for disagreeing (required)</label>
+            <select id={`dr-${p.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)}>
+              <option value="">Choose a reason</option>{p.options.disagree_reasons.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
+            <input type="checkbox" checked={planAnyway} onChange={(e) => setPlanAnyway(e.target.checked)} className="mt-0.5 accent-brand-700" />
+            <span>Arrange follow-up anyway<span className="block text-xs text-slate-500">For example, when the score looks too low for this patient.</span></span>
+          </label>
+        </div>
+      )}
+      {plan && (
+        <div>
+          <label className="label" htmlFor={`prio-${p.id}`}>Clinician-assigned follow-up priority</label>
+          <select id={`prio-${p.id}`} className="input" value={priority} onChange={(e) => setPriority(e.target.value)}>
+            {p.options.priorities.map((x) => <option key={x}>{x}</option>)}
+          </select>
+          <p className="mt-1 text-xs text-slate-500">Suggested from the band: {p.suggested_priority}. You decide.</p>
+        </div>
+      )}
+      {plan && (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor={`fu-${p.id}`}>Follow-up type</label>
@@ -129,14 +204,6 @@ function ReviewForm({ p, slotsLeft }: { p: Patient; slotsLeft?: number }) {
           )}
         </div>
       )}
-      {decision === "disagree" && (
-        <div>
-          <label className="label" htmlFor={`dr-${p.id}`}>Reason for disagreeing (required)</label>
-          <select id={`dr-${p.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)}>
-            <option value="">Choose a reason</option>{p.options.disagree_reasons.map((t) => <option key={t}>{t}</option>)}
-          </select>
-        </div>
-      )}
       <div>
         <label className="label" htmlFor={`note-${p.id}`}>Clinical review note {needsNote ? "(required for Other)" : "(optional)"}</label>
         <textarea id={`note-${p.id}`} className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)}
@@ -145,7 +212,7 @@ function ReviewForm({ p, slotsLeft }: { p: Patient; slotsLeft?: number }) {
       <ErrorText error={act.error} />
       <button className="btn-primary w-full py-2.5" disabled={!ready || act.isPending}>
         <Check className="h-4 w-4" aria-hidden />
-        {decision === "follow_up" ? "Save review and add to follow-up plan" : "Save clinical review"}
+        {plan ? "Save review and add to follow-up plan" : "Save clinical review"}
       </button>
     </form>
   );
@@ -158,7 +225,7 @@ function EditReview({ p, r, onClose }: { p: Patient; r: PatientReview; onClose: 
   const [assignee, setAssignee] = useState(r.assigned_to ?? p.options.assignees[0]);
   const [note, setNote] = useState(r.note ?? "");
   useEffect(() => { if (act.isSuccess) onClose(); }, [act.isSuccess, onClose]);
-  const isFu = r.decision === "follow_up" && r.removed_hour === null && r.follow_up_done_hour === null;
+  const isFu = r.on_plan && r.removed_hour === null && r.follow_up_done_hour === null;
   return (
     <Modal title="Update clinical review" onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => {
@@ -166,13 +233,15 @@ function EditReview({ p, r, onClose }: { p: Patient; r: PatientReview; onClose: 
         act.mutate({ path: `/api/reviews/${r.id}`, method: "PATCH",
           body: { priority, note, ...(isFu ? { follow_up_type: fu, assigned_to: assignee } : {}) } });
       }}>
-        <p className="text-sm text-slate-600">{DECISION_TEXT[r.decision]}. The decision stays as recorded. Every change is written to the audit log.</p>
-        <div>
-          <label className="label">Clinician-assigned follow-up priority</label>
-          <select className="input" value={priority} onChange={(e) => setPriority(e.target.value)}>
-            {p.options.priorities.map((x) => <option key={x}>{x}</option>)}
-          </select>
-        </div>
+        <p className="text-sm text-slate-600">{decisionText(r)}. The decision stays as recorded. Every change is written to the audit log.</p>
+        {isFu && (
+          <div>
+            <label className="label">Clinician-assigned follow-up priority</label>
+            <select className="input" value={priority} onChange={(e) => setPriority(e.target.value)}>
+              {p.options.priorities.map((x) => <option key={x}>{x}</option>)}
+            </select>
+          </div>
+        )}
         {isFu && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className="label">Follow-up type</label>
@@ -197,18 +266,18 @@ function EditReview({ p, r, onClose }: { p: Patient; r: PatientReview; onClose: 
   );
 }
 
-function RecordedReview({ p, r }: { p: Patient; r: PatientReview }) {
-  const done = useAction();
+function RecordedReview({ p, r, next }: { p: Patient; r: PatientReview; next?: ReactNode }) {
   const [editing, setEditing] = useState(false);
-  const onPlan = r.decision === "follow_up" && r.removed_hour === null;
+  const [logging, setLogging] = useState(false);
+  const onPlan = r.on_plan && r.removed_hour === null;
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-[15px] font-medium text-slate-900">
         <CheckCircle2 className="h-5 w-5 text-brand-500" aria-hidden />Clinical review recorded
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-slate-50 p-4 text-sm">
-        <div><dt className="text-[13px] text-slate-500">Decision</dt><dd className="mt-0.5 font-medium">{DECISION_TEXT[r.decision]}</dd></div>
-        <div><dt className="text-[13px] text-slate-500">Priority</dt><dd className="mt-0.5"><PriorityText priority={r.priority} /></dd></div>
+        <div className={r.on_plan ? "" : "col-span-2"}><dt className="text-[13px] text-slate-500">Decision</dt><dd className="mt-0.5 font-medium">{decisionText(r)}</dd></div>
+        {r.on_plan && <div><dt className="text-[13px] text-slate-500">Priority</dt><dd className="mt-0.5"><PriorityText priority={r.priority} /></dd></div>}
         {r.follow_up_type && <div><dt className="text-[13px] text-slate-500">Follow-up</dt><dd className="mt-0.5">{r.follow_up_type}</dd></div>}
         {r.assigned_to && <div><dt className="text-[13px] text-slate-500">Call assigned to</dt><dd className="mt-0.5">{r.assigned_to}</dd></div>}
         {r.disagree_reason && <div className="col-span-2"><dt className="text-[13px] text-slate-500">Reason for disagreeing</dt><dd className="mt-0.5">{r.disagree_reason}</dd></div>}
@@ -221,33 +290,38 @@ function RecordedReview({ p, r }: { p: Patient; r: PatientReview }) {
       {onPlan && (r.follow_up_done_hour !== null
         ? <Note tone="ok" icon={CheckCircle2}>Follow-up call completed {hourLabel(r.follow_up_done_hour)}.</Note>
         : (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-brand-100 bg-mint-soft px-3.5 py-3 text-sm">
-            <PhoneCall className="h-4 w-4 text-brand-600" aria-hidden />
-            <span className="flex-1">On the follow-up plan{r.assigned_to ? `, assigned to ${r.assigned_to}` : ""}.</span>
-            <Link to="/follow-ups" className="text-sm font-medium text-brand-700 hover:underline">View plan</Link>
+          <div className="space-y-2 rounded-xl border border-brand-100 bg-mint-soft px-3.5 py-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <PhoneCall className="h-4 w-4 text-brand-600" aria-hidden />
+              <span className="flex-1">On the follow-up plan{r.assigned_to ? `, assigned to ${r.assigned_to}` : ""}.</span>
+              <Link to="/follow-ups" className="text-sm font-medium text-brand-700 hover:underline">View plan</Link>
+            </div>
+            <AttemptLine r={r} />
           </div>
         ))}
       {r.removed_hour !== null && <Note tone="warn">Removed from the follow-up plan {hourLabel(r.removed_hour)}. Reason: {r.removed_reason}</Note>}
+      {next}
       {p.can_review && (
         <div className="grid gap-2">
           <button className="btn-secondary" onClick={() => setEditing(true)}>Update clinical review</button>
           {onPlan && r.follow_up_done_hour === null && (
-            <button className="btn-secondary" disabled={done.isPending}
-              onClick={() => done.mutate({ path: `/api/reviews/${r.id}/follow-up-done` })}>
-              <Check className="h-4 w-4" aria-hidden />Mark call done
+            <button className="btn-secondary" onClick={() => setLogging(true)}>
+              <PhoneCall className="h-4 w-4" aria-hidden />Log the call
             </button>
           )}
         </div>
       )}
-      <ErrorText error={done.error} />
       {editing && <EditReview p={p} r={r} onClose={() => setEditing(false)} />}
+      {logging && <LogCallDialog review={r} name={p.name} onClose={() => setLogging(false)} />}
     </div>
   );
 }
 
 /* ---------- the summary itself ---------- */
 
-export function PatientSummaryBody({ p, nowHour, slotsLeft, compact }: { p: Patient; nowHour?: number; slotsLeft?: number; compact?: boolean }) {
+export function PatientSummaryBody({ p, nowHour, slotsLeft, compact, next }: {
+  p: Patient; nowHour?: number; slotsLeft?: number; compact?: boolean; next?: ReactNode;
+}) {
   const risk = p.band ? RISK_CARD[p.band] : null;
   return (
     <div className="divide-y divide-slate-100">
@@ -344,7 +418,7 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact }: { p: Pati
 
       {p.visible && (
         <div className="px-5 py-5">
-          {p.review ? <RecordedReview p={p} r={p.review} /> : p.can_review ? (
+          {p.review ? <RecordedReview p={p} r={p.review} next={next} /> : p.can_review ? (
             <>
               <div className="mb-1 flex items-center gap-2 text-[15px] font-semibold"><ShieldCheck className="h-4 w-4 text-brand-600" aria-hidden />Clinical review</div>
               <p className="mb-4 text-[13px] text-slate-500">Consider the whole patient before you decide on follow-up.</p>
@@ -365,8 +439,17 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact }: { p: Pati
 }
 
 /** The right-hand panel on the discharge overview. */
-export function PatientPanel({ id, nowHour, slotsLeft }: { id: number; nowHour: number; slotsLeft: number }) {
+export function PatientPanel({ id, nowHour, slotsLeft, next, onNext }: {
+  id: number; nowHour: number; slotsLeft: number; next?: { id: number; name: string } | null; onNext?: (id: number) => void;
+}) {
   const { data: p, isLoading, error } = useApi<Patient>(["patient", String(id)], `/api/patients/${id}`);
+  const nextButton = next && onNext ? (
+    <button className="btn-primary w-full py-2.5" onClick={() => onNext(next.id)}>
+      Next patient to review: {next.name}<ArrowRight className="h-4 w-4" aria-hidden />
+    </button>
+  ) : p?.review && !next ? (
+    <Note tone="ok" icon={CheckCircle2}>No more pending reviews in this list.</Note>
+  ) : null;
   return (
     <section className="card overflow-hidden" aria-label="Patient discharge summary">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
@@ -374,7 +457,7 @@ export function PatientPanel({ id, nowHour, slotsLeft }: { id: number; nowHour: 
         <Link to={`/patients/${id}`} className="text-sm font-medium text-brand-700 hover:underline">Full record</Link>
       </div>
       {isLoading ? <Loading /> : error || !p ? <div className="p-5"><Note tone="danger">{String(error)}</Note></div>
-        : <PatientSummaryBody p={p} nowHour={nowHour} slotsLeft={slotsLeft} compact />}
+        : <PatientSummaryBody p={p} nowHour={nowHour} slotsLeft={slotsLeft} compact next={onNext ? nextButton : undefined} />}
     </section>
   );
 }

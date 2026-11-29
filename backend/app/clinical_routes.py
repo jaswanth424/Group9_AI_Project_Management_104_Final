@@ -39,10 +39,14 @@ def _visible(pred: Prediction | None, unit: Unit) -> bool:
     return bool(pred and pred.shown and unit.mode == "live")
 
 
-def _review_status(review: Review | None) -> str:
+def _review_status(review: Review | None, hour: int) -> str:
     if review is None:
         return "not_reviewed"
-    return "follow_up" if review.decision == "follow_up" and review.removed_hour is None else "reviewed"
+    if not review.on_plan or review.removed_hour is not None:
+        return "reviewed"
+    # A simulated call carries the hour it will be made, so it counts as done only once that hour has passed
+    done = review.follow_up_done_hour is not None and review.follow_up_done_hour <= hour
+    return "call_done" if done else "follow_up"
 
 
 def _context(enc: Encounter, site: Site) -> dict:
@@ -69,7 +73,9 @@ def _review_payload(db: Session, review: Review) -> dict:
             "role": review.role, "simulated": review.simulated, "hour": review.created_hour,
             "follow_up_done_hour": review.follow_up_done_hour, "priority": review.priority,
             "assigned_to": review.assigned_to, "removed_hour": review.removed_hour,
-            "removed_reason": review.removed_reason, "updated_hour": review.updated_hour}
+            "removed_reason": review.removed_reason, "updated_hour": review.updated_hour,
+            "on_plan": review.on_plan, "attempts": review.attempts or 0,
+            "last_attempt_hour": review.last_attempt_hour, "last_attempt_outcome": review.last_attempt_outcome}
 
 
 def _top_reason(db: Session, pred_id: int) -> str | None:
@@ -118,7 +124,7 @@ def worklist(request: Request, site_id: int | None = None, days: int = Query(1, 
             "band": pred.band if vis else None,
             "score": round(pred.prob_lt30 * 100) if vis else None,
             "top_reason": _top_reason(db, pred.id) if vis else None,
-            "review_status": _review_status(review) if vis else None,
+            "review_status": _review_status(review, hour) if vis else None,
             "priority": review.priority if vis and review else None,
             "suggested_priority": SUGGESTED_PRIORITY[pred.band] if vis else None,
         })
@@ -144,7 +150,7 @@ def worklist(request: Request, site_id: int | None = None, days: int = Query(1, 
 def _plan_query(unit_id: int, run: int):
     return (select(Review).join(Prediction, Review.prediction_id == Prediction.id)
             .join(Encounter, Prediction.encounter_id == Encounter.id)
-            .where(Encounter.unit_id == unit_id, Encounter.run_number == run, Review.decision == "follow_up"))
+            .where(Encounter.unit_id == unit_id, Encounter.run_number == run, Review.follow_up_type.is_not(None)))
 
 
 def _planned_today(db: Session, unit_id: int, run: int, day: int) -> int:
@@ -235,27 +241,28 @@ def record_review(encounter_id: int, body: ReviewBody, request: Request, db: Ses
         raise HTTPException(409, "This score has already been reviewed.")
     opts = settings_svc.get_active(db).data["clinical"]
     note = (body.note or "").strip() or None
-    if body.decision == "follow_up":
-        if body.follow_up_type not in opts["follow_up_types"]:
-            raise HTTPException(422, "Choose a follow-up type.")
-    elif body.decision == "disagree":
+    # A clinician who disagrees may still arrange follow-up, for example when the score looks too low
+    plan = body.decision == "follow_up" or (body.decision == "disagree" and bool(body.follow_up_type))
+    if body.decision == "disagree":
         if body.disagree_reason not in opts["disagree_reasons"]:
             raise HTTPException(422, "A reason is required to disagree with the score.")
         if body.disagree_reason == "Other" and not note:
             raise HTTPException(422, "Describe the reason when you choose Other.")
-    elif body.decision != "no_follow_up":
+    elif body.decision not in ("follow_up", "no_follow_up"):
         raise HTTPException(422, "Unknown decision.")
+    if plan and body.follow_up_type not in opts["follow_up_types"]:
+        raise HTTPException(422, "Choose a follow-up type.")
     if body.priority is not None and body.priority not in PRIORITIES:
         raise HTTPException(422, "Priority must be High, Medium or Standard.")
     priority = body.priority or SUGGESTED_PRIORITY[pred.band]
     assigned = None
-    if body.decision == "follow_up":
+    if plan:
         assigned = (body.assigned_to or "").strip() or user.display_name
         if assigned not in _assignees(db, enc.site_id) and assigned != user.display_name:
             raise HTTPException(422, "Assign the call to someone on the care team.")
     hour, _ = now(db)
     review = Review(prediction_id=pred.id, user_id=user.id, role=user.role, decision=body.decision,
-                    follow_up_type=body.follow_up_type if body.decision == "follow_up" else None,
+                    follow_up_type=body.follow_up_type if plan else None,
                     disagree_reason=body.disagree_reason if body.decision == "disagree" else None,
                     note=note, simulated=False, created_hour=hour, priority=priority, assigned_to=assigned)
     db.add(review)
@@ -272,7 +279,7 @@ def record_review(encounter_id: int, body: ReviewBody, request: Request, db: Ses
 @router.post("/reviews/{review_id}/follow-up-done")
 def follow_up_done(review_id: int, db: Session = Depends(get_db), user: User = Depends(require(P.review_record))):
     review = db.get(Review, review_id)
-    if review is None or review.decision != "follow_up":
+    if review is None or not review.on_plan:
         raise HTTPException(404, "No follow-up to complete")
     pred = db.get(Prediction, review.prediction_id)
     enc, _unit = _load_encounter(db, user, pred.encounter_id)
@@ -284,6 +291,35 @@ def follow_up_done(review_id: int, db: Session = Depends(get_db), user: User = D
         log_action(db, user, "follow_up.complete", f"patient {enc.fake_mrn}", {"review": review.id}, commit=False)
         db.commit()
     return {"ok": True}
+
+
+ATTEMPT_OUTCOMES = {"no_answer": "No answer", "left_message": "Left a message", "wrong_number": "Number not working"}
+
+
+class AttemptBody(BaseModel):
+    outcome: str
+
+
+@router.post("/reviews/{review_id}/attempt")
+def call_attempt(review_id: int, body: AttemptBody, db: Session = Depends(get_db),
+                 user: User = Depends(require(P.review_record))):
+    """Log a call that did not reach the patient. The call stays open on the plan."""
+    review, enc, _unit = _review_for_action(db, user, review_id)
+    if not review.on_plan:
+        raise HTTPException(404, "This review has no follow-up call.")
+    hour = now(db)[0]
+    if review.removed_hour is not None:
+        raise HTTPException(409, "This call was removed from the plan.")
+    if review.follow_up_done_hour is not None and review.follow_up_done_hour <= hour:
+        raise HTTPException(409, "The call is already done.")
+    if body.outcome not in ATTEMPT_OUTCOMES:
+        raise HTTPException(422, "Choose what happened on the call.")
+    review.attempts = (review.attempts or 0) + 1
+    review.last_attempt_hour, review.last_attempt_outcome = hour, ATTEMPT_OUTCOMES[body.outcome]
+    log_action(db, user, "follow_up.attempt", f"patient {enc.fake_mrn}",
+               {"review": review.id, "outcome": body.outcome, "attempt": review.attempts}, commit=False)
+    db.commit()
+    return {"ok": True, "attempts": review.attempts}
 
 
 def _review_for_action(db: Session, user: User, review_id: int) -> tuple[Review, Encounter, Unit]:
@@ -318,7 +354,7 @@ def update_review(review_id: int, body: ReviewUpdate, db: Session = Depends(get_
         if review.decision == "disagree" and review.disagree_reason == "Other" and not body.note.strip():
             raise HTTPException(422, "Describe the reason when you choose Other.")
         review.note = body.note.strip() or None
-    if review.decision == "follow_up":
+    if review.on_plan:
         if body.follow_up_type is not None:
             if body.follow_up_type not in opts["follow_up_types"]:
                 raise HTTPException(422, "Choose a follow-up type.")
@@ -344,7 +380,7 @@ class RemoveBody(BaseModel):
 def remove_from_plan(review_id: int, body: RemoveBody, db: Session = Depends(get_db),
                      user: User = Depends(require(P.review_record))):
     review, enc, _unit = _review_for_action(db, user, review_id)
-    if review.decision != "follow_up":
+    if not review.on_plan:
         raise HTTPException(404, "This review has no follow-up call.")
     if review.follow_up_done_hour is not None and review.follow_up_done_hour <= now(db)[0]:
         raise HTTPException(409, "The call is already done.")
@@ -366,10 +402,10 @@ def follow_ups(site_id: int | None = None, db: Session = Depends(get_db),
     hour, run = now(db)
     q = (select(Review, Prediction, Encounter).join(Prediction, Review.prediction_id == Prediction.id)
          .join(Encounter, Prediction.encounter_id == Encounter.id)
-         .where(Encounter.unit_id == unit.id, Encounter.run_number == run, Review.decision == "follow_up")
+         .where(Encounter.unit_id == unit.id, Encounter.run_number == run, Review.follow_up_type.is_not(None))
          .order_by(Review.created_hour.desc()))
     rank = {"High": 0, "Medium": 1, "Standard": 2}
-    open_, closed = [], []
+    open_, closed, done_7d = [], [], 0
     for review, pred, enc in db.execute(q).all():
         # A simulated call is logged with the hour it will be made, so it stays open until then
         done = review.follow_up_done_hour is not None and review.follow_up_done_hour <= hour
@@ -385,10 +421,15 @@ def follow_ups(site_id: int | None = None, db: Session = Depends(get_db),
         elif max(review.follow_up_done_hour or 0, review.removed_hour or 0) >= hour - 24 * 7:
             if not done:
                 item["review"]["follow_up_done_hour"] = None
+            elif review.removed_hour is None:
+                done_7d += 1
             closed.append(item)
     open_.sort(key=lambda i: (rank.get(i["review"]["priority"] or "Standard", 3), i["review"]["hour"]))
+    # Most recent first, so the list shows what changed lately
+    closed.sort(key=lambda i: -max(i["review"]["follow_up_done_hour"] or 0, i["review"]["removed_hour"] or 0))
     planned_today = _planned_today(db, unit.id, run, hour // 24)
     return {"unit": _unit_payload(unit, site), "hour": hour, "open": open_, "closed": closed[:40],
+            "closed_total": len(closed), "done_7d": done_7d,
             "planned_today": planned_today, "capacity": unit.follow_up_capacity,
             "slots_left": max(unit.follow_up_capacity - planned_today, 0),
             "can_edit": has(user.role, P.review_record), "assignees": _assignees(db, sid),
@@ -624,9 +665,15 @@ def care_team(db: Session = Depends(get_db), user: User = Depends(current_user))
     counts = {}
     if has(user.role, P.worklist_view):
         day = hour // 24
-        counts["/worklist"] = len(db.scalars(select(Encounter.id).where(
-            Encounter.unit_id == unit.id, Encounter.run_number == run,
-            Encounter.discharge_hour >= day * 24, Encounter.discharge_hour <= hour)).all())
+        # Reviews still to do today: shown scores with no review yet. Nothing to do while scores are hidden.
+        counts["/worklist"] = 0
+        if unit.mode == "live":
+            reviewed = select(Review.prediction_id)
+            counts["/worklist"] = len(db.scalars(
+                select(Prediction.id).join(Encounter, Prediction.encounter_id == Encounter.id).where(
+                    Encounter.unit_id == unit.id, Encounter.run_number == run, Prediction.shown.is_(True),
+                    Encounter.discharge_hour >= day * 24, Encounter.discharge_hour <= hour,
+                    Prediction.id.not_in(reviewed))).all())
         counts["/follow-ups"] = len(db.scalars(_plan_query(unit.id, run).where(
             or_(Review.follow_up_done_hour.is_(None), Review.follow_up_done_hour > hour),
             Review.removed_hour.is_(None))).all())

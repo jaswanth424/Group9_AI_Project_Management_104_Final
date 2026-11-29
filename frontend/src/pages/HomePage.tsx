@@ -2,7 +2,7 @@ import { ArrowRight, EyeOff, PauseCircle, Radio } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import { useCareTeam, useStatus } from "../components/Layout";
-import { Section } from "../components/ui";
+import { Section, StatusPill, hourLabel, useApi } from "../components/ui";
 import { visibleNav } from "../nav";
 
 const MODE: Record<string, { title: string; text: string; icon: typeof Radio; box: string }> = {
@@ -16,8 +16,8 @@ const MODE: Record<string, { title: string; text: string; icon: typeof Radio; bo
 
 /** What each role does in the hospital, in one or two lines. */
 const ROLE_GUIDE: Record<string, string> = {
-  nurse: "Check today's discharges, read the band and the main factors, and record a review for each flagged patient. You can disagree with a score, with a reason.",
-  physician: "Review flagged patients and record a decision. Monitoring shows summary results for your unit.",
+  nurse: "Review each of today's discharges, decide on follow-up, and make the calls on the follow-up plan. You can disagree with a score, with a reason.",
+  physician: "Review flagged patients and record a decision. You can disagree with a score, with a reason. The clinical lead watches how the model is doing on your unit.",
   case_manager: "Review flagged patients and run the follow-up plan within the unit's daily call slots.",
   clinical_lead: "Triage concerns, pause the score display when needed, review change records for the Model Risk Committee, and sign your checks on the go-live checklist.",
   data_scientist: "Watch model performance, calibration, drift and fairness. Raise target change records with evidence. Sign the silent-mode check.",
@@ -38,6 +38,44 @@ const STEPS = [
   ["Incidents", "/incidents", "A Critical concern opens an incident that needs the display paused within 1 hour."],
 ];
 
+/** A ward clinician's shift, in order. */
+const WARD_STEPS = [
+  ["Discharge overview", "/worklist", "Start with pending reviews at the top of the queue. The highest scores come first."],
+  ["Discharge overview", "/worklist", "Read the band, the main reasons and the facts from the record. Check the points to confirm before you decide."],
+  ["Discharge overview", "/worklist", "Record your decision. Arrange follow-up, choose no extra follow-up, or disagree with the score and give a reason."],
+  ["Follow-up plan", "/follow-ups", "Make the calls assigned to you. Log every call, including ones where nobody answered."],
+  ["Report a concern", "", "If a score or the screen looks wrong, use Report a concern at the top of any page."],
+];
+
+interface MyConcern {
+  id: number; category_label: string; description: string; status: string; severity: string | null;
+  suggested_severity: string; response: string | null; created_hour: number;
+}
+const CONCERN_STATUS: Record<string, string> = {
+  open: "Waiting for triage", triaged: "Triaged, answer pending", answered: "Answered",
+};
+
+function MyConcerns() {
+  const { data } = useApi<MyConcern[]>(["concerns-mine"], "/api/concerns/mine", 5000);
+  if (!data?.length) return null;
+  return (
+    <Section title="Concerns you reported" subtitle="The clinical lead triages each one within 1 business day and answers within 5 business days.">
+      <ul className="divide-y divide-slate-100">
+        {data.slice(0, 5).map((c) => (
+          <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
+            <div className="min-w-0 flex-1">
+              <div className="font-medium text-slate-900">{c.category_label}<span className="ml-2 font-normal text-slate-500">{hourLabel(c.created_hour)}</span></div>
+              <p className="mt-0.5 text-slate-600">{c.description}</p>
+              {c.response && <p className="mt-1.5 border-l-2 border-brand-300 pl-3 text-slate-700">{c.response}</p>}
+            </div>
+            <StatusPill status={c.status === "answered" ? "green" : "amber"} label={CONCERN_STATUS[c.status] ?? c.status} />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 function greeting(hourOfDay: number | undefined): string {
   if (hourOfDay === undefined) return "Welcome";
   if (hourOfDay < 12) return "Good morning";
@@ -55,6 +93,8 @@ export default function HomePage() {
   const name = me?.display_name ?? "";
   const first = name.startsWith("Dr. ") ? name : name.split(" ")[0];
   const clinical = me?.permissions.includes("worklist.view");
+  // Staff who record reviews see their own shift. Everyone else sees how the whole system fits together.
+  const ward = me?.permissions.includes("review.record") && !me?.permissions.includes("concerns.triage");
   return (
     <div className="space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -80,7 +120,7 @@ export default function HomePage() {
             {status.unit.pause_reason && <p className="mt-2 text-sm text-amber-800">Reason: {status.unit.pause_reason}</p>}
             {team && clinical && (
               <div className="mt-4 flex flex-wrap gap-6 border-t border-black/5 pt-4 text-sm">
-                <div><div className="text-[26px] font-semibold tabular-nums">{team.counts["/worklist"] ?? 0}</div><div className="text-slate-500">discharged today so far</div></div>
+                <div><div className="text-[26px] font-semibold tabular-nums">{team.counts["/worklist"] ?? 0}</div><div className="text-slate-500">reviews still to do today</div></div>
                 <div><div className="text-[26px] font-semibold tabular-nums">{team.counts["/follow-ups"] ?? 0}</div><div className="text-slate-500">follow-up calls open</div></div>
                 {team.counts["/incidents"] !== undefined && <div><div className="text-[26px] font-semibold tabular-nums">{team.counts["/incidents"]}</div><div className="text-slate-500">incidents open</div></div>}
               </div>
@@ -109,13 +149,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      <Section title="How the system works, step by step" subtitle="Some steps belong to other roles. Sign out and pick another demo account to see them.">
+      {me?.permissions.includes("concern.report") && <MyConcerns />}
+
+      <Section
+        title={ward ? "Your shift, step by step" : "How the system works, step by step"}
+        subtitle={ward ? "The score helps you decide where to start. You decide what happens." : "Some steps belong to other roles. Sign out and pick another demo account to see them."}>
         <ol className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-          {STEPS.map(([label, path, text], i) => (
-            <li key={path} className="flex gap-3 text-sm leading-relaxed">
+          {(ward ? WARD_STEPS : STEPS).map(([label, path, text], i) => (
+            <li key={i} className="flex gap-3 text-sm leading-relaxed">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-forest text-xs font-semibold text-white">{i + 1}</span>
               <span className="text-slate-600">
-                {allowed.has(path) ? <Link to={path} className="font-medium text-brand-700 hover:underline">{label}</Link> : <span className="font-medium text-slate-900">{label}</span>}. {text}
+                {path && allowed.has(path) ? <Link to={path} className="font-medium text-brand-700 hover:underline">{label}</Link> : <span className="font-medium text-slate-900">{label}</span>}. {text}
               </span>
             </li>
           ))}

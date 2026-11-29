@@ -34,6 +34,26 @@ Added after the owner shared concept images of a discharge dashboard.
 - The Day 45, live and drift starting points now stop at 14:00, so the day's discharges are on screen. In the live starting point the simulated clinician stops at midnight, so today's patients wait for staff.
 - Older databases get the new columns added on start, so -Fresh is not needed after updating.
 
+## Who sees model monitoring
+
+- Owner ruling, 29 Nov 2026: discharge nurses and physicians no longer see the Monitoring and Fairness pages. This departs from brief Section 9, which gave them a summary view. Recall, AUC, drift and fairness by group are not part of a ward nurse's job and made the screens harder to follow.
+- Ward staff keep the discharge overview, the follow-up plan, concern reporting and training. The "call slots left" card is how they see whether the number of flags fits the unit's slots.
+- The clinical lead keeps the full monitoring view for the unit. The team's role table in the brief and the labs should be updated to match.
+
+## Nurse walkthrough fixes (29 Nov 2026)
+
+A full shift was tested as the discharge nurse. These changes came out of it.
+
+- Disagreeing with a score no longer blocks follow-up. The clinician can tick "Arrange follow-up anyway". The review still counts as a disagreement in the override rate, and the call goes on the plan.
+- The priority choice only shows when a follow-up is being arranged. Reviews with no follow-up show "No call" in the queue.
+- After saving a review, a button opens the next patient waiting for review.
+- The count next to Discharge overview in the side menu is now the reviews still to do today, not the number of discharges.
+- Calls are logged with an outcome. "Reached the patient" closes the call. "No answer", "Left a message" and "Number not working" keep it open and record the attempt. Nothing is chosen at first, so a stray click cannot close a call.
+- The follow-up plan has an "Assigned to me" filter. The done count no longer stops at 40.
+- The queue shows "Call done" once the call is made.
+- A missing discharge destination reads "Not recorded" and adds a point to confirm.
+- The ward roles see their own shift steps on the overview page and the status of concerns they reported.
+
 ## Concerns and incidents
 
 - Suggested severity: patient safety and privacy are Critical, data error is High, usability is Low, other is Medium. The clinical lead confirms it.

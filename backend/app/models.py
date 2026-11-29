@@ -128,6 +128,15 @@ class Review(Base):
     removed_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
     removed_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     updated_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Call attempts that did not reach the patient. The call stays open.
+    attempts: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    last_attempt_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    last_attempt_outcome: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+    @property
+    def on_plan(self) -> bool:
+        """A follow-up was arranged, with or without disagreeing with the score."""
+        return self.follow_up_type is not None
 
 
 class SettingsVersion(Base):

@@ -412,7 +412,7 @@ def usage_report(request: Request, from_day: int | None = None, to_day: int | No
                             "simulated": int(g["simulated"].sum()),
                             "disagree": int((g["decision"] == "disagree").sum())})
     delays = (rv["created_hour"] - rv["scored_hour"]).to_numpy() if not rv.empty else np.array([])
-    fu = rv[(rv["decision"] == "follow_up") & rv["removed_hour"].isna()] if not rv.empty else rv
+    fu = rv[rv["follow_up_type"].notna() & rv["removed_hour"].isna()] if not rv.empty else rv
     concerns = db.scalars(select(Concern).where(Concern.run_number == c.run, Concern.created_hour >= lo,
                                                 Concern.created_hour <= hi)).all()
     cats: dict[str, dict] = {}

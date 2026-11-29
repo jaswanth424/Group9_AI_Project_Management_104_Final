@@ -23,6 +23,7 @@ PROTECTED_ROUTES = [
     ("GET", "/api/worklist", None, [P.worklist_view]),
     ("GET", "/api/follow-ups", None, [P.worklist_view]),
     ("GET", "/api/care-team", None, None),
+    ("POST", "/api/reviews/999999/attempt", {"outcome": "no_answer"}, [P.review_record]),
     ("GET", "/api/concerns/mine", None, [P.concern_report]),
     ("GET", "/api/concerns", None, [P.concerns_triage, P.incidents_view]),
     ("GET", "/api/monitoring", None, [P.monitoring_full, P.monitoring_summary]),
@@ -84,6 +85,8 @@ def test_only_admin_changes_threshold():
     assert [r for r, perms in ROLE_PERMISSIONS.items() if P.threshold_change in perms] == [Role.sys_admin]
 
 
-def test_case_manager_has_no_monitoring():
-    cm = ROLE_PERMISSIONS[Role.case_manager]
-    assert P.monitoring_summary not in cm and P.monitoring_full not in cm
+def test_ward_staff_have_no_monitoring():
+    for role in (Role.nurse, Role.physician, Role.case_manager):
+        perms = ROLE_PERMISSIONS[role]
+        assert P.monitoring_summary not in perms and P.monitoring_full not in perms, role
+    assert P.monitoring_full in ROLE_PERMISSIONS[Role.clinical_lead]

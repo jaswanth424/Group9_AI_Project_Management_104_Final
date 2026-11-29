@@ -253,7 +253,7 @@ def _clinical(db: Session, ctx: Ctx, df: pd.DataFrame, site_id, lo_hour, rules, 
     prev_rate = (prev["decision"] == "disagree").mean() * 100 if len(prev) >= 20 else None
     change = None if override is None or prev_rate is None else override - prev_rate
     agree = 100 - override if override is not None else None
-    fu = rv_w[(rv_w["decision"] == "follow_up") & (rv_w["created_hour"] <= ctx.now - 48)
+    fu = rv_w[rv_w["follow_up_type"].notna() & (rv_w["created_hour"] <= ctx.now - 48)
               & rv_w["removed_hour"].isna()] if n_rev else rv_w
     # Simulated calls carry the hour they will be made, so only count calls made by now
     fu_done = float((fu["follow_up_done_hour"] <= ctx.now).mean() * 100) if len(fu) else None
