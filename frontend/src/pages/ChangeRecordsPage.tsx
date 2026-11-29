@@ -52,12 +52,14 @@ function Record({ cr }: { cr: C }) {
       </Section>
 
       <Section title="What changes">
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr><th className="th">Measure</th><th className="th">Original target</th><th className="th">Revised target</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{cr.measures.map((m: C) => (
             <tr key={m.key}><td className="td font-medium">{m.measure}</td><td className="td">{m.original}</td><td className="td">{m.revised}</td></tr>
           ))}</tbody>
         </table>
+        </div>
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Justification">

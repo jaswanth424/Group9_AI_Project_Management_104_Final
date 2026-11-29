@@ -12,7 +12,7 @@ const CATEGORIES = [
 ];
 
 /** Report a concern (brief module D). Available on every screen to every role. */
-export function ConcernButton({ encounterId, label = "Report a concern" }: { encounterId?: number; label?: string }) {
+export function ConcernButton({ encounterId, label = "Report a concern", compact }: { encounterId?: number; label?: string; compact?: boolean }) {
   const { can } = useAuth();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState("usability");
@@ -22,8 +22,8 @@ export function ConcernButton({ encounterId, label = "Report a concern" }: { enc
   const close = () => { setOpen(false); act.reset(); setText(""); };
   return (
     <>
-      <button className="btn-secondary" onClick={() => setOpen(true)}>
-        <MessageSquareWarning className="h-4 w-4 text-amber-600" aria-hidden />{label}
+      <button className={compact ? "btn-secondary px-2.5 py-1.5 text-xs" : "btn-secondary"} onClick={() => setOpen(true)} title={label}>
+        <MessageSquareWarning className="h-4 w-4 text-risk-mod" aria-hidden /><span className={compact ? "hidden sm:inline" : ""}>{label}</span>
       </button>
       {open && (
         <Modal title="Report a concern" onClose={close}>

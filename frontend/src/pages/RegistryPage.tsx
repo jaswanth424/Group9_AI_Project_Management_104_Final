@@ -22,12 +22,14 @@ export default function RegistryPage() {
       <Section title="Validation gate"><GatePanel gate={r.gate} /></Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Held-out test results">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr><th className="th">Measure</th><th className="th text-right">Team notebook</th><th className="th text-right">This app (reference run)</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{rows.map(([label, a, b, f]) => (
               <tr key={label}><td className="td">{label}</td><td className="td text-right tabular-nums">{f === "pct" ? pct(a) : num(a)}</td><td className="td text-right tabular-nums">{f === "pct" ? pct(b) : num(b)}</td></tr>
             ))}</tbody>
           </table>
+          </div>
           <p className="mt-2 text-xs text-slate-500">{nb.source}. The app scores all {ref.n.toLocaleString()} held-out rows at start-up and must match the notebook within 0.005 once the team's model is loaded.</p>
         </Section>
         <Section title="Training and settings">
@@ -46,6 +48,7 @@ export default function RegistryPage() {
         </Section>
       </div>
       <Section title="Version use by site">
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr><th className="th">Site</th><th className="th">Version</th><th className="th">First scored</th><th className="th">Live since</th><th className="th">Mode</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{r.site_usage.map((s: R) => (
@@ -54,6 +57,7 @@ export default function RegistryPage() {
               <td className="td text-xs">{s.live_since_hour === null || s.live_since_hour === undefined ? "" : hourLabel(s.live_since_hour)}</td><td className="td capitalize">{s.mode}</td></tr>
           ))}</tbody>
         </table>
+        </div>
       </Section>
     </div>
   );

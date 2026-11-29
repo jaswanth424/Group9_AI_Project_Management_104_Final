@@ -15,8 +15,24 @@ The gate blocks go-live if any group with at least 50 early readmissions has rec
 
 - Clinicians can open the worklist in silent mode and see patients, but no band, score or reasons. Reviews can only be recorded when a score is shown.
 - Each score gets one review. Disagree needs a reason from the list, and "Other" also needs a note.
-- The worklist shows today and yesterday by default, because discharges happen between 08:00 and 20:00.
+- The discharge overview shows today and yesterday by default, because discharges happen between 08:00 and 20:00.
 - The relative score is the `<30` probability times 100, shown out of 100 with a note that it is not a chance of readmission.
+
+## Discharge overview and follow-up plan
+
+Added after the owner shared concept images of a discharge dashboard.
+
+- The worklist is now the Discharge overview: four cards (discharging today, High band today, reviews done, call slots left), the discharge queue, and a patient summary beside it. The band names stay High, Moderate and Low as in the brief.
+- Room numbers and attending physicians are made up from the encounter number, like the names. The summary says the record is fictional.
+- "Factors for clinical review" and "Information to confirm" come from the patient's record (past stays, emergency visits, length of stay, insulin changes, HbA1c, discharge destination), not from the model. The model's own reasons are shown separately.
+- The reviewing clinician sets a follow-up priority (High, Medium or Standard). It starts at a suggestion from the band (High to High, Moderate to Medium, Low to Standard) and the audit log records both.
+- Arranging follow-up puts a call on the Follow-up plan, assigned to a person on the unit or the care coordinator team. It defaults to the clinician who reviewed.
+- A review's priority, note, follow-up type and assignee can be updated later. The decision itself cannot be changed. Each update is logged with the old and new values.
+- A call can be marked done, or removed from the plan with a reason. A call planned today that is removed gives its slot back. The review stays as recorded.
+- A call counts against today's slots on the day it was planned. A call open for more than 48 hours is marked late.
+- The simulated clinician now makes every call it plans, most within two days and the rest up to five days late. Its calls stay open until that time passes.
+- The Day 45, live and drift starting points now stop at 14:00, so the day's discharges are on screen. In the live starting point the simulated clinician stops at midnight, so today's patients wait for staff.
+- Older databases get the new columns added on start, so -Fresh is not needed after updating.
 
 ## Concerns and incidents
 

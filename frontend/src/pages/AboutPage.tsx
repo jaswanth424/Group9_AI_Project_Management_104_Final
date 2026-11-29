@@ -52,6 +52,7 @@ export default function AboutPage() {
       </Section>
 
       <Section title="Results on the held-out test set (20,075 encounters)">
+        <div className="overflow-x-auto">
         <table className="w-full">
           <tbody className="divide-y divide-slate-100">
             {RESULTS.map(([k, v]) => (
@@ -62,6 +63,7 @@ export default function AboutPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </Section>
 
       <Section title="Targets: original and revised (change record CR-001)">
@@ -70,9 +72,10 @@ export default function AboutPage() {
           The revised targets describe a tool that helps staff aim limited follow-up time at higher-risk patients. They
           are provisional and are reviewed at checkpoint CP6 against real pilot outcomes.
         </p>
+        <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr className="text-left text-[13px] text-slate-500">
               <th className="py-1.5">Measure</th>
               <th className="py-1.5">Original</th>
               <th className="py-1.5">Revised</th>
@@ -88,6 +91,7 @@ export default function AboutPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </Section>
 
       <Section title="Model limitations">

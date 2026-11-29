@@ -46,6 +46,7 @@ function Threshold() {
       </Section>
       <Section title="Validation gate at the weight shown"><GatePanel gate={data.gate_at_weight} /></Section>
       <Section title="Change history and rollback">
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr><th className="th">Version</th><th className="th">Weight</th><th className="th">Time</th><th className="th">By</th><th className="th">Reason</th><th className="th" /></tr></thead>
           <tbody className="divide-y divide-slate-100">{data.history.map((h: A, i: number) => (
@@ -54,6 +55,7 @@ function Threshold() {
               <td className="td text-right">{i > 0 && <button className="btn-secondary" onClick={() => setRb({ version: h.version, reason: "" })}><RotateCcw className="h-3.5 w-3.5" />Roll back to v{h.version}</button>}</td></tr>
           ))}</tbody>
         </table>
+        </div>
         {rb && (
           <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: "/api/admin/settings/rollback", body: rb }, { onSuccess: () => setRb(null) }); }}>
             <div className="w-96"><ReasonField value={rb.reason} onChange={(v) => setRb({ ...rb, reason: v })} label={`Reason for rolling back to v${rb.version}`} /></div>
@@ -135,6 +137,7 @@ function Units() {
   if (!data) return <Loading />;
   return (
     <Section title="Units">
+      <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead><tr><th className="th">Site</th><th className="th">Unit</th><th className="th">Mode</th><th className="th">Daily follow-up capacity</th><th className="th" /></tr></thead>
         <tbody className="divide-y divide-slate-100">{data.map((u) => (
@@ -144,6 +147,7 @@ function Units() {
               <button className="btn-primary" onClick={() => { const why = window.prompt("Reason (required)"); if (why && why.trim().length >= 3) act.mutate({ path: `/api/admin/units/${u.id}`, body: { follow_up_capacity: Number(cap[u.id]), reason: why } }); }}>Save</button>)}</td></tr>
         ))}</tbody>
       </table>
+      </div>
       <ErrorText error={act.error} />
       <p className="mt-2 text-xs text-slate-500">Mode changes (silent, live) go through the go-live checklist on the Global rollout page. Pause and resume are on the Incidents page. The follow-up capacity is a proposed setting still to be agreed with clinicians.</p>
     </Section>
@@ -183,6 +187,7 @@ function Users() {
   return (
     <div className="space-y-4">
       <Section title="Users and roles">
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr><th className="th">Name</th><th className="th">Username</th><th className="th">Role</th><th className="th">Site</th><th className="th">Status</th><th className="th" /></tr></thead>
           <tbody className="divide-y divide-slate-100">{data.users.map((u: A) => (
@@ -201,6 +206,7 @@ function Users() {
             </tr>
           ))}</tbody>
         </table>
+        </div>
         <ErrorText error={act.error} />
         {act.data?.message && <p className="mt-2 text-sm text-emerald-700">{act.data.message}</p>}
         <p className="mt-2 text-xs text-slate-500">What each role can do is fixed in this version, so a change here cannot lock everyone out. You cannot disable yourself or change your own role.</p>

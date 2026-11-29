@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { NAV_ITEMS, visibleNav } from "./nav";
+import { NAV_ITEMS, crumbs, visibleNav } from "./nav";
 
 const labels = (perms: string[]) => visibleNav(perms).map((i) => i.label);
 
 describe("visibleNav", () => {
   it("shows the worklist to a clinician and hides the admin console", () => {
     const nurse = labels(["worklist.view", "review.record", "monitoring.view_summary"]);
-    expect(nurse).toContain("Worklist");
+    expect(nurse).toContain("Discharge overview");
+    expect(nurse).toContain("Follow-up plan");
     expect(nurse).toContain("Monitoring");
     expect(nurse).not.toContain("Admin console");
     expect(nurse).not.toContain("Simulation");
@@ -20,6 +21,12 @@ describe("visibleNav", () => {
     expect(labels(["threshold.change", "sim.control"])).toEqual(
       expect.arrayContaining(["Admin console", "Simulation"]),
     );
+  });
+
+  it("builds breadcrumbs", () => {
+    expect(crumbs("/worklist")).toEqual(["Clinical", "Discharge overview"]);
+    expect(crumbs("/patients/12")).toEqual(["Clinical", "Discharge overview", "Patient record"]);
+    expect(crumbs("/")).toEqual(["Overview"]);
   });
 
   it("has unique paths", () => {

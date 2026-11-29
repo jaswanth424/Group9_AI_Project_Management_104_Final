@@ -9,13 +9,13 @@ export function TradeoffChart({ curve, weight, current, targets }: { curve: W[];
   return (
     <LineChart xLabel="<30 decision weight" yMax={1} yFormat={(v) => `${Math.round(v * 100)}%`} current={weight}
       series={[
-        { key: "recall", label: "<30 recall", color: "#1f7a8c", points: curve.map((p) => ({ x: p.weight, y: p.recall_lt30 })) },
-        { key: "precision", label: "<30 precision", color: "#e11d48", points: curve.map((p) => ({ x: p.weight, y: p.precision_lt30 })) },
-        { key: "flagged", label: "Share flagged", color: "#64748b", dashed: true, points: curve.map((p) => ({ x: p.weight, y: p.pct_flagged / 100 })) },
+        { key: "recall", label: "<30 recall", color: "#1f6b55", points: curve.map((p) => ({ x: p.weight, y: p.recall_lt30 })) },
+        { key: "precision", label: "<30 precision", color: "#c0583f", points: curve.map((p) => ({ x: p.weight, y: p.precision_lt30 })) },
+        { key: "flagged", label: "Share flagged", color: "#6a7971", dashed: true, points: curve.map((p) => ({ x: p.weight, y: p.pct_flagged / 100 })) },
       ]}
       refLines={[{ y: 0.8, label: "Original recall target 80%", color: "#b91c1c" },
         ...(targets.set === "revised" ? [{ y: targets.recall_min, label: `Revised recall target ${Math.round(targets.recall_min * 100)}%`, color: "#0f766e" },
-          { y: targets.pct_flagged_max / 100, label: `Alert limit ${targets.pct_flagged_max}%`, color: "#475569" }] : [])]}
+          { y: targets.pct_flagged_max / 100, label: `Alert limit ${targets.pct_flagged_max}%`, color: "#4f5d56" }] : [])]}
       markers={[{ x: current, label: `Live ${current}` }]}
     />
   );
@@ -52,6 +52,7 @@ export default function WhatIfPage() {
           <Section title="Trade-off on the held-out test set"><TradeoffChart curve={data.curve} weight={w} current={data.current_weight} targets={data.targets} /></Section>
           <Note tone="warn">Reaching 80% recall needs a weight near 1.95, which flags about 63% of patients at 14% precision in the team's notebook. That is not a workable alert volume.</Note>
           <Section title="Notebook trade-off table (out-of-fold results)">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr><th className="th">Weight</th><th className="th text-right">Recall</th><th className="th text-right">Precision</th><th className="th text-right">Flagged</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{data.notebook_table.map((r: W) => (
@@ -59,6 +60,7 @@ export default function WhatIfPage() {
                   <td className="td text-right tabular-nums">{pct(r.recall_lt30)}</td><td className="td text-right tabular-nums">{pct(r.precision_lt30)}</td><td className="td text-right tabular-nums">{pctPoints(r.pct_flagged)}</td></tr>
               ))}</tbody>
             </table>
+            </div>
             {data.is_standin && <p className="mt-2 text-xs text-slate-500">The chart above uses the development stand-in. This table is from the team's notebook.</p>}
           </Section>
         </>

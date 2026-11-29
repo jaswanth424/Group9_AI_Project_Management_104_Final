@@ -8,6 +8,7 @@ import AnalyticsPage from "./pages/AnalyticsPage";
 import AuditPage from "./pages/AuditPage";
 import ChangeRecordsPage from "./pages/ChangeRecordsPage";
 import FairnessPage from "./pages/FairnessPage";
+import FollowUpsPage from "./pages/FollowUpsPage";
 import HomePage from "./pages/HomePage";
 import IncidentsPage from "./pages/IncidentsPage";
 import LoginPage from "./pages/LoginPage";
@@ -25,6 +26,7 @@ import WorklistPage from "./pages/WorklistPage";
 const PAGES: Record<string, JSX.Element> = {
   "/": <HomePage />,
   "/worklist": <WorklistPage />,
+  "/follow-ups": <FollowUpsPage />,
   "/training": <TrainingPage />,
   "/monitoring": <MonitoringPage />,
   "/fairness": <FairnessPage />,
@@ -45,7 +47,7 @@ const PAGES: Record<string, JSX.Element> = {
 function Guard({ anyOf, children }: { anyOf: string[]; children: JSX.Element }) {
   const { can } = useAuth();
   if (anyOf.length && !can(...anyOf)) {
-    return <div className="card p-8 text-sm text-slate-600">Your role does not have access to this page.</div>;
+    return <div className="card p-8 text-sm text-slate-600">Your role does not have access to this page. Sign out and pick another demo account to see it.</div>;
   }
   return children;
 }
@@ -53,7 +55,7 @@ function Guard({ anyOf, children }: { anyOf: string[]; children: JSX.Element }) 
 export default function App() {
   const { me, loading } = useAuth();
   if (loading) {
-    return <div className="flex h-screen items-center justify-center text-sm text-slate-500">Loading</div>;
+    return <div className="flex h-screen items-center justify-center bg-forest text-sm text-[#a9c2b6]">Loading</div>;
   }
   if (!me) {
     return (

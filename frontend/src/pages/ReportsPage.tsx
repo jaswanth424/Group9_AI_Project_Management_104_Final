@@ -40,6 +40,7 @@ function Performance() {
           {r.is_standin && <Note tone="danger">Development stand-in model. Not the team's model.</Note>}
           {!r.enough && <Note>Not enough outcomes in this period for firm conclusions.</Note>}
           <Section title="Model measures">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr><th className="th">Measure</th><th className="th text-right">Value</th><th className="th">Original target</th><th className="th">Approved target ({r.targets_label})</th><th className="th text-right">Validated baseline</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{r.measures.map((m: R) => {
@@ -48,22 +49,23 @@ function Performance() {
                 return <tr key={m.measure}><td className="td">{m.measure}</td><td className="td text-right tabular-nums">{f(m.value)}</td><td className="td text-xs">{m.original_target}</td><td className="td text-xs">{m.approved_target}</td><td className="td text-right tabular-nums text-xs">{f(m.baseline)}</td></tr>;
               })}</tbody>
             </table>
+            </div>
           </Section>
           {!r.summary_only && (
             <div className="grid gap-4 lg:grid-cols-2">
               {r.confusion && <Section title="Confusion table">
-                <table className="w-full text-sm"><thead><tr><th className="th">Actual \ predicted</th>{["NO", "<30", ">30"].map((c) => <th key={c} className="th text-right">{c}</th>)}</tr></thead>
-                  <tbody>{r.confusion.map((row: number[], i: number) => <tr key={i}><td className="td">{["NO", "<30", ">30"][i]}</td>{row.map((v, j) => <td key={j} className="td text-right tabular-nums">{v}</td>)}</tr>)}</tbody></table>
+                <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="th">Actual \ predicted</th>{["NO", "<30", ">30"].map((c) => <th key={c} className="th text-right">{c}</th>)}</tr></thead>
+                  <tbody>{r.confusion.map((row: number[], i: number) => <tr key={i}><td className="td">{["NO", "<30", ">30"][i]}</td>{row.map((v, j) => <td key={j} className="td text-right tabular-nums">{v}</td>)}</tr>)}</tbody></table></div>
                 <p className="mt-2 text-xs text-slate-500">Calibration slope {num(r.calibration?.slope, 2)} (rule 0.8 to 1.2).</p>
               </Section>}
               <Section title="Data drift (PSI)">
-                <table className="w-full text-sm"><tbody className="divide-y divide-slate-100">{r.drift.map((d: R) => <tr key={d.field}><td className="td">{d.label}</td><td className="td text-right tabular-nums">{num(d.psi)}</td><td className="td"><StatusPill status={d.status} /></td></tr>)}</tbody></table>
+                <div className="overflow-x-auto"><table className="w-full text-sm"><tbody className="divide-y divide-slate-100">{r.drift.map((d: R) => <tr key={d.field}><td className="td">{d.label}</td><td className="td text-right tabular-nums">{num(d.psi)}</td><td className="td"><StatusPill status={d.status} /></td></tr>)}</tbody></table></div>
               </Section>
               {r.fairness.map((g: R) => (
                 <Section key={g.field} title={`Fairness: ${g.label}`}>
-                  <table className="w-full text-sm"><tbody className="divide-y divide-slate-100">{g.rows.map((x: R) => (
+                  <div className="overflow-x-auto"><table className="w-full text-sm"><tbody className="divide-y divide-slate-100">{g.rows.map((x: R) => (
                     <tr key={x.value}><td className="td">{x.value}</td><td className="td text-right tabular-nums">{x.status === "too_small" ? "" : pct(x.recall)}</td><td className="td text-right text-xs">{x.gap_points === null || x.status === "too_small" ? "" : `${x.gap_points.toFixed(1)} pts`}</td><td className="td"><StatusPill status={x.status} /></td></tr>
-                  ))}</tbody></table>
+                  ))}</tbody></table></div>
                 </Section>
               ))}
             </div>
@@ -99,15 +101,15 @@ function Usage() {
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <Section title="Activity by role">
-              <table className="w-full text-sm"><thead><tr><th className="th">Role</th><th className="th text-right">Active users</th><th className="th text-right">Sign-ins</th><th className="th text-right">Score views</th><th className="th text-right">Actions</th></tr></thead>
-                <tbody className="divide-y divide-slate-100">{u.roles.map((r: R) => <tr key={r.role}><td className="td">{r.role_label}</td><td className="td text-right">{r.active_users}</td><td className="td text-right">{r.sign_ins}</td><td className="td text-right">{r.score_views}</td><td className="td text-right">{r.actions}</td></tr>)}</tbody></table>
+              <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="th">Role</th><th className="th text-right">Active users</th><th className="th text-right">Sign-ins</th><th className="th text-right">Score views</th><th className="th text-right">Actions</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">{u.roles.map((r: R) => <tr key={r.role}><td className="td">{r.role_label}</td><td className="td text-right">{r.active_users}</td><td className="td text-right">{r.sign_ins}</td><td className="td text-right">{r.score_views}</td><td className="td text-right">{r.actions}</td></tr>)}</tbody></table></div>
             </Section>
             <Section title="Disagree reasons">
               {Object.keys(u.disagree_reasons).length ? <Bars rows={Object.entries(u.disagree_reasons).map(([label, value]) => ({ label, value: value as number }))} /> : <p className="text-sm text-slate-500">None in this period.</p>}
             </Section>
             <Section title="Concerns by category">
-              {u.concerns.length ? <table className="w-full text-sm"><thead><tr><th className="th">Category</th><th className="th text-right">Count</th><th className="th text-right">Triaged on time</th><th className="th text-right">Answered on time</th></tr></thead>
-                <tbody className="divide-y divide-slate-100">{u.concerns.map((c: R) => <tr key={c.category}><td className="td capitalize">{c.category.replace("_", " ")}</td><td className="td text-right">{c.count}</td><td className="td text-right">{c.triaged_on_time}</td><td className="td text-right">{c.answered_on_time}</td></tr>)}</tbody></table>
+              {u.concerns.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="th">Category</th><th className="th text-right">Count</th><th className="th text-right">Triaged on time</th><th className="th text-right">Answered on time</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">{u.concerns.map((c: R) => <tr key={c.category}><td className="td capitalize">{c.category.replace("_", " ")}</td><td className="td text-right">{c.count}</td><td className="td text-right">{c.triaged_on_time}</td><td className="td text-right">{c.answered_on_time}</td></tr>)}</tbody></table></div>
                 : <p className="text-sm text-slate-500">None in this period.</p>}
             </Section>
             <Section title="Settings changes">

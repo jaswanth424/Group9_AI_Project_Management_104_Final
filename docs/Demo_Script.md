@@ -22,7 +22,7 @@ Account: Arjun Patel (MLOps). Screen: Simulation.
 1. Press Play at "1 day/s". Patients are discharged every day and scored at discharge. Outcomes arrive 30 simulated days later.
 2. Pause, then load "Day 45: outcomes arriving" to skip ahead.
 
-Account: Priya Raman (discharge nurse). Screen: Worklist.
+Account: Priya Raman (discharge nurse). Screen: Discharge overview.
 
 3. Show that the nurse sees the patients but no scores: "Silent pilot: scores are being recorded but not shown." Normal discharge care applies to everyone.
 
@@ -50,21 +50,27 @@ Screen: Target change records.
 Screen: Global rollout, Cedar Valley Hospital.
 
 1. Show the eight checks from Lab 10 and who signs each. The Go live button is locked.
-2. To save time, sign in as Arjun Patel and load the starting point "CR-001 approved, live pilot running (Day 60)". It replays the training, the pause test and the sign-offs, and the audit log records each one.
+2. To save time, sign in as Arjun Patel and load the starting point "CR-001 approved, live pilot running (Day 60)". It replays the training, the pause test and the sign-offs, and the audit log records each one. It stops at 14:00 on day 60. Yesterday's patients were reviewed by the simulated clinician. Today's discharges are waiting for staff.
 
-## 6. Live use on the ward (2 minutes)
+## 6. Live use on the ward (3 minutes)
 
-Account: Priya Raman (nurse). Screen: Worklist, then a High patient.
+Account: Priya Raman (nurse). Screen: Discharge overview.
 
-1. The worklist now shows the band, the relative score and the main factor, sorted so staff work from the top. A notice appears when flags exceed the unit's follow-up capacity.
-2. Open a High patient. Show the band, the relative score (not a percentage chance), the top 3 reasons with arrows, the SHAP chart, the model version and "Advisory only. Clinical judgement decides."
+1. The top cards show who is going home today, how many are in the High band, how many reviews are done, and how many follow-up call slots are left.
+2. The discharge queue lists pending reviews first, then by relative score. The tabs filter by band. Click a patient: the summary on the right shows the room, attending physician, the band and relative score (not a percentage chance), the top 3 reasons, facts from the record and points to confirm before discharge.
 3. Choose "Disagree with score" and try to save without a reason. It cannot be saved. Pick a reason and save.
+4. On a second High patient, choose "Arrange follow-up". Set the priority (it starts at the band's suggestion, the clinician decides), the follow-up type and who makes the call. Save. The patient now shows "Clinical review recorded" and is on the follow-up plan.
+5. "Full record" opens the SHAP chart and every input the model used.
+
+Account: Kofi Mensah (case manager). Screen: Follow-up plan.
+
+6. The call list is sorted by priority. Mark one call done. Remove another with a reason, for example a family doctor appointment already booked. Both steps go to the audit log.
 
 ## 7. A Critical concern (1.5 minutes)
 
 1. As the nurse, press "Report a concern", choose Patient safety, and describe the problem. The app opens a Critical incident and stops the clock.
 2. Sign in as the clinical lead and go to Incidents. Pause the score display with a reason. The incident shows "Display paused (within 1 hour)".
-3. As the nurse, the worklist now shows the pause reason and hides all scores.
+3. As the nurse, the discharge overview now shows the pause reason and hides all scores.
 
 ## 8. The admin side (1.5 minutes)
 

@@ -35,6 +35,18 @@ export default function MonitoringPage() {
       </Note>
       {!m.enough && <Note>Not enough outcomes yet ({m.n_outcomes} arrived). Outcomes arrive 30 simulated days after discharge, so model measures appear after the first month.</Note>}
 
+      {m.enough && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {["recall", "auc", "lift"].map((k) => {
+            const r = m.model.find((x: M) => x.key === k);
+            if (!r) return null;
+            return <Stat key={k} label={r.label} status={r.status} value={fmtValue(r.value, r.format)}
+              sub={<>Approved target {r.approved_target.toLowerCase()}. Original {r.original_target.toLowerCase()}.</>} />;
+          })}
+          <Stat label="Outcomes arrived" value={m.n_outcomes.toLocaleString()} sub={win === "rolling" ? "In the last 30 days" : "Since the pilot started"} />
+        </div>
+      )}
+
       <Section title={`Model (${m.n_outcomes.toLocaleString()} outcomes)`}>
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -67,21 +79,22 @@ export default function MonitoringPage() {
             xLabel="Simulated day (outcome arrival)" yMax={1}
             yFormat={(v) => `${Math.round(v * 100)}%`}
             series={[
-              { key: "recall", label: "<30 recall", color: "#1f7a8c", points: m.trend.map((p: M) => ({ x: p.day, y: p.recall })) },
-              { key: "precision", label: "<30 precision", color: "#e11d48", points: m.trend.map((p: M) => ({ x: p.day, y: p.precision })) },
-              { key: "flag", label: "Share flagged", color: "#64748b", dashed: true, points: m.trend.map((p: M) => ({ x: p.day, y: p.pct_flagged / 100 })) },
-              { key: "auc", label: "<30 AUC", color: "#7c3aed", points: m.trend.map((p: M) => ({ x: p.day, y: p.auc })) },
+              { key: "recall", label: "<30 recall", color: "#1f6b55", points: m.trend.map((p: M) => ({ x: p.day, y: p.recall })) },
+              { key: "precision", label: "<30 precision", color: "#c0583f", points: m.trend.map((p: M) => ({ x: p.day, y: p.precision })) },
+              { key: "flag", label: "Share flagged", color: "#6a7971", dashed: true, points: m.trend.map((p: M) => ({ x: p.day, y: p.pct_flagged / 100 })) },
+              { key: "auc", label: "<30 AUC", color: "#b0811f", points: m.trend.map((p: M) => ({ x: p.day, y: p.auc })) },
             ]}
             refLines={[{ y: m.targets.recall_min, label: `Recall target ${Math.round(m.targets.recall_min * 100)}%`, color: "#0f766e" }]}
             markers={(m.weight_changes ?? []).filter((w: M) => w.version > 1).map((w: M) => ({ x: Math.floor((w.hour + 720) / 24), label: `Weight ${w.weight}` }))}
           />
-          <p className="mt-2 text-xs text-slate-500">Purple lines mark a weight change, placed where outcomes for discharges scored after it begin to arrive.</p>
+          <p className="mt-2 text-xs text-slate-500">Dotted ochre lines mark a weight change, placed where outcomes for discharges scored after it begin to arrive.</p>
         </Section>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {full && m.confusion && (
           <Section title="Three-class confusion table">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr><th className="th">Actual \ predicted</th>{CLASS.map((c) => <th key={c} className="th text-right">{c}</th>)}</tr></thead>
               <tbody>{m.confusion.map((row: number[], i: number) => (
@@ -89,6 +102,7 @@ export default function MonitoringPage() {
                   {row.map((v, j) => <td key={j} className={`td text-right tabular-nums ${i === j ? "font-semibold" : ""} ${i === 1 && j !== 1 ? "text-red-700" : ""}`}>{v}</td>)}</tr>
               ))}</tbody>
             </table>
+            </div>
             {m.missed?.positives > 0 && (
               <p className="mt-2 text-xs text-slate-600">Of {m.missed.positives} early readmissions, {m.missed.as_gt30} were predicted {">"}30 (right patient, wrong timing) and {m.missed.as_no} were predicted NO.</p>
             )}
@@ -111,6 +125,7 @@ export default function MonitoringPage() {
         <Section title="Data quality" actions={<StatusPill status={m.data_quality.status} />}>
           <p className="mb-2 text-xs text-slate-500">{m.data_quality.rule}</p>
           {full && m.data_quality.fields.length > 0 && (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr><th className="th">Field</th><th className="th text-right">Missing</th><th className="th text-right">Training</th><th className="th text-right">Rise</th><th className="th" /></tr></thead>
               <tbody className="divide-y divide-slate-100">{m.data_quality.fields.map((f: M) => (
@@ -119,16 +134,19 @@ export default function MonitoringPage() {
                   <td className="td text-right tabular-nums">{signed(f.rise_points, 1)}</td><td className="td"><StatusPill status={f.status} /></td></tr>
               ))}</tbody>
             </table>
+            </div>
           )}
           <p className="mt-2 text-xs text-slate-500">Records with a category the model never saw in training: {pctPoints(m.data_quality.unseen_pct)}</p>
         </Section>
         <Section title="Data drift (PSI against the training baseline)">
           <p className="mb-2 text-xs text-slate-500">{m.drift_rule}</p>
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <tbody className="divide-y divide-slate-100">{m.drift.map((d: M) => (
               <tr key={d.field}><td className="td">{d.label}</td><td className="td text-right tabular-nums">{num(d.psi)}</td><td className="td"><StatusPill status={d.status} /></td></tr>
             ))}</tbody>
           </table>
+          </div>
         </Section>
       </div>
 

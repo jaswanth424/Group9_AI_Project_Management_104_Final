@@ -24,7 +24,7 @@ The sign-in page lists a demo account for every role. The demo password is in `b
 
 | Area | Screens |
 |---|---|
-| Clinical | Worklist, patient detail with reasons and SHAP chart, review and decision (disagree needs a reason), Report a concern on every screen, training check |
+| Clinical | Discharge overview (today's numbers, the discharge queue and a patient summary side by side), clinical review with clinician-set priority (disagree needs a reason), follow-up plan with call slots, full patient record with SHAP chart, Report a concern on every screen, training check |
 | Oversight | Monitoring (model, calibration, data quality, drift, system health, clinical use, coverage), fairness, incidents and pause, audit log |
 | Governance | Model registry and validation gate, target change records (CR-001), what-if explorer, global rollout with readiness scorecard and pre-go-live checklist, project analytics |
 | Administration | Admin console (live decision weight, rules, units, clinical options, users), reports with CSV and print, simulation controls, fault injection, demo starting points, load test, settings history |

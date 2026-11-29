@@ -35,14 +35,14 @@ export function LineChart({ series, xLabel, yMax, yFormat = (v) => v.toFixed(2),
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={series.map((s) => s.label).join(", ")}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={L} x2={W - R} y1={sy(t)} y2={sy(t)} stroke="#e2e8f0" />
-            <text x={L - 6} y={sy(t) + 4} textAnchor="end" fontSize="10" fill="#64748b">{yFormat(t)}</text>
+            <line x1={L} x2={W - R} y1={sy(t)} y2={sy(t)} stroke="#e2e8df" />
+            <text x={L - 6} y={sy(t) + 4} textAnchor="end" fontSize="10" fill="#6a7971">{yFormat(t)}</text>
           </g>
         ))}
         {xticks.map((t) => (
-          <text key={t} x={sx(t)} y={H - B + 14} textAnchor="middle" fontSize="10" fill="#64748b">{Number.isInteger(t) ? t : t.toFixed(2)}</text>
+          <text key={t} x={sx(t)} y={H - B + 14} textAnchor="middle" fontSize="10" fill="#6a7971">{Number.isInteger(t) ? t : t.toFixed(2)}</text>
         ))}
-        <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" fontSize="10" fill="#64748b">{xLabel}</text>
+        <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" fontSize="10" fill="#6a7971">{xLabel}</text>
         {refLines.map((r) => (
           <g key={r.label}>
             <line x1={L} x2={W - R} y1={sy(r.y)} y2={sy(r.y)} stroke={r.color} strokeDasharray="4 3" />
@@ -51,11 +51,11 @@ export function LineChart({ series, xLabel, yMax, yFormat = (v) => v.toFixed(2),
         ))}
         {markers.filter((m) => m.x >= x0 && m.x <= x1).map((m, i) => (
           <g key={i}>
-            <line x1={sx(m.x)} x2={sx(m.x)} y1={T} y2={H - B} stroke="#7c3aed" strokeDasharray="2 2" />
-            <text x={sx(m.x) + 3} y={T + 10 + (i % 3) * 11} fontSize="10" fill="#7c3aed">{m.label}</text>
+            <line x1={sx(m.x)} x2={sx(m.x)} y1={T} y2={H - B} stroke="#9a6b12" strokeDasharray="2 2" />
+            <text x={sx(m.x) + 3} y={T + 10 + (i % 3) * 11} fontSize="10" fill="#9a6b12">{m.label}</text>
           </g>
         ))}
-        {current !== undefined && <line x1={sx(current)} x2={sx(current)} y1={T} y2={H - B} stroke="#0f172a" strokeWidth={1.5} />}
+        {current !== undefined && <line x1={sx(current)} x2={sx(current)} y1={T} y2={H - B} stroke="#133a30" strokeWidth={1.5} />}
         {series.map((s) => {
           const pts = s.points.filter((p) => p.y !== null);
           const d = pts.map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)},${sy(p.y as number).toFixed(1)}`).join(" ");
@@ -93,7 +93,7 @@ export function ShapBars({ rows }: { rows: { label: string; value: string; shap:
             </div>
             <div className="relative h-4 rounded bg-slate-50">
               <div className="absolute inset-y-0 left-1/2 w-px bg-slate-300" />
-              <div className={`absolute inset-y-0.5 rounded-sm ${up ? "bg-red-400" : "bg-sky-400"}`}
+              <div className={`absolute inset-y-0.5 rounded-sm ${up ? "bg-risk-high-bar" : "bg-risk-low-bar"}`}
                 style={up ? { left: "50%", width: `${w}%` } : { right: "50%", width: `${w}%` }} />
             </div>
           </div>
@@ -118,17 +118,17 @@ export function Reliability({ bins }: { bins: { mean_predicted: number; observed
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-sm" role="img" aria-label="Reliability plot">
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
-          <line x1={L} x2={W - R} y1={sy(f * top)} y2={sy(f * top)} stroke="#e2e8f0" />
-          <text x={L - 4} y={sy(f * top) + 3} fontSize="9" textAnchor="end" fill="#64748b">{(f * top * 100).toFixed(0)}%</text>
-          <text x={sx(f * top)} y={H - B + 12} fontSize="9" textAnchor="middle" fill="#64748b">{(f * top * 100).toFixed(0)}%</text>
+          <line x1={L} x2={W - R} y1={sy(f * top)} y2={sy(f * top)} stroke="#e2e8df" />
+          <text x={L - 4} y={sy(f * top) + 3} fontSize="9" textAnchor="end" fill="#6a7971">{(f * top * 100).toFixed(0)}%</text>
+          <text x={sx(f * top)} y={H - B + 12} fontSize="9" textAnchor="middle" fill="#6a7971">{(f * top * 100).toFixed(0)}%</text>
         </g>
       ))}
       <line x1={sx(0)} y1={sy(0)} x2={sx(top)} y2={sy(top)} stroke="#94a3b8" strokeDasharray="4 3" />
       {bins.map((b, i) => (
         <circle key={i} cx={sx(b.mean_predicted)} cy={sy(b.observed)} r={3 + 6 * Math.sqrt(b.n / maxN)} fill="#1f7a8c" fillOpacity={0.7} />
       ))}
-      <text x={(L + W) / 2} y={H - 4} fontSize="10" textAnchor="middle" fill="#64748b">Mean relative score in bin</text>
-      <text x={10} y={H / 2} fontSize="10" textAnchor="middle" fill="#64748b" transform={`rotate(-90 10 ${H / 2})`}>Observed early readmission rate</text>
+      <text x={(L + W) / 2} y={H - 4} fontSize="10" textAnchor="middle" fill="#6a7971">Mean relative score in bin</text>
+      <text x={10} y={H / 2} fontSize="10" textAnchor="middle" fill="#6a7971" transform={`rotate(-90 10 ${H / 2})`}>Observed early readmission rate</text>
     </svg>
   );
 }
