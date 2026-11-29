@@ -65,7 +65,8 @@ def encounter_frame(db: Session, run: int, site_id: int | None = None) -> pd.Dat
 
 def review_frame(db: Session, run: int, site_id: int | None = None) -> pd.DataFrame:
     q = (select(Review.id, Review.decision, Review.disagree_reason, Review.follow_up_type, Review.follow_up_done_hour,
-                Review.created_hour, Review.simulated, Prediction.scored_hour, Prediction.band, Encounter.site_id)
+                Review.created_hour, Review.simulated, Prediction.scored_hour, Prediction.band, Encounter.site_id,
+                Review.removed_hour)
          .join(Prediction, Review.prediction_id == Prediction.id)
          .join(Encounter, Prediction.encounter_id == Encounter.id)
          .where(Encounter.run_number == run))
@@ -73,7 +74,7 @@ def review_frame(db: Session, run: int, site_id: int | None = None) -> pd.DataFr
         q = q.where(Encounter.site_id == site_id)
     return pd.DataFrame(db.execute(q).all(), columns=["review_id", "decision", "disagree_reason", "follow_up_type",
                                                       "follow_up_done_hour", "created_hour", "simulated",
-                                                      "scored_hour", "band", "site_id"])
+                                                      "scored_hour", "band", "site_id", "removed_hour"])
 
 
 def _measure(key, label, value, ci, original, approved_text, baseline, status, fmt, note=None):
@@ -252,8 +253,10 @@ def _clinical(db: Session, ctx: Ctx, df: pd.DataFrame, site_id, lo_hour, rules, 
     prev_rate = (prev["decision"] == "disagree").mean() * 100 if len(prev) >= 20 else None
     change = None if override is None or prev_rate is None else override - prev_rate
     agree = 100 - override if override is not None else None
-    fu = rv_w[(rv_w["decision"] == "follow_up") & (rv_w["created_hour"] <= ctx.now - 48)] if n_rev else rv_w
-    fu_done = float(fu["follow_up_done_hour"].notna().mean() * 100) if len(fu) else None
+    fu = rv_w[(rv_w["decision"] == "follow_up") & (rv_w["created_hour"] <= ctx.now - 48)
+              & rv_w["removed_hour"].isna()] if n_rev else rv_w
+    # Simulated calls carry the hour they will be made, so only count calls made by now
+    fu_done = float((fu["follow_up_done_hour"] <= ctx.now).mean() * 100) if len(fu) else None
     reviewed_flags = int((rv_w["band"] == "High").sum()) if n_rev else 0
     pct_shown_flagged = float((shown["band"] == "High").mean() * 100) if len(shown) else None
     tol = rules.get("alert_volume_tolerance_points", 5)

@@ -21,6 +21,8 @@ PROTECTED_ROUTES = [
     ("GET", "/api/sim/faults", None, [P.sim_control, P.monitoring_full]),
     ("GET", "/api/sim/scenarios", None, [P.sim_control]),
     ("GET", "/api/worklist", None, [P.worklist_view]),
+    ("GET", "/api/follow-ups", None, [P.worklist_view]),
+    ("GET", "/api/care-team", None, None),
     ("GET", "/api/concerns/mine", None, [P.concern_report]),
     ("GET", "/api/concerns", None, [P.concerns_triage, P.incidents_view]),
     ("GET", "/api/monitoring", None, [P.monitoring_full, P.monitoring_summary]),

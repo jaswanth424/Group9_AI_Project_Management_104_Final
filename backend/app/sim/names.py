@@ -23,3 +23,21 @@ def fake_identity(seed: int, source_row: int, site_code: str) -> tuple[str, str]
     name = f"{rng.choice(FIRST)} {rng.choice(LAST)}"
     mrn = f"{site_code}-{rng.randrange(10**6, 10**7)}"
     return name, mrn
+
+
+# Fictional attending physicians. The pilot site's list starts with its demo physician account.
+ATTENDINGS = ["Dr. Amara Osei", "Dr. Jonah Feld", "Dr. Ruth Calloway", "Dr. Vikram Desai",
+              "Dr. Ines Moreau", "Dr. Paul Okonkwo"]
+PILOT_ATTENDINGS = ["Dr. Helen Marchetti"] + ATTENDINGS[:3]
+
+
+def fake_context(encounter_id: int, site_code: str) -> dict:
+    """Room and attending physician for the worklist. Made up, fixed by the encounter id."""
+    rng = random.Random(f"ctx:{encounter_id}")
+    doctors = PILOT_ATTENDINGS if site_code == "CV" else ATTENDINGS
+    return {"room": f"{rng.randrange(401, 432)}{rng.choice('AB')}", "attending": rng.choice(doctors)}
+
+
+def initials(name: str) -> str:
+    parts = [p for p in name.replace("Dr. ", "").split() if p]
+    return "".join(p[0] for p in parts[:2]).upper()

@@ -39,6 +39,10 @@ def _restore_defaults(db, title: str) -> None:
         settings_svc.reset_to_defaults(db, None, f"{NOTE}: {title}")
 
 
+# Starting points stop at 14:00 so the day's discharges are on the worklist
+MIDDAY = 14
+
+
 def _approve_cr(db, hour: int) -> None:
     cr = db.scalars(select(ChangeRecord).where(ChangeRecord.code == "CR-001")).first()
     ds, cl, sp = _user(db, "datasci"), _user(db, "clinlead"), _user(db, "sponsor")
@@ -88,6 +92,7 @@ def load(engine, key: str, user=None) -> dict:
         return spec
     if key == "day45":
         engine.jump_to_day(45)
+        engine.advance(MIDDAY)
         return spec
 
     with engine.session_factory() as db:
@@ -116,6 +121,12 @@ def load(engine, key: str, user=None) -> dict:
                                     f"{NOTE}: simulated clinicians review flags", sim_hour=hour)
     if key == "live":
         engine.jump_to_day(60)
+        # Today's discharges wait for staff: the simulated clinician stops at midnight
+        with engine.session_factory() as db:
+            settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": False}}},
+                                        f"{NOTE}: staff review today's discharges by hand",
+                                        sim_hour=engine.state()["hour"])
+        engine.advance(MIDDAY)
         return spec
     engine.jump_to_day(70)
     with engine.session_factory() as db:
@@ -123,4 +134,5 @@ def load(engine, key: str, user=None) -> dict:
     engine.inject(site_id, "population_shift", None, {}, user=user)
     engine.inject(site_id, "missing_rise", None, {"rate": 0.35}, user=user)
     engine.jump_to_day(100)
+    engine.advance(MIDDAY)
     return spec

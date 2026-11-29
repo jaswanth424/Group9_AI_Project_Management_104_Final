@@ -122,6 +122,12 @@ class Review(Base):
     follow_up_done_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_hour: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # Follow-up plan: the clinician sets the priority, and the call is assigned to a person
+    priority: Mapped[str | None] = mapped_column(String(10), nullable=True)  # High, Medium, Standard
+    assigned_to: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    removed_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    removed_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class SettingsVersion(Base):

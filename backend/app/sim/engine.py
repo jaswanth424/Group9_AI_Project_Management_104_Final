@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from .. import incidents, settings_svc
 from ..audit import log_action
+from ..clinical_context import SUGGESTED_PRIORITY
 from ..models import (Concern, Encounter, Explanation, FaultInjection, Incident, Outcome, PoolRow, Prediction,
                       Review, SimState, Site, Unit)
 from .names import fake_identity
@@ -320,8 +321,9 @@ class SimulationEngine:
             done = None
             if agrees and pred.band == "High":
                 decision, ftype, reason = "follow_up", str(rng.choice(clinical["follow_up_types"])), None
-                if rng.random() < 0.9:  # most simulated follow-ups are completed within two days
-                    done = pred.scored_hour + delay + int(rng.integers(12, 48))
+                # Most simulated calls are made within two days, the rest up to five days late
+                late = rng.random() >= 0.9
+                done = pred.scored_hour + delay + int(rng.integers(49, 120) if late else rng.integers(12, 48))
             elif agrees:
                 decision, ftype, reason = "no_follow_up", None, None
             else:
@@ -329,7 +331,9 @@ class SimulationEngine:
             db.add(Review(prediction_id=pred.id, user_id=None, role="simulated", decision=decision,
                           follow_up_type=ftype, disagree_reason=reason, simulated=True,
                           note="Simulated clinician (auto-reviewer)" if reason == "Other" else None,
-                          follow_up_done_hour=done, created_hour=pred.scored_hour + delay))
+                          follow_up_done_hour=done, created_hour=pred.scored_hour + delay,
+                          priority=SUGGESTED_PRIORITY[pred.band],
+                          assigned_to="Care coordinator team" if decision == "follow_up" else None))
         return len(pending)
 
     # ---- automatic alerts -----------------------------------------------------------------

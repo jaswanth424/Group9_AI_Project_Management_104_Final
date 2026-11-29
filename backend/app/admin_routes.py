@@ -412,7 +412,7 @@ def usage_report(request: Request, from_day: int | None = None, to_day: int | No
                             "simulated": int(g["simulated"].sum()),
                             "disagree": int((g["decision"] == "disagree").sum())})
     delays = (rv["created_hour"] - rv["scored_hour"]).to_numpy() if not rv.empty else np.array([])
-    fu = rv[rv["decision"] == "follow_up"] if not rv.empty else rv
+    fu = rv[(rv["decision"] == "follow_up") & rv["removed_hour"].isna()] if not rv.empty else rv
     concerns = db.scalars(select(Concern).where(Concern.run_number == c.run, Concern.created_hour >= lo,
                                                 Concern.created_hour <= hi)).all()
     cats: dict[str, dict] = {}
@@ -432,7 +432,7 @@ def usage_report(request: Request, from_day: int | None = None, to_day: int | No
         "override_rate": float((rv["decision"] == "disagree").mean() * 100) if not rv.empty else None,
         "disagree_reasons": rv[rv["decision"] == "disagree"]["disagree_reason"].value_counts().to_dict()
         if not rv.empty else {},
-        "follow_ups": len(fu), "follow_ups_done": int(fu["follow_up_done_hour"].notna().sum()) if len(fu) else 0,
+        "follow_ups": len(fu), "follow_ups_done": int((fu["follow_up_done_hour"] <= c.now).sum()) if len(fu) else 0,
         "concerns": list(cats.values()),
         "settings_changes": [{"version": v.id, "reason": v.reason, "hour": v.created_hour, "changes": v.changes}
                              for v in versions],
