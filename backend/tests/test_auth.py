@@ -65,6 +65,30 @@ def test_bad_sessions_rejected(app, client):
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_logout_always_clears_the_cookie(client):
+    # No session at all, and a session that already ended, both sign out cleanly
+    assert client.post("/api/auth/logout").status_code == 200
+    sign_in(client, "nurse1")
+    token = client.cookies.get(COOKIE)
+    assert client.post("/api/auth/logout").status_code == 200
+    client.cookies.set(COOKIE, token)
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_switching_accounts_shows_the_new_account(client):
+    sign_in(client, "nurse1")
+    client.post("/api/auth/logout")
+    sign_in(client, "clinlead")
+    assert client.get("/api/auth/me").json()["username"] == "clinlead"
+
+
+def test_only_the_nurse_goes_without_the_about_page(client):
+    from app.auth.permissions import ROLE_PERMISSIONS, Permission, Role
+    for role, perms in ROLE_PERMISSIONS.items():
+        assert (Permission.about_view in perms) == (role != Role.nurse), role
+
+
 def test_logout_ends_session(client):
     sign_in(client, "nurse1")
     token = client.cookies.get(COOKIE)

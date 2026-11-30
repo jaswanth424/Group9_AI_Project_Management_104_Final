@@ -130,7 +130,9 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             target = dist / path
             if path and target.is_file() and dist in target.resolve().parents:
                 return FileResponse(target)
-            return FileResponse(dist / "index.html")
+            # The page must always be checked again, or a browser keeps running an old build after an update.
+            # Files under /assets have a new name on every build, so they can be cached.
+            return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
 
     if bundle.is_standin:
         log.warning("Running on the DEVELOPMENT STAND-IN model, not the team's model.")

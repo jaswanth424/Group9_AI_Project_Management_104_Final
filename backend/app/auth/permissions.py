@@ -39,6 +39,7 @@ class Permission(StrEnum):
     review_record = "review.record"
     concern_report = "concern.report"
     training_take = "training.take"
+    about_view = "about.view"
     # oversight
     monitoring_full = "monitoring.view_full"
     monitoring_summary = "monitoring.view_summary"
@@ -81,39 +82,41 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     # Ward staff see the discharge overview and follow-up plan only. Model monitoring and fairness
     # belong to the clinical lead and the technical team (owner ruling 29 Nov 2026, departs from
     # brief Section 9, which gave nurses and physicians a summary view).
+    # The discharge nurse also does not get the "About this model" page with its test results
+    # (owner ruling 29 Nov 2026). The worklist and training say what the score means.
     Role.nurse: frozenset(_CLINICAL),
-    Role.physician: frozenset(_CLINICAL),
-    Role.case_manager: frozenset(_CLINICAL),
-    Role.clinical_lead: frozenset(_CLINICAL | {
+    Role.physician: frozenset(_CLINICAL | {P.about_view}),
+    Role.case_manager: frozenset(_CLINICAL | {P.about_view}),
+    Role.clinical_lead: frozenset(_CLINICAL | {P.about_view,
         P.monitoring_full, P.monitoring_summary, P.scores_pause, P.mode_switch, P.audit_view,
         P.registry_view, P.whatif_view, P.incidents_view, P.incidents_manage, P.concerns_triage,
         P.rollout_view, P.checklist_sign, P.cr_view, P.cr_review, P.reports_performance,
         P.reports_usage, P.settings_history_view,
     }),
     Role.data_scientist: frozenset({
-        P.concern_report, P.monitoring_full, P.monitoring_summary, P.registry_view, P.whatif_view,
+        P.about_view, P.concern_report, P.monitoring_full, P.monitoring_summary, P.registry_view, P.whatif_view,
         P.rollout_view, P.checklist_sign, P.cr_view, P.cr_raise, P.reports_performance,
         P.settings_history_view,
     }),
     Role.mlops: frozenset({
-        P.concern_report, P.monitoring_full, P.monitoring_summary, P.scores_pause, P.mode_switch,
+        P.about_view, P.concern_report, P.monitoring_full, P.monitoring_summary, P.scores_pause, P.mode_switch,
         P.audit_view, P.registry_view, P.whatif_view, P.incidents_view, P.incidents_manage,
         P.rollout_view, P.checklist_sign, P.cr_view, P.sim_control, P.reports_performance,
         P.reports_usage, P.settings_history_view,
     }),
     Role.privacy_officer: frozenset({
-        P.concern_report, P.monitoring_summary, P.audit_view, P.incidents_view, P.rollout_view,
+        P.about_view, P.concern_report, P.monitoring_summary, P.audit_view, P.incidents_view, P.rollout_view,
         P.checklist_sign, P.cr_view, P.reports_usage, P.settings_history_view,
     }),
     Role.pm_sponsor: frozenset({
-        P.concern_report, P.monitoring_summary, P.registry_view, P.whatif_view, P.rollout_view,
+        P.about_view, P.concern_report, P.monitoring_summary, P.registry_view, P.whatif_view, P.rollout_view,
         P.checklist_sign, P.checklist_final, P.analytics_view, P.cr_view, P.cr_approve,
         P.reports_performance_summary, P.reports_usage_summary,
     }),
     # Configures the system. Views clinical screens read-only. Records no clinical decision and
     # signs nothing on the go-live checklist or change records.
     Role.sys_admin: frozenset({
-        P.worklist_view, P.concern_report, P.monitoring_full, P.monitoring_summary, P.scores_pause,
+        P.about_view, P.worklist_view, P.concern_report, P.monitoring_full, P.monitoring_summary, P.scores_pause,
         P.mode_switch, P.audit_view, P.registry_view, P.whatif_view, P.incidents_view,
         P.incidents_manage, P.rollout_view, P.analytics_view, P.cr_view, P.threshold_change,
         P.rules_edit, P.sites_manage, P.sim_control, P.clinical_options_edit, P.users_manage,

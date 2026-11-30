@@ -11,7 +11,7 @@ Every screen carries the red banner "Simulation only. Not for clinical use." Unt
 
 ## 1. The problem and the model (1 minute)
 
-Account: any. Screen: About this model.
+Account: any except the discharge nurse. Screen: About this model.
 
 Say: the hospital wants to find adults with diabetes who are likely to be readmitted within 30 days, so staff can plan follow-up before discharge. The model is LightGBM with three classes, and the `<30` class gets a weight of 1.15. On the held-out test set it catches 48.9% of early readmissions at 19.3% precision and flags 29.1% of patients. That is below the original targets of 80% recall and 0.75 AUC. The app shows this openly.
 

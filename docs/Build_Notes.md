@@ -39,6 +39,16 @@ Added after the owner shared concept images of a discharge dashboard.
 - Owner ruling, 29 Nov 2026: discharge nurses and physicians no longer see the Monitoring and Fairness pages. This departs from brief Section 9, which gave them a summary view. Recall, AUC, drift and fairness by group are not part of a ward nurse's job and made the screens harder to follow.
 - Ward staff keep the discharge overview, the follow-up plan, concern reporting and training. The "call slots left" card is how they see whether the number of flags fits the unit's slots.
 - The clinical lead keeps the full monitoring view for the unit. The team's role table in the brief and the labs should be updated to match.
+- Owner ruling, 29 Nov 2026: the discharge nurse also no longer sees "About this model", with its test results and targets. Physicians, case managers and every other role keep it. The discharge overview now says on its own that a Low band does not mean the patient is safe, since the nurse no longer reads that on the About page.
+
+## Signing out and switching accounts
+
+- Signing out now goes straight to the sign-in page and back to the Overview address. Before, the old screens stayed up showing "Not signed in" and kept asking the server for data.
+- When a different person signs in, everything loaded for the last account is dropped and they start on the Overview, because the last page may not be one of theirs.
+- The sign-in cookie is shared by every tab in a browser. If someone signs out or switches account in another tab, this tab follows when it is next used, instead of showing one person's screens with another person's data.
+- Sign-out always works and always clears the cookie, even if the session had already ended.
+- The account menu closes on Escape or a click outside it.
+- The app page is sent with "no-cache", so a browser picks up a new build after an update instead of running the old one.
 
 ## Nurse walkthrough fixes (29 Nov 2026)
 

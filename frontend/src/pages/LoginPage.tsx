@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, HeartPulse, LogIn } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { api, ApiError, type DemoAccount } from "../api";
+import { api, ApiError, type DemoAccount, type Me } from "../api";
 import { useAuth } from "../auth";
 
 const GROUPS: { title: string; roles: string[] }[] = [
@@ -15,7 +15,7 @@ function initials(name: string) {
 }
 
 export default function LoginPage() {
-  const { refresh } = useAuth();
+  const { signedIn } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,12 +25,11 @@ export default function LoginPage() {
     queryFn: () => api<DemoAccount[]>("/api/auth/demo-accounts").catch(() => [] as DemoAccount[]),
   });
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<Me>) {
     setBusy(true);
     setError(null);
     try {
-      await action();
-      await refresh();
+      signedIn(await action());
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Sign-in failed. Check the username and password.");
     } finally {
@@ -40,7 +39,7 @@ export default function LoginPage() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    void run(() => api("/api/auth/login", { method: "POST", body: { username, password } }));
+    void run(() => api<Me>("/api/auth/login", { method: "POST", body: { username, password } }));
   }
 
   const accounts = demo.data ?? [];
@@ -84,7 +83,7 @@ export default function LoginPage() {
                       <div className="grid gap-2 sm:grid-cols-2">
                         {list.map((a) => (
                           <button key={a.username} disabled={busy}
-                            onClick={() => void run(() => api("/api/auth/quick-signin", { method: "POST", body: { username: a.username } }))}
+                            onClick={() => void run(() => api<Me>("/api/auth/quick-signin", { method: "POST", body: { username: a.username } }))}
                             className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition-colors hover:border-brand-300 hover:bg-mint-soft disabled:opacity-60">
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600 group-hover:bg-white">{initials(a.display_name)}</span>
                             <span className="min-w-0 flex-1 leading-tight">

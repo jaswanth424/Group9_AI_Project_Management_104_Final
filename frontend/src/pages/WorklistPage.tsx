@@ -143,8 +143,8 @@ export default function WorklistPage() {
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brand-100 bg-mint-soft px-4 py-3 text-sm">
         <ShieldCheck className="h-5 w-5 shrink-0 text-brand-600" aria-hidden />
-        <p className="min-w-0 flex-1 basis-64 text-slate-700"><span className="font-semibold text-slate-900">Clinical judgement comes first.</span> The score ranks patients for review. A clinician makes every decision, and every patient still gets normal discharge care.</p>
-        <Link to="/about" className="font-medium text-brand-700 hover:underline">How the score works</Link>
+        <p className="min-w-0 flex-1 basis-64 text-slate-700"><span className="font-semibold text-slate-900">Clinical judgement comes first.</span> The score ranks patients for review. A clinician makes every decision, and every patient still gets normal discharge care. A Low band does not mean the patient is safe.</p>
+        {me?.permissions.includes("about.view") && <Link to="/about" className="font-medium text-brand-700 hover:underline">How the score works</Link>}
       </div>
 
       {unit.mode === "silent" && (

@@ -86,13 +86,18 @@ def quick_signin(body: QuickBody, request: Request, response: Response, db: Sess
 
 
 @router.post("/logout")
-def logout(request: Request, response: Response, db: Session = Depends(get_db),
-           user: User = Depends(current_user)):
-    session = db.get(AuthSession, request.cookies.get(COOKIE))
-    if session:
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    # Always succeeds and always clears the cookie, so signing out never gets stuck on an old session
+    token = request.cookies.get(COOKIE)
+    session = db.get(AuthSession, token) if token else None
+    if session and not session.ended:
         session.ended = True
-    log_action(db, user, "auth.logout", user.username)
-    response.delete_cookie(COOKIE)
+        user = db.get(User, session.user_id)
+        if user:
+            log_action(db, user, "auth.logout", user.username)
+    db.commit()
+    secure = request.app.state.settings.cookie_secure
+    response.delete_cookie(COOKIE, httponly=True, samesite="none" if secure else "lax", secure=secure)
     return {"ok": True}
 
 

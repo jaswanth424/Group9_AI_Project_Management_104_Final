@@ -12,10 +12,12 @@ describe("visibleNav", () => {
     expect(nurse).not.toContain("Fairness");
     expect(nurse).not.toContain("Admin console");
     expect(nurse).not.toContain("Simulation");
+    expect(nurse).not.toContain("About this model");
   });
 
-  it("shows only open items with no permissions", () => {
-    expect(labels([])).toEqual(["Overview", "About this model"]);
+  it("shows only the overview with no permissions", () => {
+    expect(labels([])).toEqual(["Overview"]);
+    expect(labels(["about.view"])).toContain("About this model");
   });
 
   it("shows the admin console to the system administrator", () => {

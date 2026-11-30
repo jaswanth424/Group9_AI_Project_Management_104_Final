@@ -47,6 +47,17 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const { me, signOut } = useAuth();
   const { data: team } = useCareTeam();
   const [menu, setMenu] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // Close the account menu on a click outside it or on Escape
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [menu]);
   const items = visibleNav(me?.permissions ?? []).filter((i) => i.path !== "/about");
   const counts = team?.counts ?? {};
   return (
@@ -118,12 +129,14 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <div className="border-t border-white/10 px-3 py-3">
-        <NavLink to="/about" onClick={onNavigate}
-          className={({ isActive }) => `mb-1 flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm ${isActive ? "bg-mint font-medium text-forest" : "text-[#d4e2da] hover:bg-white/[0.07]"}`}>
-          <Info className="h-[18px] w-[18px]" aria-hidden />
-          About this model
-        </NavLink>
-        <div className="relative">
+        {me?.permissions.includes("about.view") && (
+          <NavLink to="/about" onClick={onNavigate}
+            className={({ isActive }) => `mb-1 flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm ${isActive ? "bg-mint font-medium text-forest" : "text-[#d4e2da] hover:bg-white/[0.07]"}`}>
+            <Info className="h-[18px] w-[18px]" aria-hidden />
+            About this model
+          </NavLink>
+        )}
+        <div className="relative" ref={menuRef}>
           <button onClick={() => setMenu(!menu)} aria-expanded={menu}
             className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-white/[0.07]">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mint-lime text-xs font-semibold text-forest">{initialsOf(me?.display_name)}</span>
@@ -138,8 +151,9 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
               <div className="px-2.5 py-2 text-xs text-slate-500">
                 Signed in as {me?.username}{me?.site_name ? `, ${me.site_name}` : ""}
               </div>
-              <button onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-slate-100">
-                <LogOut className="h-4 w-4" aria-hidden />Sign out and switch account
+              <button disabled={leaving} onClick={() => { setLeaving(true); void signOut(); }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-slate-100 disabled:opacity-60">
+                <LogOut className="h-4 w-4" aria-hidden />{leaving ? "Signing out" : "Sign out and switch account"}
               </button>
             </div>
           )}

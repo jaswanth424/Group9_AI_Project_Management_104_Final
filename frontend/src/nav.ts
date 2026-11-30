@@ -49,7 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/simulation", label: "Simulation", icon: Timer, section: "Administration", anyOf: ["sim.control", "monitoring.view_full"], blurb: "The hospital clock, starting points and fault injection." },
   { path: "/admin", label: "Admin console", icon: Settings2, section: "Administration", anyOf: ["threshold.change", "rules.edit", "users.manage"], blurb: "Decision weight, rules, units, users and load test." },
   { path: "/settings-history", label: "Settings history", icon: FileClock, section: "Administration", anyOf: ["settings_history.view"], blurb: "Every settings version and who made it." },
-  { path: "/about", label: "About this model", icon: Info, section: "General", anyOf: [], blurb: "What the model does, its results and its limits." },
+  { path: "/about", label: "About this model", icon: Info, section: "General", anyOf: ["about.view"], blurb: "What the model does, its results and its limits." },
 ];
 
 export const SECTIONS: NavItem["section"][] = ["General", "Clinical", "Oversight", "Governance", "Administration"];
