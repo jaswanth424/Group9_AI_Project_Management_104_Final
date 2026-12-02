@@ -92,7 +92,7 @@ export function Faults() {
           rate: kind === "missing_rise" ? Number(rate) / 100 : null, seconds: kind === "slow_scoring" ? Number(secs) : null } });
       }}>
         <div><label className="label">Site</label><select className="input w-60" value={site} onChange={(e) => setSite(Number(e.target.value))}>{units.data.map((u) => <option key={u.site_id} value={u.site_id}>{u.site}</option>)}</select></div>
-        <div><label className="label">Fault</label><select className="input w-64" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.keys(data.kinds).map((k) => <option key={k} value={k}>{k.replace("_", " ")}</option>)}</select></div>
+        <div><label className="label">Fault</label><select className="input w-64" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.keys(data.kinds).map((k) => <option key={k} value={k}>{String(data.kinds[k]).split(":")[0]}</option>)}</select></div>
         <div><label className="label">Lasts (hours, blank = until ended)</label><input className="input w-28" type="number" min={1} value={hours} onChange={(e) => setHours(e.target.value)} /></div>
         {kind === "missing_rise" && <div><label className="label">Fields missing (%)</label><input className="input w-24" type="number" min={5} max={90} value={rate} onChange={(e) => setRate(e.target.value)} /></div>}
         {kind === "slow_scoring" && <div><label className="label">Extra seconds per score</label><input className="input w-24" type="number" min={1} max={60} value={secs} onChange={(e) => setSecs(e.target.value)} /></div>}

@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api", tags=["clinical"])
 FLAG_NOTE = ("A High band means the model ranks this patient among those at higher risk of readmission within "
              "30 days. The model misses about half of early readmissions, so no flag does not mean low risk. "
              "Patients without a flag still get normal discharge care.")
-SILENT_TEXT = "Silent pilot: scores are being recorded but not shown."
+SILENT_TEXT = "Scores are hidden on this unit. Give every patient the usual discharge care."
 SCORE_TOOLTIP = ("Relative score from 0 to 100. It ranks patients against each other. It is not the chance of "
                  "readmission, because the model's probabilities are not calibrated.")
 BAND_TEXT = {"High": "Higher risk of readmission within 30 days.",

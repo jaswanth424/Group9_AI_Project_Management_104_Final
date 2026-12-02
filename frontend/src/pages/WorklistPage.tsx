@@ -162,7 +162,7 @@ export default function WorklistPage() {
           sub={`Adults with diabetes, ${unit.name}`} />
         <Stat label="High band today" icon={TriangleAlert} tone="high"
           value={live ? <>{highToday}<span className="ml-1.5 text-sm font-normal text-risk-high">need attention</span></> : <span className="text-slate-400">Hidden</span>}
-          sub={live ? "Ranked highest by the model" : unit.mode === "paused" ? "Display paused" : "Silent pilot, scores not shown"} />
+          sub={live ? "Ranked highest by the model" : unit.mode === "paused" ? "Scores paused" : "Scores hidden on this unit"} />
         <Stat label="Clinical reviews" icon={ClipboardCheck}
           value={live ? <>{reviewedToday}<span className="ml-1.5 text-sm font-normal text-slate-500">of {shownToday.length} complete</span></> : <span className="text-slate-400">None due</span>}
           sub={live ? (

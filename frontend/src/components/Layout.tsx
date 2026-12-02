@@ -26,7 +26,7 @@ const MODE_STYLE: Record<string, string> = {
   live: "bg-mint-soft text-brand-700 ring-brand-100",
   paused: "bg-[#fbf4e2] text-amber-800 ring-amber-200",
 };
-const MODE_LABEL: Record<string, string> = { silent: "Silent", live: "Live", paused: "Paused" };
+const MODE_LABEL: Record<string, string> = { silent: "Scores hidden", live: "Scores on", paused: "Scores paused" };
 
 export function ModeBadge({ mode }: { mode: string }) {
   return (

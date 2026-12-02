@@ -1,9 +1,10 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useAuth } from "../auth";
 import { useSearchParams } from "react-router-dom";
+import { useAuth } from "../auth";
 import DataTab from "../components/DataTab";
 import { GatePanel } from "../components/Gate";
+import { ModeBadge } from "../components/Layout";
 import { ErrorText, Loading, Note, PageHeader, ReasonField, Section, StatusPill, Tabs, hourLabel, useAction, useApi } from "../components/ui";
 import { TradeoffChart, WeightNumbers } from "../components/Tradeoff";
 
@@ -73,7 +74,7 @@ function Threshold() {
 const RULE_LABELS: Record<string, string> = {
   response_time_p95_seconds: "Response time limit for 95% of scores (seconds)",
   missing_inputs_max_pct: "Missing inputs, amber above (%)", missing_inputs_rise_alert_points: "Missing inputs, rise over training that is red (points)",
-  silent_coverage_min_pct: "Silent pilot coverage, minimum (%)", silent_min_days: "Silent run before going live, minimum (days)",
+  silent_coverage_min_pct: "Scoring coverage with scores hidden, minimum (%)", silent_min_days: "Days with scores hidden before turning them on, minimum",
   fairness_flag_gap_points: "Fairness gap that is flagged (points)", fairness_pilot_red_gap_points: "Fairness gap that is red in the pilot (points)",
   fairness_global_target_gap_points: "Global fairness target gap (points)", fairness_global_block_gap_points: "Fairness gap that fails the gate (points)",
   min_group_size: "Minimum group size to judge fairness (early readmissions)", auroc_drop_trigger: "AUROC drop that triggers action",
@@ -150,10 +151,10 @@ function Units() {
         <tbody className="divide-y divide-slate-100">{data.map((u) => (
           <tr key={u.id}><td className="td">{u.site}</td><td className="td">{u.name}</td>
             <td className="td whitespace-nowrap">
-              <span className="mr-2 capitalize">{u.mode}</span>
+              <span className="mr-2"><ModeBadge mode={u.mode} /></span>
               {u.mode !== "paused" && (
                 <button className="btn-secondary" onClick={() => { const why = reasonPrompt(); if (why) act.mutate({ path: `/api/units/${u.id}/mode`, body: { mode: u.mode === "live" ? "silent" : "live", reason: why } }); }}>
-                  {u.mode === "live" ? "Back to silent" : "Go live"}
+                  {u.mode === "live" ? "Hide scores" : "Turn scores on"}
                 </button>)}
             </td>
             <td className="td whitespace-nowrap">
@@ -169,7 +170,7 @@ function Units() {
       </table>
       </div>
       <ErrorText error={act.error} />
-      <p className="mt-2 text-xs text-slate-500">Going live shows the scores to the unit's nurses. Pause and resume are on the Incidents page. A site's discharges arrive only while its feed is on. The follow-up capacity is a proposed setting still to be agreed with clinicians.</p>
+      <p className="mt-2 text-xs text-slate-500">Turning scores on shows them to the unit's nurses. Pause and resume are on the Incidents page. A site's discharges arrive only while its feed is on. The follow-up capacity is a proposed setting still to be agreed with clinicians.</p>
     </Section>
   );
 }
