@@ -146,9 +146,18 @@ With a weight of 1.15, no patient scoring under 30 can be High. Above 30 the ban
 
 | Band | Patients | Lowest score | Middle score | Highest score |
 |---|---|---|---|---|
-| High | 5,967 | 30 | 43 | 78 |
-| Moderate | 6,026 | 4 | 23 | 42 |
-| Low | 8,082 | 4 | 20 | 37 |
+| High | 5,843 | 30 | 42 | 87 |
+| Moderate | 5,484 | 7 | 28 | 45 |
+| Low | 8,748 | 3 | 21 | 43 |
+
+**Worked example.** Two patients from the live saved point. The three likelihoods always add up to 100%.
+
+| | Not readmitted | Within 30 days | After 30 days | Within 30 days x 1.15 | Largest | Band | Score |
+|---|---|---|---|---|---|---|---|
+| Patient A | 36.1% | 31.9% | 32.0% | 36.7% | Within 30 days (36.7 beats 36.1) | High | 32 |
+| Patient B | 39.6% | 30.7% | 29.7% | 35.3% | Not readmitted (39.6 beats 35.3) | Low | 31 |
+
+Their scores are almost the same, but A is High and B is Low. The weight tips A over and does not tip B. A score of 32 means the model gave readmission within 30 days 32 parts out of 100.
 
 ## Saved points for a presentation
 
