@@ -47,7 +47,7 @@ if ($Fresh) {
 
 $bind = if ($Network) { "0.0.0.0" } else { "127.0.0.1" }
 Write-Host ""
-Write-Host "Readmission Risk Dashboard (simulation) on http://localhost:$Port"
+Write-Host "CarePath readmission risk dashboard (simulation) on http://localhost:$Port"
 if ($Network) { Write-Host "Other devices on this network: http://<this laptop's IP address>:$Port" }
 Write-Host "Press Ctrl+C to stop."
 Start-Process "http://localhost:$Port"

@@ -71,7 +71,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
           <HeartPulse className="h-5 w-5" strokeWidth={2.4} aria-hidden />
         </span>
         <span className="leading-tight">
-          <span className="block text-[17px] font-semibold tracking-tight text-white">Readmission Risk</span>
+          <span className="block text-[17px] font-semibold tracking-tight text-white">CarePath</span>
           <span className="block text-xs text-[#a9c2b6]">Diabetes discharges</span>
         </span>
       </Link>

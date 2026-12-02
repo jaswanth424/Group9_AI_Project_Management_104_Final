@@ -88,6 +88,7 @@ VALUE_TEXT: dict[str, dict[str, str]] = {
     "change": {"Ch": "Changed", "No": "Not changed"},
     "race": {"AfricanAmerican": "African American", "?": "Unknown"},
     "diabetesMed": {"Yes": "Yes", "No": "No"},
+    "gender": {"Unknown/Invalid": "Not recorded"},
     "A1Cresult": {"NotTested": "Not tested", "Norm": "Normal", ">7": "Above 7%", ">8": "Above 8%"},
     "max_glu_serum": {"NotTested": "Not done", "Norm": "Normal", ">200": "Above 200", ">300": "Above 300"},
     "insulin": {k: v.capitalize() for k, v in DOSE_TEXT.items()},

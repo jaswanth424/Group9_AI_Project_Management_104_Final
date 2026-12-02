@@ -87,7 +87,7 @@ def test_covering_nurse_change_reads_plainly_in_the_audit_log(client):
 
 
 def test_api_title_is_plain(client):
-    assert client.get("/openapi.json").json()["info"]["title"] == "Readmission Risk"
+    assert client.get("/openapi.json").json()["info"]["title"] == "CarePath"
 
 
 def test_measure_names_say_what_they_measure(client):

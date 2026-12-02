@@ -1,6 +1,6 @@
-# Screen Guide: Readmission Risk Dashboard
+# Screen Guide: CarePath
 
-This guide describes each screen of the Readmission Risk dashboard at Cedar Valley Hospital, in the order people use them. The dashboard is only for adults with diabetes going home. The model was built on patients with diabetes, so it scores no one else. It can be used in the project submission. The hospital, staff and patients are fictional. Patients come from the held-out test set of the Diabetes 130-US dataset, with made-up names, record numbers and rooms.
+This guide describes each screen of CarePath, the readmission risk dashboard at Cedar Valley Hospital, in the order people use them. The dashboard is only for adults with diabetes going home. The model was built on patients with diabetes, so it scores no one else. It can be used in the project submission. The hospital, staff and patients are fictional. Patients come from the held-out test set of the Diabetes 130-US dataset, with made-up names, record numbers and rooms.
 
 Two kinds of staff use the dashboard:
 

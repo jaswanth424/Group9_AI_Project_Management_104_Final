@@ -1,4 +1,4 @@
-# Readmission Risk Dashboard (Simulation)
+# CarePath: Readmission Risk Dashboard (Simulation)
 
 A simulated version of the Group 9 (MAI 104) early hospital readmission risk dashboard for adults with diabetes. It runs the team's LightGBM model on held-out patients inside a simulated hospital with a clock, two roles (the discharge nurse and the system administrator), monitoring, fairness, incidents and an admin console.
 

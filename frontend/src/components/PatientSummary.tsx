@@ -200,7 +200,7 @@ function ReviewForm({ p, slotsLeft }: { p: Patient; slotsLeft?: number }) {
       <div>
         <label className="label" htmlFor={`note-${p.id}`}>Clinical review note {needsNote ? "(required for Other)" : "(optional)"}</label>
         <textarea id={`note-${p.id}`} className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder="For example: confirm home support, transport and medicines." />
+          placeholder="For example: confirm the diabetes medicines, blood sugar checks at home and transport." />
       </div>
       <ErrorText error={act.error} />
       <button className="btn-primary w-full py-2.5" disabled={!ready || act.isPending}>

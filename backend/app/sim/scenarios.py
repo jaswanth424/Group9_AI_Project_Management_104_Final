@@ -40,14 +40,22 @@ MIDDAY = 14
 
 
 def _assign_calls_to(engine, name: str, n: int) -> None:
-    """Give the oldest open calls to one nurse, so her own list has work in it. She logs them herself."""
+    """Give the oldest open calls to one nurse, so her own list has work in it. She logs them herself.
+
+    If fewer than n calls are still open, the most recently planned calls make up the number, so the
+    starting point never leaves her list empty by chance."""
     with engine.session_factory() as db:
         hour, run = engine.state()["hour"], engine.state()["run_number"]
-        calls = db.scalars(select(Review).join(Prediction, Review.prediction_id == Prediction.id)
-                           .join(Encounter, Prediction.encounter_id == Encounter.id)
-                           .where(Encounter.run_number == run, Review.follow_up_type.is_not(None),
-                                  Review.removed_hour.is_(None), Review.follow_up_done_hour > hour)
+        planned = (select(Review).join(Prediction, Review.prediction_id == Prediction.id)
+                   .join(Encounter, Prediction.encounter_id == Encounter.id)
+                   .where(Encounter.run_number == run, Review.follow_up_type.is_not(None),
+                          Review.removed_hour.is_(None)))
+        calls = db.scalars(planned.where(Review.follow_up_done_hour > hour)
                            .order_by(Review.created_hour).limit(n)).all()
+        if len(calls) < n:
+            taken = [c.id for c in calls]
+            calls += db.scalars(planned.where(Review.id.not_in(taken)).order_by(Review.created_hour.desc())
+                                .limit(n - len(calls))).all()
         for review in calls:
             review.assigned_to, review.follow_up_done_hour = name, None
         db.commit()

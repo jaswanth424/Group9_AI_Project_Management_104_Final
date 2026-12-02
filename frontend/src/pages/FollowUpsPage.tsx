@@ -30,7 +30,7 @@ function RemoveDialog({ item, onClose }: { item: Item; onClose: () => void }) {
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: `/api/reviews/${item.review.id}/remove-from-plan`, body: { reason } }); }}>
         <p className="text-sm text-slate-600">The clinical review stays as recorded. A call planned today gives its slot back. The removal is written to the audit log.</p>
         <div><label className="label">Reason (required)</label>
-          <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: family doctor appointment already booked" /></div>
+          <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: diabetes clinic appointment already booked" /></div>
         <ErrorText error={act.error} />
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>

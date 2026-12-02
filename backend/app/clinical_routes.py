@@ -49,10 +49,16 @@ def _review_status(review: Review | None, hour: int) -> str:
     return "call_done" if done else "follow_up"
 
 
+def _sex(inputs: dict) -> str:
+    """Sex as recorded, or a plain note when the record has none."""
+    value = display_value("gender", inputs.get("gender", ""))
+    return "sex not recorded" if value == "Not recorded" else value
+
+
 def _context(enc: Encounter, site: Site) -> dict:
     """Ward details for the worklist and the patient summary. Room and attending are made up."""
     inputs = enc.inputs
-    return {"initials": initials(enc.fake_name), "age_years": age_years(inputs), "sex": inputs.get("gender"),
+    return {"initials": initials(enc.fake_name), "age_years": age_years(inputs), "sex": _sex(inputs),
             **fake_context(enc.id, site.code),
             "diagnosis": display_value("diag_1_category", inputs.get("diag_1_category", "")),
             "destination": display_value("discharge_disposition", inputs.get("discharge_disposition", "")),

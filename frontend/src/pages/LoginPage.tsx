@@ -46,7 +46,7 @@ export default function LoginPage() {
             <HeartPulse className="h-6 w-6" strokeWidth={2.4} aria-hidden />
           </span>
           <span className="leading-tight">
-            <span className="block text-lg font-semibold text-white">Readmission Risk</span>
+            <span className="block text-lg font-semibold text-white">CarePath</span>
             <span className="block text-xs text-[#a9c2b6]">Diabetes discharges</span>
           </span>
         </div>

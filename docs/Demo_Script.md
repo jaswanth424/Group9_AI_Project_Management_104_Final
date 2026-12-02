@@ -1,4 +1,4 @@
-# Demo Script: Readmission Risk Dashboard
+# Demo Script: CarePath
 
 This script walks through the dashboard as it is used at Cedar Valley Hospital, from hidden scoring to scores on the ward and a concern. It takes about 10 minutes. Two kinds of staff use it: the discharge nurse and the system administrator. To switch person, open the menu under your name at the bottom of the side menu, pick "Sign out", then pick the next person under "Recent on this workstation".
 

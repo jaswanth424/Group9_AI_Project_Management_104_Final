@@ -56,7 +56,7 @@
   },
 
   "clinical": {
-    "follow_up_types": ["Call within 48 hours", "Medication review", "Clinic appointment", "Home care referral"],
+    "follow_up_types": ["Call within 48 hours", "Diabetes medicine review", "Diabetes clinic appointment", "Home care referral"],
     "disagree_reasons": ["Clinical context not in data", "Data looks wrong", "Patient already has a plan", "Other"]
   }
 }

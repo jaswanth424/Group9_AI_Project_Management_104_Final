@@ -29,10 +29,8 @@ def age_years(inputs: dict) -> str:
 
 
 SOURCE_TEXT = {"Emergency Room": "through the emergency room", "Referral": "on referral",
-               "Transferred": "on transfer from another facility", "Law Enforcement": "by law enforcement",
-               "Maternal/Newborn Delivery": "for a delivery"}
-TYPE_TEXT = {"Emergency": "Emergency admission", "Elective": "Planned admission", "Trauma Center": "Trauma admission",
-             "Newborn": "Newborn admission"}
+               "Transferred": "on transfer from another facility", "Law Enforcement": "by law enforcement"}
+TYPE_TEXT = {"Emergency": "Emergency admission", "Elective": "Planned admission", "Trauma Center": "Trauma admission"}
 
 
 def _admission_text(inputs: dict) -> str:

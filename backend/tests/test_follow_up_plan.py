@@ -122,7 +122,7 @@ def test_disagree_can_still_arrange_follow_up(client):
     assert client.post(url, json={"decision": "disagree", "disagree_reason": "Clinical context not in data",
                                   "follow_up_type": "Not a type"}).status_code == 422
     r = client.post(url, json={"decision": "disagree", "disagree_reason": "Clinical context not in data",
-                               "follow_up_type": "Medication review", "assigned_to": "Tomas Lindqvist"})
+                               "follow_up_type": "Diabetes medicine review", "assigned_to": "Tomas Lindqvist"})
     assert r.status_code == 200, r.text
     p = client.get(f"/api/patients/{row['id']}").json()
     assert p["review"]["decision"] == "disagree" and p["review"]["on_plan"] is True

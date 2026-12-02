@@ -20,7 +20,7 @@ from .auth.permissions import Permission as P
 from .common import now, resolve_site
 from .models import Encounter, Site, Unit, User
 from .scoring.reasons import FIELD_GROUPS, FIELD_LABELS, display_value
-from .sim.engine import CHILD_AGES
+from .sim.notes import CHILD_AGES
 
 router = APIRouter(prefix="/api/manual-discharge", tags=["clinical"])
 

@@ -20,10 +20,10 @@ from ..clinical_context import SUGGESTED_PRIORITY
 from ..models import (AuditLog, Concern, Encounter, Explanation, FaultInjection, Incident, Outcome, PoolRow,
                       Prediction, Review, SimState, Site, Unit)
 from .names import covering_nurse, fake_identity
+from .notes import CHILD_AGES, covering_note, fit_follow_up, ward_rows
 from .pools import build_pools
 
 TOP_EXPLANATIONS = 10
-CHILD_AGES = ("[0-10)", "[10-20)")
 SILENT_RUN_START_WEEK = 17
 FAULT_KINDS = {
     "feed_outage": "Feed outage: discharges are not sent to the scoring service",
@@ -31,13 +31,6 @@ FAULT_KINDS = {
     "population_shift": "Population shift: older patients and more transfers to other care",
     "slow_scoring": "Slow scoring service: each score takes longer to return",
 }
-# What a covering nurse writes when the reason for disagreeing is "Other"
-COVERING_NOTES = (
-    "Known to the community diabetes team and seen weekly at home.",
-    "Going to stay with family, who will manage the medicines.",
-    "Planned admission for a procedure, not an acute problem.",
-    "Has a clinic appointment booked for later this week.",
-)
 SHIFT_AGES = {"[70-80)", "[80-90)", "[90-100)"}
 MISSING_FIELDS = {"diag_1_category": "Missing", "diag_2_category": "Missing", "diag_3_category": "Missing",
                   "admission_source": "Unknown", "discharge_disposition": "Unknown"}
@@ -87,9 +80,12 @@ class SimulationEngine:
         sizes_cfg = settings_svc.get_active(db).data["simulation"]["pool_sizes"]
         sites = db.scalars(select(Site).order_by(Site.id)).all()
         sizes = {s.id: sizes_cfg["pilot"] if s.is_pilot else sizes_cfg["rollout"] for s in sites}
-        # Adult wards: patients under 20 are left out of the feed
+        # Adult wards: patients under 20 are left out of the feed. Adult rows coded as a newborn admission
+        # (a quirk in the source data) are taken out after the shuffle, so every other patient keeps its place.
         adults = [i for i, a in enumerate(self.holdout.features["age"]) if a not in CHILD_AGES]
+        ward = set(ward_rows(self.holdout.features))
         pools = build_pools(len(self.holdout), seed, sizes, keep=adults)
+        pools = {site: [r for r in rows if r in ward] for site, rows in pools.items()}
         for site_id, rows in pools.items():
             db.add_all(PoolRow(site_id=site_id, source_row=r, position=i) for i, r in enumerate(rows))
         db.commit()
@@ -344,10 +340,13 @@ class SimulationEngine:
                 continue
             count += 1
             rng = np.random.default_rng([state.seed, state.run_number, pred.encounter_id])
+            enc_inputs = db.get(Encounter, pred.encounter_id).inputs or {}
             agrees = rng.random() < agree_rate
             done = None
             if agrees and pred.band == "High":
-                decision, ftype, reason = "follow_up", str(rng.choice(clinical["follow_up_types"])), None
+                # Drawn from the full list so the later draws stay the same, then made to fit the record
+                ftype = fit_follow_up(str(rng.choice(clinical["follow_up_types"])), clinical["follow_up_types"], enc_inputs)
+                decision, reason = "follow_up", None
                 # Most calls are made within two days, the rest up to five days late, in office hours
                 late = rng.random() >= 0.9
                 done = into_window(at + int(rng.integers(49, 120) if late else rng.integers(12, 48)), 8, 18)
@@ -355,7 +354,7 @@ class SimulationEngine:
                 decision, ftype, reason = "no_follow_up", None, None
             else:
                 decision, ftype, reason = "disagree", None, str(rng.choice(clinical["disagree_reasons"]))
-            note = str(rng.choice(COVERING_NOTES)) if reason == "Other" else None
+            note = covering_note(enc_inputs, rng) if reason == "Other" else None
             db.add(Review(prediction_id=pred.id, user_id=None, role="simulated", decision=decision,
                           follow_up_type=ftype, disagree_reason=reason, simulated=True, note=note,
                           follow_up_done_hour=done, created_hour=at,
