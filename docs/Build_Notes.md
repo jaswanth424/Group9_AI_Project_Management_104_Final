@@ -41,6 +41,25 @@ Added after the owner shared concept images of a discharge dashboard.
 - The clinical lead keeps the full monitoring view for the unit. The team's role table in the brief and the labs should be updated to match. (Superseded on 1 Dec 2026: the clinical lead role was removed and the admin now has the monitoring view.)
 - Owner ruling, 29 Nov 2026: the discharge nurse also no longer sees "About this model", with its test results and targets. Physicians, case managers and every other role keep it. The discharge overview now says on its own that a Low band does not mean the patient is safe, since the nurse no longer reads that on the About page.
 
+## Real app look (2 Dec 2026)
+
+Owner ruling: the app should look and feel like the tool Cedar Valley's discharge nurses use each shift, not a simulation, a demo or a review app. No screen mentions simulation, demo, stand-in, fictional or training environment, including the sign-in page. The team documents still say what the app is.
+
+- Dates are real. Day 0 is Monday 5 October 2026, so the live saved point is Friday 4 December 2026 at 14:00. The clock still counts hours inside.
+- The red "Simulation only" banner, the stand-in strip and the model badge are gone from the top of every page. The tab title is "Readmission Risk | Cedar Valley Hospital".
+- The Simulation page left the side menu. Its parts are on a Data tab in the Admin console: Clock, Saved points, Covering nurse reviews, Site faults, Load test and Reset. The old address opens that tab.
+- Starting points are now saved points: "Pilot start (5 Oct)", "First outcomes (19 Nov)", "Scores live on Medicine 4B (4 Dec)" and "Drift at Maple Harbour General (13 Jan)".
+- The simulated clinician is now one of three covering nurses, Grace Okafor, Elif Demir and Hannah Cho, picked by the encounter number. They have no accounts. They review between 07:00 and 19:00 and make calls between 08:00 and 18:00. The database still marks their reviews as simulated, so the team's analysis can tell them apart.
+- In the live saved point, the two oldest open calls are assigned to Priya Raman, so her own list has work in it. She logs them herself.
+- The nurse's Overview is now a shift page: date, unit and shift, the unit's status tag, three "To do now" cards and her concerns. The tutorial and the list of screens are gone. The steps are in Screen_Guide.md instead.
+- Score status reads the same everywhere: "Scores on", "Scores hidden" and "Scores paused".
+- The patient summary has the headings "Readmission risk", "Why this patient ranks here", "From the record", "Confirm before discharge" and "Your review". The advisory line appears once, under the score. Diagnosis groups use clinical names, such as "Skin and soft tissue".
+- "Past 48 hours" is now "Overdue".
+- While the stand-in model is loaded, its version shows as readmit-lgbm-prerelease. The admin's gate, Monitoring and Reports screens carry one grey line: "Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged." Without it, screenshots would show the stand-in's numbers as if they were the team's. Nurses never see it.
+- The Audit log and Settings history show the current run only, so dates read as one timeline. The CSV export keeps every run, with the run number and the real time.
+- The About page lost "About this simulation" and the course credit. The team names stay under "Model team".
+- The sign-in page lists "Recent on this workstation" for one-click sign-in, and the account menu just says "Sign out".
+
 ## Two roles only (1 Dec 2026)
 
 Owner ruling: the staff who matter on this platform are the discharge nurses and the system administrator. Every other role was removed.
