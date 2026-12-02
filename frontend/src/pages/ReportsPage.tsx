@@ -40,18 +40,18 @@ function Performance() {
       {!r ? <Loading /> : (
         <>
           <div className="text-sm text-slate-600">{r.site}, discharges from {hourLabel(r.from_hour)} to {hourLabel(r.to_hour)}. Model {r.model_version}, weight {r.weight}. {count(r.n_discharges, "discharge")}, {count(r.n_outcomes, "outcome")} arrived, {count(r.positives, "early readmission")}.</div>
-          <Note tone="warn">{r.wording}</Note>
+          <Note>{r.wording}</Note>
           {r.is_standin && <p className="text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
           {!r.enough && <Note>Not enough outcomes in this period for firm conclusions.</Note>}
           <Section title="Model measures">
             <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr><th className="th">Measure</th><th className="th text-right">Value</th><th className="th">Original target</th><th className="th">Revised target (CR-001)</th><th className="th text-right">Test-set baseline</th></tr></thead>
+              <thead><tr><th className="th">Measure</th><th className="th text-right">Value</th><th className="th">Target</th><th className="th text-right">Test-set baseline</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{r.measures.map((m: R) => {
                 const name = m.measure.toLowerCase();
                 const isPct = name.includes("recall") || name.includes("precision");
                 const f = (v: number | null) => isPct ? pct(v) : m.measure.startsWith("Share") ? pctPoints(v) : num(v);
-                return <tr key={m.measure}><td className="td">{m.measure}</td><td className="td text-right tabular-nums">{f(m.value)}</td><td className="td text-xs">{m.original_target}</td><td className="td text-xs">{m.approved_target}</td><td className="td text-right tabular-nums text-xs">{f(m.baseline)}</td></tr>;
+                return <tr key={m.measure}><td className="td">{m.measure}</td><td className="td text-right tabular-nums">{f(m.value)}</td><td className="td text-xs">{m.target}</td><td className="td text-right tabular-nums text-xs">{f(m.baseline)}</td></tr>;
               })}</tbody>
             </table>
             </div>

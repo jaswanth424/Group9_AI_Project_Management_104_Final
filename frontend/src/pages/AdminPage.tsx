@@ -29,7 +29,7 @@ function Threshold() {
           <input type="range" min={1} max={2} step={0.05} value={w} onChange={(e) => setW(Number(e.target.value))} className="w-80 accent-brand-600" aria-label="Weight" />
           <span className="font-mono text-lg font-semibold">{w.toFixed(2)}</span>
           <span className="text-sm text-slate-500">Live: {data.current_weight}. Team's chosen weight: {data.bundle_weight}.</span>
-          {data.within_approved_targets !== null && <StatusPill status={data.within_approved_targets ? "green" : "red"} label={data.within_approved_targets ? "Inside revised targets" : "Outside revised targets"} />}
+          <StatusPill status={data.within_targets ? "green" : "red"} label={data.within_targets ? "Inside project targets" : "Outside project targets"} />
         </div>
         <div className="mt-4"><WeightNumbers d={data} /></div>
         {curve.data && <div className="mt-4"><TradeoffChart curve={curve.data.curve} weight={w} current={data.current_weight} targets={data.targets} /></div>}
@@ -41,7 +41,7 @@ function Threshold() {
             <ReasonField value={reason} onChange={setReason} />
             <div><label className="label">Approval reference (optional)</label><input className="input" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="For example MRC-2026-04" /></div>
             <div className="flex items-end"><button className="btn-primary" disabled={reason.trim().length < 3 || act.isPending}>Apply weight {w.toFixed(2)}</button></div>
-            {data.within_approved_targets === false && <div className="md:col-span-3"><Note tone="warn">This weight is outside the revised targets. You can still apply it. The affected measures will turn red and the gate will read "Operating outside approved targets" until the weight is brought back.</Note></div>}
+            {data.within_targets === false && <div className="md:col-span-3"><Note tone="warn">This weight is outside the project targets. You can still apply it. The affected measures will turn red and the gate will read "Operating outside the project targets" until the weight is brought back.</Note></div>}
           </form>
         )}
         <ErrorText error={act.error} />
@@ -84,13 +84,10 @@ function Rules() {
   return (
     <div className="space-y-4">
       <Section title="Project targets (read only)">
-        <div className="grid gap-3 md:grid-cols-2 text-sm">
-          <div className="rounded-md border border-slate-200 p-3"><div className="font-medium">{t.original.label}</div>
-            <div className="text-slate-600">ROC-AUC at least {t.original.auc_lt30_min}, recall at least {t.original.recall_lt30_min * 100}%, calibration slope {t.original.calibration_slope_range.join(" to ")}</div></div>
-          <div className="rounded-md border border-slate-200 p-3"><div className="font-medium">{t.revised_cr001.label}</div>
-            <div className="text-slate-600">ROC-AUC at least {t.revised_cr001.auc_lt30_min}, recall at least {t.revised_cr001.recall_lt30_min * 100}%, at most {t.revised_cr001.pct_flagged_max}% flagged, lift at least {t.revised_cr001.lift_min}. Review at {t.revised_cr001.review_at}.</div></div>
+        <div className="rounded-md border border-slate-200 p-3 text-sm">
+          <div className="text-slate-700">Early readmission ROC-AUC at least {t.project.auc_lt30_min}, recall at least {Math.round(t.project.recall_lt30_min * 100)}%, at most {t.project.pct_flagged_max}% of patients flagged, lift at least {t.project.lift_min}. Calibration slope {t.project.calibration_slope_range.join(" to ")}, reported only. Next review at {t.project.review_at}.</div>
         </div>
-        <p className="mt-2 text-xs text-slate-500">The revised targets from change record CR-001 are in force. Neither set can be edited here, so no admin setting can turn a FAIL into a PASS.</p>
+        <p className="mt-2 text-xs text-slate-500">The targets cannot be edited here, so no admin setting can turn a FAIL into a PASS.</p>
       </Section>
       <Section title={`Operating rules (settings v${data.version})`}>
         <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">

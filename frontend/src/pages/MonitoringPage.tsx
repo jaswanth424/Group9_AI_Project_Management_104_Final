@@ -28,11 +28,8 @@ export default function MonitoringPage() {
         subtitle={<>Early readmission means back in hospital within 30 days of discharge. For recall, precision and ROC-AUC, higher is better. Model measures use only patients whose 30-day outcome has arrived. {m.site}, as of {hourLabel(m.as_of_hour)}. Live weight {m.weight}, settings v{m.settings_version}.</>}
         actions={<>{!me?.site_id && <SiteSelect value={siteId} onChange={setSiteId} allowAll />}<WindowToggle value={win} onChange={setWin} /></>}
       />
-      <Note tone={m.targets.set === "revised" ? "info" : "warn"}>
-        Traffic lights follow the {m.targets.set === "revised" ? "revised targets in CR-001" : "original targets"}. {m.targets.set === "revised"
-          ? "The original targets (recall 80%, AUC 0.75) are not met and stay shown beside them."
-          : "Revised targets in CR-001 are not approved yet, so most model measures show red against the original targets."}
-        {" "}A measure turns red only when its whole uncertainty range misses the target.
+      <Note>
+        Traffic lights follow the project targets. A measure turns red only when its whole uncertainty range misses the target.
       </Note>
       {m.is_standin && <p className="text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
       {!m.enough && <Note>Not enough outcomes yet ({m.n_outcomes} arrived). Outcomes arrive 30 days after discharge, so model measures appear after the first month.</Note>}
@@ -43,7 +40,7 @@ export default function MonitoringPage() {
             const r = m.model.find((x: M) => x.key === k);
             if (!r) return null;
             return <Stat key={k} label={r.label} status={r.status} value={fmtValue(r.value, r.format)}
-              sub={<>Revised target {r.approved_target.toLowerCase()}. Original {r.original_target.toLowerCase()}.</>} />;
+              sub={<>Target {r.target.toLowerCase()}.</>} />;
           })}
           <Stat label="Outcomes arrived" value={m.n_outcomes.toLocaleString()} sub={win === "rolling" ? "In the last 30 days" : "Since the pilot started"} />
         </div>
@@ -54,7 +51,7 @@ export default function MonitoringPage() {
           <table className="w-full">
             <thead><tr className="border-b border-slate-100">
               <th className="th">Measure</th><th className="th text-right">Value</th><th className="th">95% range</th>
-              <th className="th">Original target</th><th className="th">Revised target (CR-001)</th>
+              <th className="th">Target</th>
               <th className="th text-right">Test-set baseline</th><th className="th text-right">Change</th><th className="th">Status</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
@@ -63,8 +60,7 @@ export default function MonitoringPage() {
                   <td className="td font-medium">{r.label}{r.note && <div className="text-xs font-normal text-slate-500">{r.note}</div>}</td>
                   <td className="td text-right tabular-nums">{fmtValue(r.value, r.format)}</td>
                   <td className="td text-xs text-slate-500">{r.ci ? `${fmtValue(r.ci[0], r.format)} to ${fmtValue(r.ci[1], r.format)}` : ""}</td>
-                  <td className="td text-xs">{r.original_target}</td>
-                  <td className="td text-xs">{r.approved_target}</td>
+                  <td className="td text-xs">{r.target}</td>
                   <td className="td text-right tabular-nums text-xs">{fmtValue(r.baseline, r.format)}</td>
                   <td className="td text-right tabular-nums text-xs">{r.format === "pct" ? signed(r.change !== null ? r.change * 100 : null, 1) + (r.change !== null ? " pts" : "") : signed(r.change)}</td>
                   <td className="td"><StatusPill status={r.status} /></td>

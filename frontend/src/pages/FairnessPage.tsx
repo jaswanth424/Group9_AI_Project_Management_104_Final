@@ -18,7 +18,7 @@ export default function FairnessPage() {
       <PageHeader title="Fairness"
         subtitle={<>How well the model catches early readmissions (recall), and how often it flags patients, by age band, sex and race. Arrived outcomes only. {f.site}.</>}
         actions={<>{!me?.site_id && <SiteSelect value={siteId} onChange={setSiteId} allowAll />}<WindowToggle value={win} onChange={setWin} /></>} />
-      <Note>{f.rule} Groups with fewer than {f.min_group_size} early readmissions are marked too small to judge, not hidden. Race is shown as recorded. The fairness rules were not loosened by CR-001.</Note>
+      <Note>{f.rule} Groups with fewer than {f.min_group_size} early readmissions are marked too small to judge, not hidden. Race is shown as recorded.</Note>
       {f.n_outcomes === 0 ? <Empty>No outcomes have arrived yet.</Empty> : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">

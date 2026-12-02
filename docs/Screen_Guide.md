@@ -90,7 +90,7 @@ Each patient is scored once, at the moment of discharge, as the record arrives f
 ### Overview
 
 - **Needs attention:** open incidents (and how many are Critical), concerns to triage, overdue calls, and measures that are amber or red on Monitoring. Each card opens the screen that deals with it.
-- **Model health:** recall, ROC-AUC, lift and ROC-AUC drop over the last 30 days of arrived outcomes, against the revised and original targets.
+- **Model health:** recall, ROC-AUC, lift and ROC-AUC drop over the last 30 days of arrived outcomes, against the project targets.
 - **Units:** each unit with its score display and discharge feed.
 - **Recent changes:** score display, settings, incident and user changes in plain sentences.
 - **Today:** discharges, reviews, disagreements, sign-ins and score views today.
@@ -99,7 +99,7 @@ Each patient is scored once, at the moment of discharge, as the record arrives f
 ### Monitoring
 
 - **What it is for:** how the model performs once outcomes arrive, 30 days after discharge.
-- **What it shows:** each measure with its value, uncertainty range and test-set baseline against both target sets, the original project targets (80% recall, 0.75 AUC) and the revised targets in force (CR-001). It also covers data drift, missing data, system speed and how often nurses disagree.
+- **What it shows:** each measure with its value, uncertainty range and test-set baseline against the project targets (ROC-AUC at least 0.65, recall at least 45%, lift at least 1.5). It also covers data drift, missing data, system speed and how often nurses disagree.
 - **Measure names:** "early readmission" means readmitted within 30 days. In the dataset this class is called "<30". "Recall, early readmission" is the share of patients readmitted within 30 days that the model flagged. Higher is better for recall, precision, ROC-AUC and lift.
 
 ### Fairness

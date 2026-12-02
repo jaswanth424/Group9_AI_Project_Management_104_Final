@@ -1,8 +1,8 @@
 """The targets in force and the validation gate.
 
 Owner ruling, 1 Dec 2026: the app has two roles, the discharge nurse and the system administrator. The
-target change record workflow and the go-live checklist were removed with the other roles. The revised
-targets from CR-001 are the targets in force. The original targets stay on screen beside them.
+go-live checklist was removed with the other roles. Owner ruling, 2 Dec 2026: the app carries one set of
+project targets and the model is judged against those alone.
 """
 
 from __future__ import annotations
@@ -15,17 +15,13 @@ from sqlalchemy.orm import Session
 from .metrics import calibration, wilson
 from .scoring.reference import metrics_for
 
-ORIGINAL = {"auc_min": 0.75, "recall_min": 0.80, "slope_range": (0.8, 1.2)}
-
-
 # ---- targets in force ---------------------------------------------------------------------------
 def approved_targets(db: Session, settings_data: dict) -> dict:
-    """The targets the traffic lights follow: the revised ones from CR-001."""
-    t = settings_data["targets"]["revised_cr001"]
-    return {"set": "revised", "cr": "CR-001", "label": "Revised targets (CR-001)",
-            "auc_min": t["auc_lt30_min"], "recall_min": t["recall_lt30_min"],
+    """The project targets the traffic lights follow."""
+    t = settings_data["targets"]["project"]
+    return {"label": t["label"], "auc_min": t["auc_lt30_min"], "recall_min": t["recall_lt30_min"],
             "pct_flagged_max": t["pct_flagged_max"], "lift_min": t["lift_min"],
-            "cv_gap_max": t["cv_macro_f1_gap_max"]}
+            "cv_gap_max": t["cv_macro_f1_gap_max"], "slope_range": list(t["calibration_slope_range"])}
 
 
 # ---- validation gate ----------------------------------------------------------------------------
@@ -67,50 +63,39 @@ def gate(db: Session, ref: ReferenceData, settings_data: dict, weight: float) ->
     """Validation gate (brief Section 6, plan Section 4.1), judged on the full held-out test set."""
     m = ref.at_weight(weight)
     nb = settings_data["notebook_test_results"]
-    rev = settings_data["targets"]["revised_cr001"]
+    t = settings_data["targets"]["project"]
     rules = settings_data["rules"]
     slope = ref.calibration["slope"]
+    lo, hi = t["calibration_slope_range"]
     cv_gap = None if ref.is_standin else abs(m["macro_f1"] - nb["cv_macro_f1"])
     gap = m["fairness_max_gap"]["gap_points"]
+    block = rules["fairness_global_block_gap_points"]
     rows = [
         {"key": "auc_lt30", "measure": "<30 ROC-AUC", "value": m["auc_lt30"], "format": "num",
-         "original": "At least 0.75", "met_original": m["auc_lt30"] >= ORIGINAL["auc_min"],
-         "revised": "At least 0.65", "met_revised": m["auc_lt30"] >= rev["auc_lt30_min"]},
+         "target": f"At least {t['auc_lt30_min']:.2f}", "met": m["auc_lt30"] >= t["auc_lt30_min"]},
         {"key": "recall_lt30", "measure": "<30 recall", "value": m["recall_lt30"], "format": "pct",
-         "original": "At least 80%", "met_original": m["recall_lt30"] >= ORIGINAL["recall_min"],
-         "revised": "At least 45%", "met_revised": m["recall_lt30"] >= rev["recall_lt30_min"]},
+         "target": f"At least {t['recall_lt30_min']:.0%}", "met": m["recall_lt30"] >= t["recall_lt30_min"]},
         {"key": "pct_flagged", "measure": "Alert volume (share flagged)", "value": m["pct_flagged"] / 100,
-         "format": "pct", "original": "Limit not yet agreed", "met_original": None,
-         "revised": "At most 30%", "met_revised": m["pct_flagged"] <= rev["pct_flagged_max"]},
+         "format": "pct", "target": f"At most {t['pct_flagged_max']:g}%", "met": m["pct_flagged"] <= t["pct_flagged_max"]},
         {"key": "lift", "measure": "Lift over chance", "value": m["lift"], "format": "x",
-         "original": "None", "met_original": None,
-         "revised": "At least 1.5", "met_revised": m["lift"] >= rev["lift_min"]},
+         "target": f"At least {t['lift_min']:g}", "met": m["lift"] >= t["lift_min"]},
         {"key": "stability", "measure": "Test vs cross-validation Macro F1 gap", "value": cv_gap, "format": "num",
-         "original": "None", "met_original": None, "revised": "At most 0.02",
-         "met_revised": None if cv_gap is None else cv_gap <= rev["cv_macro_f1_gap_max"],
+         "target": f"At most {t['cv_macro_f1_gap_max']:g}",
+         "met": None if cv_gap is None else cv_gap <= t["cv_macro_f1_gap_max"],
          "note": "Not available for the current model build" if cv_gap is None else None},
         {"key": "calibration_slope", "measure": "Calibration slope", "value": slope, "format": "num",
-         "original": "0.8 to 1.2", "met_original": slope is not None and 0.8 <= slope <= 1.2,
-         "revised": "Reported only", "met_revised": None},
+         "target": f"Reported only (guide {lo:g} to {hi:g})", "met": None},
         {"key": "fairness", "measure": "Largest recall gap below overall (points)", "value": gap, "format": "pts",
-         "original": "Above 10 blocks go-live", "met_original": gap <= rules["fairness_global_block_gap_points"],
-         "revised": "Unchanged", "met_revised": gap <= rules["fairness_global_block_gap_points"],
-         "note": m["fairness_max_gap"]["group"]},
+         "target": f"At most {block:g}", "met": gap <= block, "note": m["fairness_max_gap"]["group"]},
     ]
-    original_pass = all(r["met_original"] for r in rows if r["met_original"] is not None)
-    revised_pass = all(r["met_revised"] for r in rows if r["met_revised"] is not None)
-    if original_pass:
-        headline, result = "PASS against original targets.", "pass"
-    elif revised_pass:
-        headline, result = "PASS against revised targets (CR-001). Original targets not met.", "pass_revised"
+    passes = all(r["met"] for r in rows if r["met"] is not None)
+    if passes:
+        headline = "PASS against the project targets."
     else:
-        headline, result = ("FAIL against revised targets (CR-001) at the current weight. Original targets not met. "
-                            "Operating outside approved targets."), "fail"
+        headline = "FAIL against the project targets at this weight. Operating outside the project targets."
     return {
-        "weight": weight, "result": result, "headline": headline, "passes": result != "fail",
-        "cr_approved": True, "original_pass": original_pass, "revised_pass": revised_pass,
-        "measures": rows, "n": m["n"], "is_standin": ref.is_standin,
-        "note": None,
+        "weight": weight, "result": "pass" if passes else "fail", "headline": headline, "passes": passes,
+        "measures": rows, "n": m["n"], "is_standin": ref.is_standin, "note": None,
     }
 
 

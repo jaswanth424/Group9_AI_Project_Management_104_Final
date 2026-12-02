@@ -77,9 +77,9 @@ def review_frame(db: Session, run: int, site_id: int | None = None) -> pd.DataFr
                                                       "scored_hour", "band", "site_id", "removed_hour"])
 
 
-def _measure(key, label, value, ci, original, approved_text, baseline, status, fmt, note=None):
+def _measure(key, label, value, ci, target, baseline, status, fmt, note=None):
     return {"key": key, "label": label, "value": value, "ci": list(ci) if ci else None,
-            "original_target": original, "approved_target": approved_text, "baseline": baseline,
+            "target": target, "baseline": baseline,
             "change": None if value is None or baseline is None else value - baseline,
             "status": status, "format": fmt, "note": note}
 
@@ -114,28 +114,25 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
     def gated(status):
         return status if mm.get("enough") else "na"
 
-    approved = t["set"] == "revised"
     model = [
-        _measure("recall", "Recall, early readmission", mm.get("recall"), mm.get("recall_ci"), "At least 80%",
+        _measure("recall", "Recall, early readmission", mm.get("recall"), mm.get("recall_ci"),
                  f"At least {t['recall_min']:.0%}", base["recall_lt30"],
                  gated(judge(mm.get("recall"), mm.get("recall_ci"), minimum=t["recall_min"])), "pct"),
-        _measure("precision", "Precision, early readmission", mm.get("precision"), mm.get("precision_ci"), "None set", "None set",
+        _measure("precision", "Precision, early readmission", mm.get("precision"), mm.get("precision_ci"), "None set",
                  base["precision_lt30"], "na" if not mm.get("enough") else "info", "pct"),
-        _measure("auc", "ROC-AUC, early readmission", mm.get("auc"), mm.get("auc_ci"), "At least 0.75", f"At least {t['auc_min']:.2f}",
+        _measure("auc", "ROC-AUC, early readmission", mm.get("auc"), mm.get("auc_ci"), f"At least {t['auc_min']:.2f}",
                  base["auc_lt30"], gated(judge(mm.get("auc"), mm.get("auc_ci"), minimum=t["auc_min"])), "num"),
-        _measure("macro_f1", "Macro F1", mm.get("macro_f1"), None, "None set", "None set", base["macro_f1"],
+        _measure("macro_f1", "Macro F1", mm.get("macro_f1"), None, "None set", base["macro_f1"],
                  "na" if not mm.get("enough") else "info", "num"),
     ]
-    if approved:
-        model.append(_measure("lift", "Lift over chance", mm.get("lift"), mm.get("lift_ci"), "None",
-                              f"At least {t['lift_min']}", base["lift"],
-                              gated(judge(mm.get("lift"), mm.get("lift_ci"), minimum=t["lift_min"])), "x"))
+    model.append(_measure("lift", "Lift over chance", mm.get("lift"), mm.get("lift_ci"),
+                          f"At least {t['lift_min']:g}", base["lift"],
+                          gated(judge(mm.get("lift"), mm.get("lift_ci"), minimum=t["lift_min"])), "x"))
     # Performance drift: AUROC drop from the validated baseline (Lab 10)
     auc = mm.get("auc")
     drop = None if auc is None else base["auc_lt30"] - auc
     drift_status = "na" if not mm.get("enough") else ("red" if drop >= rules["auroc_drop_trigger"] else "green")
-    model.append(_measure("auc_drop", "ROC-AUC drop from test-set baseline", drop, None, "Below 0.03",
-                          "Below 0.03", 0.0, drift_status, "num",
+    model.append(_measure("auc_drop", "ROC-AUC drop from test-set baseline", drop, None, "Below 0.03", 0.0, drift_status, "num",
                           note="A drop of 0.03 or more triggers action"))
     out["model"] = model
     if not summary_only:
@@ -153,10 +150,10 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
         cal = calibration((arrived["label"].astype(int) == 1).astype(int).to_numpy(), arrived["prob_lt30"].to_numpy())
     else:
         cal = calibration(np.array([]), np.array([]))
-    lo, hi = ctx.settings["targets"]["original"]["calibration_slope_range"]
+    lo, hi = t["slope_range"]
     slope = cal["slope"]
     cal["status"] = "na" if slope is None or not mm.get("enough") else ("green" if lo <= slope <= hi else "amber")
-    cal["rule"] = f"Slope {lo} to {hi}" + (" (reported only under CR-001)" if approved else "")
+    cal["rule"] = f"Slope {lo:g} to {hi:g}, reported only"
     cal["baseline_slope"] = ctx.ref.calibration["slope"]
     if summary_only:
         cal.pop("bins", None)

@@ -14,11 +14,11 @@ def db(tmp_path):
 def test_defaults_have_section7_values():
     d = settings_svc.load_project_defaults()
     assert d["decision_weights"] == [1.0, 1.15, 1.0]
-    assert d["targets"]["original"]["auc_lt30_min"] == 0.75
-    assert d["targets"]["original"]["recall_lt30_min"] == 0.80
-    assert d["targets"]["revised_cr001"]["auc_lt30_min"] == 0.65
-    assert d["targets"]["revised_cr001"]["recall_lt30_min"] == 0.45
-    assert d["targets"]["revised_cr001"]["pct_flagged_max"] == 30.0
+    assert set(d["targets"]) == {"project"}
+    assert d["targets"]["project"]["auc_lt30_min"] == 0.65
+    assert d["targets"]["project"]["recall_lt30_min"] == 0.45
+    assert d["targets"]["project"]["pct_flagged_max"] == 30.0
+    assert d["targets"]["project"]["calibration_slope_range"] == [0.8, 1.2]
     assert d["rules"]["psi_max"] == 0.25
     assert d["simulation"]["outcome_delay_hours"] == 720
 

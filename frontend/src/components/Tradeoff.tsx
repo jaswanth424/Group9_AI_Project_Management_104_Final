@@ -13,9 +13,8 @@ export function TradeoffChart({ curve, weight, current, targets }: { curve: W[];
         { key: "precision", label: "Precision", color: "#c0583f", points: curve.map((p) => ({ x: p.weight, y: p.precision_lt30 })) },
         { key: "flagged", label: "Share flagged", color: "#6a7971", dashed: true, points: curve.map((p) => ({ x: p.weight, y: p.pct_flagged / 100 })) },
       ]}
-      refLines={[{ y: 0.8, label: "Original recall target 80%", color: "#b91c1c" },
-        ...(targets.set === "revised" ? [{ y: targets.recall_min, label: `Revised recall target ${Math.round(targets.recall_min * 100)}%`, color: "#0f766e" },
-          { y: targets.pct_flagged_max / 100, label: `Alert limit ${targets.pct_flagged_max}%`, color: "#4f5d56" }] : [])]}
+      refLines={[{ y: targets.recall_min, label: `Recall target ${Math.round(targets.recall_min * 100)}%`, color: "#0f766e" },
+        { y: targets.pct_flagged_max / 100, label: `Alert limit ${targets.pct_flagged_max}%`, color: "#4f5d56" }]}
       markers={[{ x: current, label: `Live ${current}` }]}
     />
   );

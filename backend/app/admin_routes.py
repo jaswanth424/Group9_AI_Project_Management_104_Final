@@ -88,8 +88,8 @@ def set_threshold(body: ThresholdBody, request: Request, db: Session = Depends(g
     v = _new_version(db, user, {"decision_weights": [1.0, w, 1.0]}, body.reason, body.approval_ref)
     log_action(db, user, "threshold.change", f"settings v{v.id}",
                {"from": c.weight, "to": w, "reason": body.reason, "approval_ref": body.approval_ref,
-                "within_approved_targets": point["within_approved_targets"]})
-    return {"version": v.id, "weight": w, "within_approved_targets": point["within_approved_targets"]}
+                "within_targets": point["within_targets"]})
+    return {"version": v.id, "weight": w, "within_targets": point["within_targets"]}
 
 
 class RollbackBody(BaseModel):
@@ -138,7 +138,7 @@ def set_rules(body: RulesBody, db: Session = Depends(get_db), user: User = Depen
     bad = [k for k in body.changes if k not in EDITABLE_RULES]
     if bad:
         raise HTTPException(422, "These cannot be edited here: " + ", ".join(bad) +
-                            ". Project targets change only through an approved change record.")
+                            ". The project targets cannot be changed here.")
     if any(v < 0 for v in body.changes.values()):
         raise HTTPException(422, "Values cannot be negative.")
     v = _new_version(db, user, {"rules": body.changes}, body.reason)
@@ -344,25 +344,24 @@ def performance_report(request: Request, site_id: int | None = None, from_day: i
     t = c.targets
     full = has(user.role, P.reports_performance)
     rows = [
-        {"measure": "Recall, early readmission", "value": mm.get("recall"), "original_target": "At least 80%",
-         "approved_target": f"At least {t['recall_min']:.0%}", "baseline": base["recall_lt30"]},
-        {"measure": "Precision, early readmission", "value": mm.get("precision"), "original_target": "None set",
-         "approved_target": "None set", "baseline": base["precision_lt30"]},
-        {"measure": "ROC-AUC, early readmission", "value": mm.get("auc"), "original_target": "At least 0.75",
-         "approved_target": f"At least {t['auc_min']:.2f}", "baseline": base["auc_lt30"]},
-        {"measure": "Share flagged (%)", "value": mm.get("pct_flagged"), "original_target": "Not agreed",
-         "approved_target": f"At most {t['pct_flagged_max']}%" if t["pct_flagged_max"] else "Not agreed",
+        {"measure": "Recall, early readmission", "value": mm.get("recall"),
+         "target": f"At least {t['recall_min']:.0%}", "baseline": base["recall_lt30"]},
+        {"measure": "Precision, early readmission", "value": mm.get("precision"),
+         "target": "None set", "baseline": base["precision_lt30"]},
+        {"measure": "ROC-AUC, early readmission", "value": mm.get("auc"),
+         "target": f"At least {t['auc_min']:.2f}", "baseline": base["auc_lt30"]},
+        {"measure": "Share flagged (%)", "value": mm.get("pct_flagged"),
+         "target": f"At most {t['pct_flagged_max']:g}%",
          "baseline": base["pct_flagged"]},
-        {"measure": "Lift over chance", "value": mm.get("lift"), "original_target": "None",
-         "approved_target": f"At least {t['lift_min']}" if t["lift_min"] else "None", "baseline": base["lift"]},
-        {"measure": "Macro F1", "value": mm.get("macro_f1"), "original_target": "None", "approved_target": "None",
+        {"measure": "Lift over chance", "value": mm.get("lift"),
+         "target": f"At least {t['lift_min']:g}", "baseline": base["lift"]},
+        {"measure": "Macro F1", "value": mm.get("macro_f1"), "target": "None set",
          "baseline": base["macro_f1"]},
     ]
     out = {"site": mon.site_name(db, site_id), "site_id": site_id, "from_hour": lo, "to_hour": hi,
            "n_discharges": len(df), "n_outcomes": mm["n"], "positives": mm["positives"], "enough": mm.get("enough"),
            "targets_label": t["label"], "measures": rows, "summary_only": not full,
-           "wording": ("Original targets not met. " + ("Judged against revised targets (CR-001)."
-                                                     if t["set"] == "revised" else "Revised targets not yet approved.")),
+           "wording": "Judged against the project targets.",
            "model_version": request.app.state.bundle.display_version, "weight": c.weight,
            "is_standin": c.ref.is_standin}
     if full:
@@ -383,10 +382,10 @@ def performance_report(request: Request, site_id: int | None = None, from_day: i
         for g in out.get("fairness", []):
             for r in g["rows"]:
                 csv_rows.append({"section": f"fairness {g['field']}", "measure": r["value"], "value": r["recall"],
-                                 "original_target": "", "approved_target": r["status"], "baseline": r["gap_points"]})
+                                 "target": r["status"], "baseline": r["gap_points"]})
         for d in out.get("drift", []):
-            csv_rows.append({"section": "drift PSI", "measure": d["field"], "value": d["psi"], "original_target": "",
-                             "approved_target": d["status"], "baseline": ""})
+            csv_rows.append({"section": "drift PSI", "measure": d["field"], "value": d["psi"],
+                             "target": d["status"], "baseline": ""})
         return _csv(csv_rows, "performance_report")
     return out
 

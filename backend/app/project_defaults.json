@@ -2,19 +2,14 @@
   "decision_weights": [1.0, 1.15, 1.0],
 
   "targets": {
-    "original": {
-      "label": "Original project targets (Labs 5, 7, 9, 10)",
-      "auc_lt30_min": 0.75,
-      "recall_lt30_min": 0.80,
-      "calibration_slope_range": [0.8, 1.2]
-    },
-    "revised_cr001": {
-      "label": "Revised targets, change record CR-001",
+    "project": {
+      "label": "Project targets",
       "auc_lt30_min": 0.65,
       "recall_lt30_min": 0.45,
       "pct_flagged_max": 30.0,
       "lift_min": 1.5,
       "cv_macro_f1_gap_max": 0.02,
+      "calibration_slope_range": [0.8, 1.2],
       "review_at": "CP6, Week 25"
     }
   },

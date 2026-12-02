@@ -145,15 +145,26 @@ def test_concern_triage_flow(client):
     assert c["status"] == "answered" and c["triage_met"] and c["answer_met"]
 
 
-# ---- 6. The gate is honest about the original targets ------------------------------------------
-def test_gate_shows_both_target_sets(client):
+# ---- 6. The gate judges the model against the project targets ----------------------------------
+def test_gate_uses_one_set_of_project_targets(client):
     sign_in(client, "admin")
     g = client.get("/api/admin/threshold").json()["gate_at_weight"]
     by = {m["key"]: m for m in g["measures"]}
-    assert by["recall_lt30"]["met_original"] is False and by["auc_lt30"]["met_original"] is False
+    assert by["recall_lt30"]["target"] == "At least 45%" and by["auc_lt30"]["target"] == "At least 0.65"
     assert by["recall_lt30"]["value"] > 0 and by["auc_lt30"]["value"] > 0
-    assert "Original targets not met" in g["headline"]
-    assert g["headline"].startswith("PASS against revised targets") == g["revised_pass"]
+    assert g["headline"].startswith("PASS") == g["passes"] == (g["result"] == "pass")
+    # Further from the validated weight, the alert volume breaks its limit and the gate fails
+    far = client.get("/api/admin/threshold", params={"weight": 1.6}).json()
+    assert far["within_targets"] is False and far["gate_at_weight"]["result"] == "fail"
+
+
+def test_no_screen_mentions_an_original_target(client):
+    sign_in(client, "admin")
+    for path in ("/api/admin/threshold", "/api/monitoring", "/api/overview", "/api/admin/settings"):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        text = r.text.lower()
+        assert "original" not in text and "revised" not in text and "cr-001" not in text, path
 
 
 def test_removed_governance_routes_are_gone(client):
@@ -265,7 +276,7 @@ def test_only_admin_changes_threshold_route(client):
 def test_targets_cannot_be_edited_as_rules(client):
     sign_in(client, "admin")
     r = client.post("/api/admin/rules", json={"changes": {"recall_lt30_min": 0.4}, "reason": "Try"})
-    assert r.status_code == 422 and "change record" in r.json()["detail"]
+    assert r.status_code == 422 and "cannot be changed here" in r.json()["detail"]
     assert client.post("/api/admin/rules", json={"changes": {"psi_max": 0.2}, "reason": "Tighter"}).status_code == 200
 
 

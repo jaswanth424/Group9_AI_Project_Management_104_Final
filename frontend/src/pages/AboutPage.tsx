@@ -10,12 +10,12 @@ const RESULTS: [string, string][] = [
   ["Improvement over flagging at random (lift)", "1.68 times"],
 ];
 
-const TARGETS: [string, string, string][] = [
-  ["Early readmission ROC-AUC", "At least 0.75", "At least 0.65"],
-  ["Early readmission recall", "At least 80%", "At least 45%"],
-  ["Share of discharges flagged", "To be agreed with clinicians", "At most 30%"],
-  ["Lift over chance", "None", "At least 1.5 times"],
-  ["Fairness gaps", "Under 5 points, above 10 blocks go-live", "Unchanged"],
+const TARGETS: [string, string][] = [
+  ["Early readmission ROC-AUC", "At least 0.65"],
+  ["Early readmission recall", "At least 45%"],
+  ["Share of discharges flagged", "At most 30%"],
+  ["Lift over chance", "At least 1.5 times"],
+  ["Fairness gaps", "Under 5 points, above 10 blocks go-live"],
 ];
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -59,7 +59,7 @@ export default function AboutPage() {
 
           <Card title="Model limitations">
             <ul className="list-disc space-y-1 pl-5">
-              <li>Performance is below the original targets. It misses about half of early readmissions and raises many false alarms.</li>
+              <li>It misses about half of early readmissions and raises many false alarms.</li>
               <li>It struggles to tell readmission within 30 days from readmission after 30 days.</li>
               <li>Discharge-related inputs, such as discharge destination, must be known at the time of scoring. If they are not, results are overstated.</li>
               <li>The reasons shown come from SHAP. They show association, not cause. Some patterns, such as a respiratory main diagnosis lowering the score, need clinical review.</li>
@@ -88,14 +88,14 @@ export default function AboutPage() {
             </table>
           </Card>
 
-          <Card title="Targets: original and revised (CR-001)">
-            <p>The model does not meet the original project targets. The team revised them openly through change record CR-001. The revised targets are provisional and are reviewed at checkpoint CP6 against pilot outcomes.</p>
+          <Card title="Project targets">
+            <p>The model is judged against these targets on the held-out test set, and again on pilot outcomes as they arrive. The targets are reviewed at checkpoint CP6.</p>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead><tr className="text-left text-[13px] text-slate-500"><th className="py-1.5 pr-3 font-medium">Measure</th><th className="py-1.5 pr-3 font-medium">Original</th><th className="py-1.5 font-medium">Revised</th></tr></thead>
+                <thead><tr className="text-left text-[13px] text-slate-500"><th className="py-1.5 pr-3 font-medium">Measure</th><th className="py-1.5 font-medium">Target</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
-                  {TARGETS.map(([m, o, r]) => (
-                    <tr key={m}><td className="py-2 pr-3">{m}</td><td className="py-2 pr-3">{o}</td><td className="py-2">{r}</td></tr>
+                  {TARGETS.map(([m, t]) => (
+                    <tr key={m}><td className="py-2 pr-3">{m}</td><td className="py-2">{t}</td></tr>
                   ))}
                 </tbody>
               </table>

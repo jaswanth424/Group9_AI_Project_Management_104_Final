@@ -55,6 +55,7 @@ Owner requests:
 Rulings:
 
 - Ruling: the model was rebuilt on the laptop from the team's own notebook cells instead of downloaded from Colab. The owner's earlier ruling was to export, not to retrain a different model. This runs the same code with the same seed and data, and the parity test checks the numbers. If wrong, the files could differ from the Colab copy in tiny ways that the ±0.005 parity check would not catch. The Colab export in Load_Your_Model.md still works and would replace them.
+- Ruling: the app shows one set of project targets, the ones the model is judged against. The earlier targets of 80% recall and 0.75 AUC are no longer on any screen, by owner choice. The app does not say the targets were set at the start of the project. If wrong, the lab reports still state 80% and 0.75, so the final report should say which targets the app uses.
 - Ruling: hand-entered discharges get no outcome, because none is known. They never count in Monitoring or Fairness. If wrong, a demo patient cannot show "readmitted" 30 days later.
 - Ruling: the form starts with the most common adult value in each field and asks the nurse to tick that the details were checked against the record. If wrong, a rushed nurse could save a default. A blank form would be safer but slow to demo.
 - Ruling: only the discharge nurse can enter a discharge. The administrator's clinical screens stay read-only. If wrong, the administrator has to sign in as a nurse to show it.
@@ -87,7 +88,7 @@ Review fixes:
 - Patients under 20 are left out of the ward feed, because the wards are adult medical units. The held-out file has 171 of them.
 - Fairness shows the share flagged for each group, and race values read plainly ("African American", "Unknown").
 - About shows how the band is set and that no score under 30 can be High at a weight of 1.15.
-- The gate box is amber when only the revised targets are met, and green only when the original targets are met.
+- The gate box is green when every project target is met and red when any is missed.
 - Error messages are plain sentences. A form check names the field, and a lost connection says so.
 
 Rulings:
@@ -142,7 +143,7 @@ Owner ruling: the staff who matter on this platform are the discharge nurses and
 
 - Removed roles: physician, case manager, clinical lead, data scientist, MLOps engineer, privacy officer and project manager / sponsor. Demo accounts left: Priya Raman and Tomas Lindqvist (discharge nurses) and Daniel Brooks (system administrator).
 - Removed screens, by owner choice: target change records, global rollout with the readiness scorecard and go-live checklist, project analytics, model registry and the what-if explorer. The change records and the checklist needed several different people to sign or approve, so they cannot work with two roles.
-- The revised targets from CR-001 are now the targets in force. The original 80% recall and 0.75 AUC targets stay on screen beside them on Monitoring, Reports, About and the validation gate.
+- The app carries one set of project targets: ROC-AUC at least 0.65, recall at least 45%, at most 30% flagged, lift at least 1.5 and a Macro F1 gap of at most 0.02. Monitoring, Reports, About and the validation gate judge against those alone.
 - The validation gate and the trade-off chart now live on the Decision threshold tab of the Admin console.
 - The admin switches a unit between silent and live on the Units tab, with a reason. There is no checklist to sign first. The same tab starts or stops a site's discharge feed, which used to be on the rollout page.
 - The admin triages the nurses' concerns and owns every incident, including the one-hour pause after a Critical concern.

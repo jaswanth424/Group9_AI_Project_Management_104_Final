@@ -13,7 +13,7 @@ The screens do not say the app is a simulation. This script is for the team. The
 
 Account: Daniel Brooks (system administrator). Screen: About this model.
 
-Say: the hospital wants to find adults with diabetes who are likely to be readmitted within 30 days, so nurses can plan follow-up before discharge. The model is LightGBM with three classes, and the `<30` class gets a weight of 1.15. On the held-out test set it catches 48.9% of early readmissions at 19.3% precision and flags 29.1% of patients. That is below the original targets of 80% recall and 0.75 AUC. The team revised the targets openly in change record CR-001, and the app shows both sets.
+Say: the hospital wants to find adults with diabetes who are likely to be readmitted within 30 days, so nurses can plan follow-up before discharge. The model is LightGBM with three classes, and the `<30` class gets a weight of 1.15. On the held-out test set it catches 48.9% of early readmissions at 19.3% precision and flags 29.1% of patients. The project targets are on the same screen: ROC-AUC at least 0.65, recall at least 45%, at most 30% of patients flagged and lift at least 1.5.
 
 ## 2. Scores hidden (2 minutes)
 
@@ -30,8 +30,8 @@ Account: Priya Raman (discharge nurse). Screen: Discharge overview.
 
 Account: Daniel Brooks. Admin console, Decision threshold.
 
-1. The validation gate reads against both target sets. Recall and AUC miss the original targets, with the real values shown.
-2. Move the slider to 1.30 without applying. Recall, precision and share flagged change, and the gate shows the weight is outside the approved targets. Move it back. The gate box is amber at 1.15: it passes the revised targets but not the original ones.
+1. The validation gate checks each measure against the project targets, with the real values shown. At 1.15 it reads PASS.
+2. Move the slider to 1.30 without applying. Recall, precision and share flagged change, and the gate shows the weight is outside the project targets. Move it back.
 
 ## 4. Scores on (1 minute)
 

@@ -58,7 +58,7 @@ def overview(request: Request, db: Session = Depends(get_db),
     m = mon.monitoring(db, c, None, "rolling", summary_only=False)
     counts = {"red": 0, "amber": 0, "green": 0}
     _statuses({k: v for k, v in m.items() if k != "targets"}, counts)
-    measures = [{k: r[k] for k in ("key", "label", "value", "format", "status", "approved_target", "original_target")}
+    measures = [{k: r[k] for k in ("key", "label", "value", "format", "status", "target")}
                 for r in m["model"] if r["key"] in KEY_MEASURES]
 
     discharges = db.scalar(select(func.count()).select_from(Encounter)
