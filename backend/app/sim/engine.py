@@ -17,9 +17,9 @@ from .. import incidents, settings_svc
 from ..dates import into_window
 from ..audit import log_action
 from ..clinical_context import SUGGESTED_PRIORITY
-from ..models import (Concern, Encounter, Explanation, FaultInjection, Incident, Outcome, PoolRow, Prediction,
-                      Review, SimState, Site, Unit)
-from .names import fake_identity
+from ..models import (AuditLog, Concern, Encounter, Explanation, FaultInjection, Incident, Outcome, PoolRow,
+                      Prediction, Review, SimState, Site, Unit)
+from .names import covering_nurse, fake_identity
 from .pools import build_pools
 
 TOP_EXPLANATIONS = 10
@@ -30,6 +30,13 @@ FAULT_KINDS = {
     "population_shift": "Population shift: older patients and more transfers to other care",
     "slow_scoring": "Slow scoring service: each score takes longer to return",
 }
+# What a covering nurse writes when the reason for disagreeing is "Other"
+COVERING_NOTES = (
+    "Known to the community diabetes team and seen weekly at home.",
+    "Going to stay with family, who will manage the medicines.",
+    "Planned admission for a procedure, not an acute problem.",
+    "Has a clinic appointment booked for later this week.",
+)
 SHIFT_AGES = {"[70-80)", "[80-90)", "[90-100)"}
 MISSING_FIELDS = {"diag_1_category": "Missing", "diag_2_category": "Missing", "diag_3_category": "Missing",
                   "admission_source": "Unknown", "discharge_disposition": "Unknown"}
@@ -343,12 +350,19 @@ class SimulationEngine:
                 decision, ftype, reason = "no_follow_up", None, None
             else:
                 decision, ftype, reason = "disagree", None, str(rng.choice(clinical["disagree_reasons"]))
+            note = str(rng.choice(COVERING_NOTES)) if reason == "Other" else None
             db.add(Review(prediction_id=pred.id, user_id=None, role="simulated", decision=decision,
-                          follow_up_type=ftype, disagree_reason=reason, simulated=True,
-                          note="Reviewed by the covering nurse" if reason == "Other" else None,
+                          follow_up_type=ftype, disagree_reason=reason, simulated=True, note=note,
                           follow_up_done_hour=done, created_hour=at,
                           priority=SUGGESTED_PRIORITY[pred.band],
                           assigned_to="Care coordinator team" if decision == "follow_up" else None))
+            # The covering nurse's review goes in the audit log like any other review
+            enc = db.get(Encounter, pred.encounter_id)
+            db.add(AuditLog(user_id=None, username=covering_nurse(pred.encounter_id), role="nurse",
+                            action="review.record", target=f"patient {enc.fake_mrn}",
+                            detail={"decision": decision, "follow_up_type": ftype, "disagree_reason": reason,
+                                    "band": pred.band, "encounter": enc.id},
+                            sim_hour=at, run_number=state.run_number))
         return count
 
     # ---- automatic alerts -----------------------------------------------------------------

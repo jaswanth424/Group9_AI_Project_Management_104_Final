@@ -102,7 +102,8 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
     base = ctx.ref.at_weight(ctx.weight)
     lo_hour = now - WINDOW_HOURS if window == "rolling" else -1
     out: dict = {"site_id": site_id, "window": window, "as_of_hour": now, "targets": t,
-                 "settings_version": ctx.settings_version, "weight": ctx.weight, "summary_only": summary_only}
+                 "settings_version": ctx.settings_version, "weight": ctx.weight, "summary_only": summary_only,
+                 "is_standin": ctx.ref.is_standin}
 
     arrived = df[df["label"].notna() & df["scored"]] if not df.empty else df
     if window == "rolling" and not arrived.empty:
@@ -115,12 +116,12 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
 
     approved = t["set"] == "revised"
     model = [
-        _measure("recall", "<30 recall", mm.get("recall"), mm.get("recall_ci"), "At least 80%",
+        _measure("recall", "Recall, early readmission", mm.get("recall"), mm.get("recall_ci"), "At least 80%",
                  f"At least {t['recall_min']:.0%}", base["recall_lt30"],
                  gated(judge(mm.get("recall"), mm.get("recall_ci"), minimum=t["recall_min"])), "pct"),
-        _measure("precision", "<30 precision", mm.get("precision"), mm.get("precision_ci"), "None set", "None set",
+        _measure("precision", "Precision, early readmission", mm.get("precision"), mm.get("precision_ci"), "None set", "None set",
                  base["precision_lt30"], "na" if not mm.get("enough") else "info", "pct"),
-        _measure("auc", "<30 ROC-AUC", mm.get("auc"), mm.get("auc_ci"), "At least 0.75", f"At least {t['auc_min']:.2f}",
+        _measure("auc", "ROC-AUC, early readmission", mm.get("auc"), mm.get("auc_ci"), "At least 0.75", f"At least {t['auc_min']:.2f}",
                  base["auc_lt30"], gated(judge(mm.get("auc"), mm.get("auc_ci"), minimum=t["auc_min"])), "num"),
         _measure("macro_f1", "Macro F1", mm.get("macro_f1"), None, "None set", "None set", base["macro_f1"],
                  "na" if not mm.get("enough") else "info", "num"),
@@ -133,7 +134,7 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
     auc = mm.get("auc")
     drop = None if auc is None else base["auc_lt30"] - auc
     drift_status = "na" if not mm.get("enough") else ("red" if drop >= rules["auroc_drop_trigger"] else "green")
-    model.append(_measure("auc_drop", "AUROC drop from validated baseline", drop, None, "Below 0.03",
+    model.append(_measure("auc_drop", "ROC-AUC drop from test-set baseline", drop, None, "Below 0.03",
                           "Below 0.03", 0.0, drift_status, "num",
                           note="A drop of 0.03 or more triggers action"))
     out["model"] = model

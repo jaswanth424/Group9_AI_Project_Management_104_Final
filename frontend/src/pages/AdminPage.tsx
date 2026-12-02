@@ -24,12 +24,12 @@ function Threshold() {
   const changed = Math.abs(w - data.current_weight) > 1e-9;
   return (
     <div className="space-y-4">
-      <Section title="Live decision weight for the <30 class">
+      <Section title="Live decision weight for early readmission (within 30 days)">
         <div className="flex flex-wrap items-center gap-4">
           <input type="range" min={1} max={2} step={0.05} value={w} onChange={(e) => setW(Number(e.target.value))} className="w-80 accent-brand-600" aria-label="Weight" />
           <span className="font-mono text-lg font-semibold">{w.toFixed(2)}</span>
           <span className="text-sm text-slate-500">Live: {data.current_weight}. Team's chosen weight: {data.bundle_weight}.</span>
-          {data.within_approved_targets !== null && <StatusPill status={data.within_approved_targets ? "green" : "red"} label={data.within_approved_targets ? "Inside approved targets" : "Outside approved targets"} />}
+          {data.within_approved_targets !== null && <StatusPill status={data.within_approved_targets ? "green" : "red"} label={data.within_approved_targets ? "Inside revised targets" : "Outside revised targets"} />}
         </div>
         <div className="mt-4"><WeightNumbers d={data} /></div>
         {curve.data && <div className="mt-4"><TradeoffChart curve={curve.data.curve} weight={w} current={data.current_weight} targets={data.targets} /></div>}
@@ -41,7 +41,7 @@ function Threshold() {
             <ReasonField value={reason} onChange={setReason} />
             <div><label className="label">Approval reference (optional)</label><input className="input" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="For example MRC-2026-04" /></div>
             <div className="flex items-end"><button className="btn-primary" disabled={reason.trim().length < 3 || act.isPending}>Apply weight {w.toFixed(2)}</button></div>
-            {data.within_approved_targets === false && <div className="md:col-span-3"><Note tone="warn">This weight is outside the approved targets. You can still apply it. The affected measures will turn red and the gate will read "Operating outside approved targets" until the weight is brought back.</Note></div>}
+            {data.within_approved_targets === false && <div className="md:col-span-3"><Note tone="warn">This weight is outside the revised targets. You can still apply it. The affected measures will turn red and the gate will read "Operating outside approved targets" until the weight is brought back.</Note></div>}
           </form>
         )}
         <ErrorText error={act.error} />

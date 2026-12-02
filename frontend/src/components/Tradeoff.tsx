@@ -7,10 +7,10 @@ type W = any;
 /** Recall, precision and share flagged across decision weights, on the held-out test set. */
 export function TradeoffChart({ curve, weight, current, targets }: { curve: W[]; weight: number; current: number; targets: W }) {
   return (
-    <LineChart xLabel="<30 decision weight" yMax={1} yFormat={(v) => `${Math.round(v * 100)}%`} current={weight}
+    <LineChart xLabel="Decision weight for early readmission" yMax={1} yFormat={(v) => `${Math.round(v * 100)}%`} current={weight}
       series={[
-        { key: "recall", label: "<30 recall", color: "#1f6b55", points: curve.map((p) => ({ x: p.weight, y: p.recall_lt30 })) },
-        { key: "precision", label: "<30 precision", color: "#c0583f", points: curve.map((p) => ({ x: p.weight, y: p.precision_lt30 })) },
+        { key: "recall", label: "Recall", color: "#1f6b55", points: curve.map((p) => ({ x: p.weight, y: p.recall_lt30 })) },
+        { key: "precision", label: "Precision", color: "#c0583f", points: curve.map((p) => ({ x: p.weight, y: p.precision_lt30 })) },
         { key: "flagged", label: "Share flagged", color: "#6a7971", dashed: true, points: curve.map((p) => ({ x: p.weight, y: p.pct_flagged / 100 })) },
       ]}
       refLines={[{ y: 0.8, label: "Original recall target 80%", color: "#b91c1c" },
@@ -24,8 +24,8 @@ export function TradeoffChart({ curve, weight, current, targets }: { curve: W[];
 export function WeightNumbers({ d }: { d: W }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <Stat label="<30 recall" value={pct(d.held_out.recall_lt30)} sub={d.live ? `Arrived outcomes: ${pct(d.live.recall_lt30)} (n ${d.live.n})` : "Held-out test set"} />
-      <Stat label="<30 precision" value={pct(d.held_out.precision_lt30)} sub={d.live ? `Arrived outcomes: ${pct(d.live.precision_lt30)}` : "Held-out test set"} />
+      <Stat label="Recall, early readmission" value={pct(d.held_out.recall_lt30)} sub={d.live ? `Arrived outcomes: ${pct(d.live.recall_lt30)} (n ${d.live.n})` : "Held-out test set"} />
+      <Stat label="Precision, early readmission" value={pct(d.held_out.precision_lt30)} sub={d.live ? `Arrived outcomes: ${pct(d.live.precision_lt30)}` : "Held-out test set"} />
       <Stat label="Share flagged" value={pctPoints(d.held_out.pct_flagged)} sub={d.live ? `Arrived outcomes: ${pctPoints(d.live.pct_flagged)}` : "Held-out test set"} />
     </div>
   );

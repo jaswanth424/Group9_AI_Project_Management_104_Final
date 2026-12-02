@@ -46,9 +46,10 @@ function Performance() {
           <Section title="Model measures">
             <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr><th className="th">Measure</th><th className="th text-right">Value</th><th className="th">Original target</th><th className="th">Approved target ({r.targets_label})</th><th className="th text-right">Validated baseline</th></tr></thead>
+              <thead><tr><th className="th">Measure</th><th className="th text-right">Value</th><th className="th">Original target</th><th className="th">Revised target (CR-001)</th><th className="th text-right">Test-set baseline</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{r.measures.map((m: R) => {
-                const isPct = m.measure.includes("recall") || m.measure.includes("precision");
+                const name = m.measure.toLowerCase();
+                const isPct = name.includes("recall") || name.includes("precision");
                 const f = (v: number | null) => isPct ? pct(v) : m.measure.startsWith("Share") ? pctPoints(v) : num(v);
                 return <tr key={m.measure}><td className="td">{m.measure}</td><td className="td text-right tabular-nums">{f(m.value)}</td><td className="td text-xs">{m.original_target}</td><td className="td text-xs">{m.approved_target}</td><td className="td text-right tabular-nums text-xs">{f(m.baseline)}</td></tr>;
               })}</tbody>
@@ -58,8 +59,8 @@ function Performance() {
           {!r.summary_only && (
             <div className="grid gap-4 lg:grid-cols-2">
               {r.confusion && <Section title="Confusion table">
-                <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="th">Actual \ predicted</th>{["NO", "<30", ">30"].map((c) => <th key={c} className="th text-right">{c}</th>)}</tr></thead>
-                  <tbody>{r.confusion.map((row: number[], i: number) => <tr key={i}><td className="td">{["NO", "<30", ">30"][i]}</td>{row.map((v, j) => <td key={j} className="td text-right tabular-nums">{v}</td>)}</tr>)}</tbody></table></div>
+                <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="th">Actual \ predicted</th>{["Not readmitted", "Within 30 days", "After 30 days"].map((c) => <th key={c} className="th text-right">{c}</th>)}</tr></thead>
+                  <tbody>{r.confusion.map((row: number[], i: number) => <tr key={i}><td className="td">{["Not readmitted", "Within 30 days", "After 30 days"][i]}</td>{row.map((v, j) => <td key={j} className="td text-right tabular-nums">{v}</td>)}</tr>)}</tbody></table></div>
                 <p className="mt-2 text-xs text-slate-500">Calibration slope {num(r.calibration?.slope, 2)} (rule 0.8 to 1.2).</p>
               </Section>}
               <Section title="Data drift (PSI)">

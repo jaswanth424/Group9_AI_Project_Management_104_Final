@@ -10,7 +10,7 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type M = any;
 
-const CLASS = ["NO", "<30", ">30"];
+const CLASS = ["Not readmitted", "Within 30 days", "After 30 days"];
 
 export default function MonitoringPage() {
   const { me } = useAuth();
@@ -25,7 +25,7 @@ export default function MonitoringPage() {
     <div className="max-w-7xl space-y-5">
       <PageHeader
         title="Monitoring"
-        subtitle={<>Model measures use only patients whose 30-day outcome has arrived. {m.site}, as of {hourLabel(m.as_of_hour)}. Live weight {m.weight}, settings v{m.settings_version}.</>}
+        subtitle={<>Early readmission means back in hospital within 30 days of discharge. For recall, precision and ROC-AUC, higher is better. Model measures use only patients whose 30-day outcome has arrived. {m.site}, as of {hourLabel(m.as_of_hour)}. Live weight {m.weight}, settings v{m.settings_version}.</>}
         actions={<>{!me?.site_id && <SiteSelect value={siteId} onChange={setSiteId} allowAll />}<WindowToggle value={win} onChange={setWin} /></>}
       />
       <Note tone={m.targets.set === "revised" ? "info" : "warn"}>
@@ -34,6 +34,7 @@ export default function MonitoringPage() {
           : "Revised targets in CR-001 are not approved yet, so most model measures show red against the original targets."}
         {" "}A measure turns red only when its whole uncertainty range misses the target.
       </Note>
+      {m.is_standin && <p className="text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
       {!m.enough && <Note>Not enough outcomes yet ({m.n_outcomes} arrived). Outcomes arrive 30 days after discharge, so model measures appear after the first month.</Note>}
 
       {m.enough && (
@@ -42,7 +43,7 @@ export default function MonitoringPage() {
             const r = m.model.find((x: M) => x.key === k);
             if (!r) return null;
             return <Stat key={k} label={r.label} status={r.status} value={fmtValue(r.value, r.format)}
-              sub={<>Approved target {r.approved_target.toLowerCase()}. Original {r.original_target.toLowerCase()}.</>} />;
+              sub={<>Revised target {r.approved_target.toLowerCase()}. Original {r.original_target.toLowerCase()}.</>} />;
           })}
           <Stat label="Outcomes arrived" value={m.n_outcomes.toLocaleString()} sub={win === "rolling" ? "In the last 30 days" : "Since the pilot started"} />
         </div>
@@ -53,8 +54,8 @@ export default function MonitoringPage() {
           <table className="w-full">
             <thead><tr className="border-b border-slate-100">
               <th className="th">Measure</th><th className="th text-right">Value</th><th className="th">95% range</th>
-              <th className="th">Original target</th><th className="th">Approved target</th>
-              <th className="th text-right">Validated baseline</th><th className="th text-right">Change</th><th className="th">Status</th>
+              <th className="th">Original target</th><th className="th">Revised target (CR-001)</th>
+              <th className="th text-right">Test-set baseline</th><th className="th text-right">Change</th><th className="th">Status</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
               {m.model.map((r: M) => (
@@ -80,10 +81,10 @@ export default function MonitoringPage() {
             xLabel="Outcome date" xFormat={dayLabel} yMax={1}
             yFormat={(v) => `${Math.round(v * 100)}%`}
             series={[
-              { key: "recall", label: "<30 recall", color: "#1f6b55", points: m.trend.map((p: M) => ({ x: p.day, y: p.recall })) },
-              { key: "precision", label: "<30 precision", color: "#c0583f", points: m.trend.map((p: M) => ({ x: p.day, y: p.precision })) },
+              { key: "recall", label: "Recall", color: "#1f6b55", points: m.trend.map((p: M) => ({ x: p.day, y: p.recall })) },
+              { key: "precision", label: "Precision", color: "#c0583f", points: m.trend.map((p: M) => ({ x: p.day, y: p.precision })) },
               { key: "flag", label: "Share flagged", color: "#6a7971", dashed: true, points: m.trend.map((p: M) => ({ x: p.day, y: p.pct_flagged / 100 })) },
-              { key: "auc", label: "<30 AUC", color: "#b0811f", points: m.trend.map((p: M) => ({ x: p.day, y: p.auc })) },
+              { key: "auc", label: "ROC-AUC", color: "#b0811f", points: m.trend.map((p: M) => ({ x: p.day, y: p.auc })) },
             ]}
             refLines={[{ y: m.targets.recall_min, label: `Recall target ${Math.round(m.targets.recall_min * 100)}%`, color: "#0f766e" }]}
             markers={(m.weight_changes ?? []).filter((w: M) => w.version > 1).map((w: M) => ({ x: Math.floor((w.hour + 720) / 24), label: `Weight ${w.weight}` }))}

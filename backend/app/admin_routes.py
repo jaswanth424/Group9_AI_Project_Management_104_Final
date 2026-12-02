@@ -340,11 +340,11 @@ def performance_report(request: Request, site_id: int | None = None, from_day: i
     t = c.targets
     full = has(user.role, P.reports_performance)
     rows = [
-        {"measure": "<30 recall", "value": mm.get("recall"), "original_target": "At least 80%",
+        {"measure": "Recall, early readmission", "value": mm.get("recall"), "original_target": "At least 80%",
          "approved_target": f"At least {t['recall_min']:.0%}", "baseline": base["recall_lt30"]},
-        {"measure": "<30 precision", "value": mm.get("precision"), "original_target": "None set",
+        {"measure": "Precision, early readmission", "value": mm.get("precision"), "original_target": "None set",
          "approved_target": "None set", "baseline": base["precision_lt30"]},
-        {"measure": "<30 ROC-AUC", "value": mm.get("auc"), "original_target": "At least 0.75",
+        {"measure": "ROC-AUC, early readmission", "value": mm.get("auc"), "original_target": "At least 0.75",
          "approved_target": f"At least {t['auc_min']:.2f}", "baseline": base["auc_lt30"]},
         {"measure": "Share flagged (%)", "value": mm.get("pct_flagged"), "original_target": "Not agreed",
          "approved_target": f"At most {t['pct_flagged_max']}%" if t["pct_flagged_max"] else "Not agreed",
@@ -401,7 +401,7 @@ def usage_report(request: Request, from_day: int | None = None, to_day: int | No
         r = by_role.setdefault(a.role, {"role": a.role, "role_label": role_label(a.role),
                                         "sign_ins": 0, "users": set(), "actions": 0, "score_views": 0})
         r["actions"] += 1
-        r["users"].add(a.user_id)
+        r["users"].add(a.username)  # covering nurses have no account, so count by name
         if a.action == "auth.login":
             r["sign_ins"] += 1
         if a.action == "score.view":

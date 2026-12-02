@@ -88,3 +88,11 @@ def test_covering_nurse_change_reads_plainly_in_the_audit_log(client):
 
 def test_api_title_is_plain(client):
     assert client.get("/openapi.json").json()["info"]["title"] == "Readmission Risk"
+
+
+def test_measure_names_say_what_they_measure(client):
+    sign_in(client, "admin")
+    names = [m["label"] for m in client.get("/api/monitoring").json()["model"]]
+    names += [r["measure"] for r in client.get("/api/admin/reports/performance").json()["measures"]]
+    assert not [n for n in names if n.startswith("<")]
+    assert "Recall, early readmission" in names

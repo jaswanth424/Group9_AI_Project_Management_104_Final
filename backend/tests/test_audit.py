@@ -58,3 +58,51 @@ def test_audit_rejects_a_bad_run(client):
     r = client.get("/api/audit", params={"run": "abc"})
     assert r.status_code == 400
     assert "run" in r.json()["detail"]
+
+
+def test_every_entry_reads_as_a_sentence(client):
+    import re
+    sign_in(client, "admin")
+    client.post("/api/sim/scenarios/live")
+    sign_in(client, "nurse1")
+    row = next(r for r in client.get("/api/worklist").json()["rows"] if r["review_status"] == "not_reviewed")
+    client.get(f"/api/patients/{row['id']}")
+    client.post(f"/api/patients/{row['id']}/review", json={"decision": "no_follow_up"})
+    sign_in(client, "admin")
+    entries = client.get("/api/audit", params={"limit": 5000}).json()
+    assert entries and all(e["text"] and e["who"] for e in entries)
+    raw = [e["text"] for e in entries if re.search(r"\b[a-z]+[._][a-z_]+\b|[{}]|MRN", e["text"])]
+    assert not raw, raw[:5]
+    mine = [e for e in entries if e["username"] == "nurse1"]
+    assert any(e["text"] == "Signed in" for e in mine)
+    review = next(e for e in mine if e["action"] == "review.record")
+    assert row["name"] in review["text"] and "no extra follow-up" in review["text"]
+    assert review["who"] == "Priya Raman" and review["role_label"] == "Discharge nurse"
+
+
+def test_audit_filters_by_group(client):
+    sign_in(client, "admin")
+    groups = client.get("/api/audit/groups").json()
+    assert {"key": "signin", "label": "Sign-in and sign-out"} in groups
+    entries = client.get("/api/audit", params={"group": "signin"}).json()
+    assert entries and all(e["action"].startswith("auth.") for e in entries)
+
+
+def test_audit_search_matches_the_sentence(client):
+    sign_in(client, "admin")
+    client.post("/api/sim/scenarios/day0")
+    hits = client.get("/api/audit", params={"q": "saved point"}).json()
+    assert hits and all("saved point" in e["text"].lower() for e in hits)
+
+
+def test_covering_nurse_reviews_are_audited(client):
+    sign_in(client, "admin")
+    client.post("/api/sim/scenarios/live")
+    entries = client.get("/api/audit", params={"group": "reviews", "limit": 5000}).json()
+    covering = [e for e in entries if e["who"] in {"Grace Okafor", "Elif Demir", "Hannah Cho"}]
+    assert len(covering) > 100
+    assert all(e["role_label"] == "Discharge nurse" and e["text"].startswith("Reviewed ") for e in covering)
+    from app.models import Review
+    with client.app.state.session_factory() as db:
+        notes = {r.note for r in db.query(Review).filter(Review.note.isnot(None))}
+    assert "Reviewed by the covering nurse" not in notes
