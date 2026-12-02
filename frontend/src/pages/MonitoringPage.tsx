@@ -29,7 +29,7 @@ export default function MonitoringPage() {
         actions={<>{!me?.site_id && <SiteSelect value={siteId} onChange={setSiteId} allowAll />}<WindowToggle value={win} onChange={setWin} /></>}
       />
       <Note>
-        Traffic lights follow the project targets. A measure turns red only when its whole uncertainty range misses the target.
+        Each measure is compared with its result on the held-out test set. A measure turns red only when its whole uncertainty range falls below that baseline.
       </Note>
       {m.is_standin && <p className="text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
       {!m.enough && <Note>Not enough outcomes yet ({m.n_outcomes} arrived). Outcomes arrive 30 days after discharge, so model measures appear after the first month.</Note>}
@@ -40,7 +40,7 @@ export default function MonitoringPage() {
             const r = m.model.find((x: M) => x.key === k);
             if (!r) return null;
             return <Stat key={k} label={r.label} status={r.status} value={fmtValue(r.value, r.format)}
-              sub={<>Target {r.target.toLowerCase()}.</>} />;
+              sub={<>Test-set baseline {fmtValue(r.baseline, r.format)}.</>} />;
           })}
           <Stat label="Outcomes arrived" value={m.n_outcomes.toLocaleString()} sub={win === "rolling" ? "In the last 30 days" : "Since the pilot started"} />
         </div>
@@ -51,7 +51,6 @@ export default function MonitoringPage() {
           <table className="w-full">
             <thead><tr className="border-b border-slate-100">
               <th className="th">Measure</th><th className="th text-right">Value</th><th className="th">95% range</th>
-              <th className="th">Target</th>
               <th className="th text-right">Test-set baseline</th><th className="th text-right">Change</th><th className="th">Status</th>
             </tr></thead>
             <tbody className="divide-y divide-slate-100">
@@ -60,7 +59,6 @@ export default function MonitoringPage() {
                   <td className="td font-medium">{r.label}{r.note && <div className="text-xs font-normal text-slate-500">{r.note}</div>}</td>
                   <td className="td text-right tabular-nums">{fmtValue(r.value, r.format)}</td>
                   <td className="td text-xs text-slate-500">{r.ci ? `${fmtValue(r.ci[0], r.format)} to ${fmtValue(r.ci[1], r.format)}` : ""}</td>
-                  <td className="td text-xs">{r.target}</td>
                   <td className="td text-right tabular-nums text-xs">{fmtValue(r.baseline, r.format)}</td>
                   <td className="td text-right tabular-nums text-xs">{r.format === "pct" ? signed(r.change !== null ? r.change * 100 : null, 1) + (r.change !== null ? " pts" : "") : signed(r.change)}</td>
                   <td className="td"><StatusPill status={r.status} /></td>
@@ -82,7 +80,6 @@ export default function MonitoringPage() {
               { key: "flag", label: "Share flagged", color: "#6a7971", dashed: true, points: m.trend.map((p: M) => ({ x: p.day, y: p.pct_flagged / 100 })) },
               { key: "auc", label: "ROC-AUC", color: "#b0811f", points: m.trend.map((p: M) => ({ x: p.day, y: p.auc })) },
             ]}
-            refLines={[{ y: m.targets.recall_min, label: `Recall target ${Math.round(m.targets.recall_min * 100)}%`, color: "#0f766e" }]}
             markers={(m.weight_changes ?? []).filter((w: M) => w.version > 1).map((w: M) => ({ x: Math.floor((w.hour + 720) / 24), label: `Weight ${w.weight}` }))}
           />
           <p className="mt-2 text-xs text-slate-500">Dotted ochre lines mark a weight change, placed where outcomes for discharges scored after it begin to arrive.</p>
@@ -150,7 +147,7 @@ export default function MonitoringPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Coverage" value={pctPoints(m.coverage.pct)} status={m.coverage.status}
-          sub={`${m.coverage.scored} of ${m.coverage.eligible} discharges scored. Target ${m.coverage.target}%`} />
+          sub={`${m.coverage.scored} of ${m.coverage.eligible} discharges scored`} />
         <Stat label="Scoring time (p95)" value={m.system.latency_p95_ms === null ? "n/a" : `${(m.system.latency_p95_ms / 1000).toFixed(2)} s`}
           status={m.system.latency_status} sub={`Limit ${m.system.limit_ms / 1000} s for 95% of scores`} />
         <Stat label="Feed uptime" value={pctPoints(m.system.uptime_pct)} status={m.system.feed_status}

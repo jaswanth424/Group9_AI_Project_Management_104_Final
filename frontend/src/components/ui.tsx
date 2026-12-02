@@ -27,9 +27,9 @@ export function fmtValue(v: number | null | undefined, format: string): string {
 
 /* ---------- status ---------- */
 const STATUS: Record<string, { cls: string; label: string }> = {
-  green: { cls: "bg-emerald-100 text-emerald-800 ring-emerald-200", label: "On target" },
+  green: { cls: "bg-emerald-100 text-emerald-800 ring-emerald-200", label: "Normal" },
   amber: { cls: "bg-amber-100 text-amber-800 ring-amber-200", label: "Warning" },
-  red: { cls: "bg-red-100 text-red-800 ring-red-200", label: "Missed" },
+  red: { cls: "bg-red-100 text-red-800 ring-red-200", label: "Alert" },
   na: { cls: "bg-slate-100 text-slate-500 ring-slate-200", label: "Not enough data" },
   info: { cls: "bg-mint-soft text-brand-700 ring-brand-100", label: "Reported" },
   too_small: { cls: "bg-slate-100 text-slate-500 ring-slate-200", label: "Too small to judge" },

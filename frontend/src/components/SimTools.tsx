@@ -124,7 +124,7 @@ export function LoadTest() {
         <button className="btn-secondary" disabled={act.isPending} onClick={() => act.mutate({ path: "/api/admin/load-test" })}><Gauge className="h-4 w-4" />{act.isPending ? "Running" : "Send 50 scoring requests at once"}</button>
         {act.data && <Note tone={act.data.passed ? "ok" : "danger"}>95% of {act.data.users} requests finished within {(act.data.p95_ms / 1000).toFixed(2)} s (limit {act.data.limit_ms / 1000} s). Slowest {(act.data.max_ms / 1000).toFixed(2)} s. {act.data.passed ? "Passed." : "Failed."}</Note>}
       </div>
-      <p className="mt-2 text-xs text-slate-500">The target is 95% of scores shown within 10 seconds with 50 users at once. Each request scores one patient with explanations. The result also shows on Monitoring.</p>
+      <p className="mt-2 text-xs text-slate-500">The limit is 95% of scores shown within 10 seconds with 50 users at once. Each request scores one patient with explanations. The result also shows on Monitoring.</p>
       <ErrorText error={act.error} />
     </Section>
   );

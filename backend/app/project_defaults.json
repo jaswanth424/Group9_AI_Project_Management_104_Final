@@ -1,19 +1,6 @@
 {
   "decision_weights": [1.0, 1.15, 1.0],
 
-  "targets": {
-    "project": {
-      "label": "Project targets",
-      "auc_lt30_min": 0.65,
-      "recall_lt30_min": 0.45,
-      "pct_flagged_max": 30.0,
-      "lift_min": 1.5,
-      "cv_macro_f1_gap_max": 0.02,
-      "calibration_slope_range": [0.8, 1.2],
-      "review_at": "CP6, Week 25"
-    }
-  },
-
   "notebook_test_results": {
     "source": "Diabetes_ModelValidation (5).ipynb, held-out test set, weight 1.15",
     "n": 20075,
@@ -40,8 +27,6 @@
     "over_reliance_agree_pct": 95,
     "fairness_flag_gap_points": 5,
     "fairness_pilot_red_gap_points": 10,
-    "fairness_global_target_gap_points": 5,
-    "fairness_global_block_gap_points": 10,
     "min_group_size": 50,
     "auroc_drop_trigger": 0.03,
     "psi_max": 0.25,

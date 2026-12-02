@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import governance, settings_svc
-from .metrics import (MIN_POSITIVES, QUALITY_FIELDS, WINDOW_HOURS, Baseline, calibration, clean, is_missing, judge,
+from .metrics import (MIN_POSITIVES, QUALITY_FIELDS, WINDOW_HOURS, Baseline, calibration, clean, is_missing,
                       model_measures, rolling_trend, wilson)
 from .models import Encounter, FaultInjection, Outcome, Prediction, Review, SettingsVersion, SimState, Site, Unit
 from .scoring.reasons import FIELD_LABELS, display_value
@@ -28,7 +28,6 @@ class Ctx:
     now: int
     run: int
     weight: float
-    targets: dict
     load_test: dict | None = None
 
     @classmethod
@@ -37,7 +36,6 @@ class Ctx:
         state = db.get(SimState, 1)
         return cls(ref=app_state.reference, baseline=app_state.baseline, settings=sv.data, settings_version=sv.id,
                    now=state.hour, run=state.run_number, weight=float(sv.data["decision_weights"][1]),
-                   targets=governance.approved_targets(db, sv.data),
                    load_test=getattr(app_state, "load_test", None))
 
 
@@ -77,9 +75,20 @@ def review_frame(db: Session, run: int, site_id: int | None = None) -> pd.DataFr
                                                       "scored_hour", "band", "site_id", "removed_hour"])
 
 
-def _measure(key, label, value, ci, target, baseline, status, fmt, note=None):
-    return {"key": key, "label": label, "value": value, "ci": list(ci) if ci else None,
-            "target": target, "baseline": baseline,
+# Calibration is called good when the slope falls in this range
+CAL_SLOPE_RANGE = (0.8, 1.2)
+
+
+def _vs_baseline(value, ci, baseline) -> str:
+    """Red only when the whole 95% range sits below the test-set baseline, so chance alone rarely trips it."""
+    if value is None:
+        return "na"
+    hi = ci[1] if ci else value
+    return "red" if hi < baseline else "green"
+
+
+def _measure(key, label, value, ci, baseline, status, fmt, note=None):
+    return {"key": key, "label": label, "value": value, "ci": list(ci) if ci else None, "baseline": baseline,
             "change": None if value is None or baseline is None else value - baseline,
             "status": status, "format": fmt, "note": note}
 
@@ -96,12 +105,12 @@ def _outage_hours(db: Session, run: int, site_id: int | None, h0: int, h1: int) 
 
 
 def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_only: bool = False) -> dict:
-    rules, t = ctx.settings["rules"], ctx.targets
+    rules = ctx.settings["rules"]
     now = ctx.now
     df = encounter_frame(db, ctx.run, site_id)
     base = ctx.ref.at_weight(ctx.weight)
     lo_hour = now - WINDOW_HOURS if window == "rolling" else -1
-    out: dict = {"site_id": site_id, "window": window, "as_of_hour": now, "targets": t,
+    out: dict = {"site_id": site_id, "window": window, "as_of_hour": now,
                  "settings_version": ctx.settings_version, "weight": ctx.weight, "summary_only": summary_only,
                  "is_standin": ctx.ref.is_standin}
 
@@ -115,24 +124,22 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
         return status if mm.get("enough") else "na"
 
     model = [
-        _measure("recall", "Recall, early readmission", mm.get("recall"), mm.get("recall_ci"),
-                 f"At least {t['recall_min']:.0%}", base["recall_lt30"],
-                 gated(judge(mm.get("recall"), mm.get("recall_ci"), minimum=t["recall_min"])), "pct"),
-        _measure("precision", "Precision, early readmission", mm.get("precision"), mm.get("precision_ci"), "None set",
+        _measure("recall", "Recall, early readmission", mm.get("recall"), mm.get("recall_ci"), base["recall_lt30"],
+                 gated(_vs_baseline(mm.get("recall"), mm.get("recall_ci"), base["recall_lt30"])), "pct"),
+        _measure("precision", "Precision, early readmission", mm.get("precision"), mm.get("precision_ci"),
                  base["precision_lt30"], "na" if not mm.get("enough") else "info", "pct"),
-        _measure("auc", "ROC-AUC, early readmission", mm.get("auc"), mm.get("auc_ci"), f"At least {t['auc_min']:.2f}",
-                 base["auc_lt30"], gated(judge(mm.get("auc"), mm.get("auc_ci"), minimum=t["auc_min"])), "num"),
-        _measure("macro_f1", "Macro F1", mm.get("macro_f1"), None, "None set", base["macro_f1"],
+        _measure("auc", "ROC-AUC, early readmission", mm.get("auc"), mm.get("auc_ci"),
+                 base["auc_lt30"], gated(_vs_baseline(mm.get("auc"), mm.get("auc_ci"), base["auc_lt30"])), "num"),
+        _measure("macro_f1", "Macro F1", mm.get("macro_f1"), None, base["macro_f1"],
                  "na" if not mm.get("enough") else "info", "num"),
     ]
-    model.append(_measure("lift", "Lift over chance", mm.get("lift"), mm.get("lift_ci"),
-                          f"At least {t['lift_min']:g}", base["lift"],
-                          gated(judge(mm.get("lift"), mm.get("lift_ci"), minimum=t["lift_min"])), "x"))
+    model.append(_measure("lift", "Lift over chance", mm.get("lift"), mm.get("lift_ci"), base["lift"],
+                          gated(_vs_baseline(mm.get("lift"), mm.get("lift_ci"), base["lift"])), "x"))
     # Performance drift: AUROC drop from the validated baseline (Lab 10)
     auc = mm.get("auc")
     drop = None if auc is None else base["auc_lt30"] - auc
     drift_status = "na" if not mm.get("enough") else ("red" if drop >= rules["auroc_drop_trigger"] else "green")
-    model.append(_measure("auc_drop", "ROC-AUC drop from test-set baseline", drop, None, "Below 0.03", 0.0, drift_status, "num",
+    model.append(_measure("auc_drop", "ROC-AUC drop from test-set baseline", drop, None, 0.0, drift_status, "num",
                           note="A drop of 0.03 or more triggers action"))
     out["model"] = model
     if not summary_only:
@@ -150,10 +157,10 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
         cal = calibration((arrived["label"].astype(int) == 1).astype(int).to_numpy(), arrived["prob_lt30"].to_numpy())
     else:
         cal = calibration(np.array([]), np.array([]))
-    lo, hi = t["slope_range"]
+    lo, hi = CAL_SLOPE_RANGE
     slope = cal["slope"]
     cal["status"] = "na" if slope is None or not mm.get("enough") else ("green" if lo <= slope <= hi else "amber")
-    cal["rule"] = f"Slope {lo:g} to {hi:g}, reported only"
+    cal["rule"] = f"A slope between {lo:g} and {hi:g} means the scores match what happens"
     cal["baseline_slope"] = ctx.ref.calibration["slope"]
     if summary_only:
         cal.pop("bins", None)
@@ -168,7 +175,7 @@ def monitoring(db: Session, ctx: Ctx, site_id: int | None, window: str, summary_
     n_scored = int(recent["scored"].sum()) if n_elig else 0
     pct = n_scored / n_elig * 100 if n_elig else None
     out["coverage"] = {"eligible": n_elig, "scored": n_scored, "pct": pct,
-                       "target": rules["silent_coverage_min_pct"],
+                       "min_pct": rules["silent_coverage_min_pct"],
                        "status": "na" if pct is None else ("green" if pct >= rules["silent_coverage_min_pct"]
                                                            else "amber" if pct >= 95 else "red")}
     return clean(out)

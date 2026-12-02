@@ -6,7 +6,6 @@ from fastapi import HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import governance
 from .auth.permissions import SITE_BOUND, Role
 from .models import Site, SimState, Unit, User
 from .monitoring import Ctx
@@ -54,7 +53,3 @@ def unit_for_site(db: Session, site_id: int) -> Unit:
         raise HTTPException(404, "No unit at this site")
     return unit
 
-
-def gate_now(db: Session, request: Request) -> dict:
-    c = ctx(db, request)
-    return governance.gate(db, c.ref, c.settings, c.weight)

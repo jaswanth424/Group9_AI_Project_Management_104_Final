@@ -90,7 +90,7 @@ Each patient is scored once, at the moment of discharge, as the record arrives f
 ### Overview
 
 - **Needs attention:** open incidents (and how many are Critical), concerns to triage, overdue calls, and measures that are amber or red on Monitoring. Each card opens the screen that deals with it.
-- **Model health:** recall, ROC-AUC, lift and ROC-AUC drop over the last 30 days of arrived outcomes, against the project targets.
+- **Model health:** recall, ROC-AUC, lift and ROC-AUC drop over the last 30 days of arrived outcomes, beside each measure's test-set baseline.
 - **Units:** each unit with its score display and discharge feed.
 - **Recent changes:** score display, settings, incident and user changes in plain sentences.
 - **Today:** discharges, reviews, disagreements, sign-ins and score views today.
@@ -99,7 +99,7 @@ Each patient is scored once, at the moment of discharge, as the record arrives f
 ### Monitoring
 
 - **What it is for:** how the model performs once outcomes arrive, 30 days after discharge.
-- **What it shows:** each measure with its value, uncertainty range and test-set baseline against the project targets (ROC-AUC at least 0.65, recall at least 45%, lift at least 1.5). It also covers data drift, missing data, system speed and how often nurses disagree.
+- **What it shows:** each measure with its value, uncertainty range and test-set baseline. A measure turns red only when its whole uncertainty range falls below the baseline. It also covers data drift, missing data, system speed and how often nurses disagree.
 - **Measure names:** "early readmission" means readmitted within 30 days. In the dataset this class is called "<30". "Recall, early readmission" is the share of patients readmitted within 30 days that the model flagged. Higher is better for recall, precision, ROC-AUC and lift.
 
 ### Fairness
@@ -125,8 +125,8 @@ Every change needs a reason, typed into a dialog, and settings changes create a 
 
 | Tab | What it is for |
 |---|---|
-| Decision threshold | The decision weight for the early readmission class (1.15), with the validation gate and the trade-off between catching readmissions and flagging too many patients. |
-| Targets and rules | Monitoring limits and rules. Only rules the app acts on can be edited. |
+| Decision threshold | The decision weight for the early readmission class (1.15), the test-set results at that weight and the trade-off between catching readmissions and flagging too many patients. |
+| Rules | Monitoring limits and rules. Only rules the app acts on can be edited. |
 | Units | Turn a unit's scores on or hide them, start or stop a site's discharge feed, and set the daily follow-up capacity. |
 | Clinical options | Follow-up types and disagreement reasons the nurses pick from. |
 | Users and roles | Add users, change a role or site, disable an account and reset a password. Role, site and account changes ask for a reason. |
@@ -138,7 +138,7 @@ Every settings version, who made it, when and why. Each change reads as a senten
 
 ### About this model
 
-What the score means, how the risk band is set, the model's results against both target sets, its limits and the model team.
+What the score means, how the risk band is set, the model's results on the held-out test set, its limits and the model team.
 
 **How the band is set.** The band is not a cut on the score. The model gives each patient a likelihood for each outcome: not readmitted, readmitted within 30 days, readmitted after 30 days. The likelihood of readmission within 30 days is multiplied by the decision weight (1.15), and the band follows whichever comes out largest. High means within 30 days is largest, Moderate means after 30 days, Low means not readmitted. The score is the likelihood of readmission within 30 days, times 100.
 

@@ -5,7 +5,7 @@ import { Stat, pct, pctPoints } from "./ui";
 type W = any;
 
 /** Recall, precision and share flagged across decision weights, on the held-out test set. */
-export function TradeoffChart({ curve, weight, current, targets }: { curve: W[]; weight: number; current: number; targets: W }) {
+export function TradeoffChart({ curve, weight, current }: { curve: W[]; weight: number; current: number }) {
   return (
     <LineChart xLabel="Decision weight for early readmission" yMax={1} yFormat={(v) => `${Math.round(v * 100)}%`} current={weight}
       series={[
@@ -13,8 +13,6 @@ export function TradeoffChart({ curve, weight, current, targets }: { curve: W[];
         { key: "precision", label: "Precision", color: "#c0583f", points: curve.map((p) => ({ x: p.weight, y: p.precision_lt30 })) },
         { key: "flagged", label: "Share flagged", color: "#6a7971", dashed: true, points: curve.map((p) => ({ x: p.weight, y: p.pct_flagged / 100 })) },
       ]}
-      refLines={[{ y: targets.recall_min, label: `Recall target ${Math.round(targets.recall_min * 100)}%`, color: "#0f766e" },
-        { y: targets.pct_flagged_max / 100, label: `Alert limit ${targets.pct_flagged_max}%`, color: "#4f5d56" }]}
       markers={[{ x: current, label: `Live ${current}` }]}
     />
   );

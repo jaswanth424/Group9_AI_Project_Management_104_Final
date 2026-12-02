@@ -10,8 +10,6 @@ RULE_LABELS: dict[str, str] = {
     "silent_min_days": "Days with scores hidden before turning them on, minimum",
     "fairness_flag_gap_points": "Fairness gap that is flagged (points)",
     "fairness_pilot_red_gap_points": "Fairness gap that is red in the pilot (points)",
-    "fairness_global_target_gap_points": "Global fairness target gap (points)",
-    "fairness_global_block_gap_points": "Fairness gap that fails the gate (points)",
     "min_group_size": "Minimum group size to judge fairness (early readmissions)",
     "auroc_drop_trigger": "ROC-AUC drop that triggers action",
     "psi_max": "Drift limit (PSI) for key inputs",

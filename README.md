@@ -30,7 +30,7 @@ The sign-in page lists the demo accounts: two discharge nurses and the system ad
 | Clinical | Discharge overview (today's numbers, the discharge queue with stay, destination, top reason and a review filter, and a patient summary side by side), clinical review with clinician-set priority (disagree needs a reason), follow-up plan with call slots, full patient record with SHAP chart, manual discharge entry for when the record feed is down, Report a concern on every nurse screen |
 | Overview | Nurse: to-do cards, next to review, today on the unit, my calls, band guide. Admin: what needs attention, model health, units, recent changes, today |
 | Oversight (admin) | Monitoring (model, calibration, data quality, drift, system health, clinical use, coverage), fairness, incidents, concern triage and pause, audit log in plain sentences |
-| Administration (admin) | Admin console (live decision weight with the validation gate, rules, units with go-live and feed controls, clinical options, users), reports with CSV and print, a Data tab (hospital clock, saved points, covering nurse reviews, site faults, load test, reset), settings history |
+| Administration (admin) | Admin console (live decision weight with its test-set results, rules, units with go-live and feed controls, clinical options, users), reports with CSV and print, a Data tab (hospital clock, saved points, covering nurse reviews, site faults, load test, reset), settings history |
 
 The discharge nurse sees the clinical screens only. Everything else belongs to the system administrator.
 

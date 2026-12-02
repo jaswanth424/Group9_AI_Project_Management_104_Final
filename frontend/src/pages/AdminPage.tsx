@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import DataTab from "../components/DataTab";
-import { GatePanel } from "../components/Gate";
+import { ResultsPanel } from "../components/Results";
 import { ModeBadge } from "../components/Layout";
-import { ErrorText, Loading, Note, PageHeader, ReasonDialog, ReasonField, Section, StatusPill, Tabs, hourLabel, useAction, useApi } from "../components/ui";
+import { ErrorText, Loading, PageHeader, ReasonDialog, ReasonField, Section, StatusPill, Tabs, hourLabel, useAction, useApi } from "../components/ui";
 import { TradeoffChart, WeightNumbers } from "../components/Tradeoff";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -29,10 +29,9 @@ function Threshold() {
           <input type="range" min={1} max={2} step={0.05} value={w} onChange={(e) => setW(Number(e.target.value))} className="w-80 accent-brand-600" aria-label="Weight" />
           <span className="font-mono text-lg font-semibold">{w.toFixed(2)}</span>
           <span className="text-sm text-slate-500">Live: {data.current_weight}. Team's chosen weight: {data.bundle_weight}.</span>
-          <StatusPill status={data.within_targets ? "green" : "red"} label={data.within_targets ? "Inside project targets" : "Outside project targets"} />
         </div>
         <div className="mt-4"><WeightNumbers d={data} /></div>
-        {curve.data && <div className="mt-4"><TradeoffChart curve={curve.data.curve} weight={w} current={data.current_weight} targets={data.targets} /></div>}
+        {curve.data && <div className="mt-4"><TradeoffChart curve={curve.data.curve} weight={w} current={data.current_weight} /></div>}
         {changed && (
           <form className="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-[1fr_16rem_auto]" onSubmit={(e) => {
             e.preventDefault();
@@ -41,13 +40,12 @@ function Threshold() {
             <ReasonField value={reason} onChange={setReason} />
             <div><label className="label">Approval reference (optional)</label><input className="input" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="For example MRC-2026-04" /></div>
             <div className="flex items-end"><button className="btn-primary" disabled={reason.trim().length < 3 || act.isPending}>Apply weight {w.toFixed(2)}</button></div>
-            {data.within_targets === false && <div className="md:col-span-3"><Note tone="warn">This weight is outside the project targets. You can still apply it. The affected measures will turn red and the gate will read "Operating outside the project targets" until the weight is brought back.</Note></div>}
           </form>
         )}
         <ErrorText error={act.error} />
         {act.data && <p className="mt-2 text-sm text-emerald-700">Settings v{act.data.version} applied. The new weight applies to discharges scored from now on. Patients already scored keep their band.</p>}
       </Section>
-      <Section title="Validation gate at the weight shown"><GatePanel gate={data.gate_at_weight} /></Section>
+      <Section title="Test-set results at the weight shown"><ResultsPanel results={data.results_at_weight} /></Section>
       <Section title="Change history and rollback">
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -80,15 +78,8 @@ function Rules() {
   if (!data) return <Loading />;
   const rules = data.data.rules;
   const changes = Object.fromEntries(Object.entries(edits).filter(([k, v]) => v !== "" && Number(v) !== rules[k]).map(([k, v]) => [k, Number(v)]));
-  const t = data.data.targets;
   return (
     <div className="space-y-4">
-      <Section title="Project targets (read only)">
-        <div className="rounded-md border border-slate-200 p-3 text-sm">
-          <div className="text-slate-700">Early readmission ROC-AUC at least {t.project.auc_lt30_min}, recall at least {Math.round(t.project.recall_lt30_min * 100)}%, at most {t.project.pct_flagged_max}% of patients flagged, lift at least {t.project.lift_min}. Calibration slope {t.project.calibration_slope_range.join(" to ")}, reported only. Next review at {t.project.review_at}.</div>
-        </div>
-        <p className="mt-2 text-xs text-slate-500">The targets cannot be edited here, so no admin setting can turn a FAIL into a PASS.</p>
-      </Section>
       <Section title={`Operating rules (settings v${data.version})`}>
         <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
           {data.editable_rules.filter((k: string) => k in rules).map((k: string) => (
@@ -243,7 +234,7 @@ export default function AdminPage() {
   const { can } = useAuth();
   const tabs = [
     can("threshold.change") && { key: "threshold", label: "Decision threshold" },
-    can("rules.edit") && { key: "rules", label: "Targets and rules" },
+    can("rules.edit") && { key: "rules", label: "Rules" },
     can("sites.manage") && { key: "units", label: "Units" },
     can("clinical_options.edit") && { key: "clinical", label: "Clinical options" },
     can("users.manage") && { key: "users", label: "Users and roles" },

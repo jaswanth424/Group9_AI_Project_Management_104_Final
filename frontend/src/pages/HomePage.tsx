@@ -18,7 +18,7 @@ const MODE: Record<string, { title: string; text: string; icon: typeof Radio; bo
 /** The system administrator's daily checks, in order. */
 const STEPS: [string, string, string][] = [
   ["Incidents", "/incidents", "Triage new concerns. A Critical concern needs the scores paused within 1 hour."],
-  ["Monitoring", "/monitoring", "Check each measure against the project targets, plus drift and missing data."],
+  ["Monitoring", "/monitoring", "Check each measure against the test-set baseline, plus drift and missing data."],
   ["Follow-up plan", "/follow-ups", "Check that calls are being made and none are overdue."],
   ["Fairness", "/fairness", "Recall and flag rates by age, sex and race, so no group is missed more than others."],
   ["Admin console", "/admin", "Turn a unit's scores on or hide them, with a reason. Every change is versioned."],
@@ -260,7 +260,7 @@ interface Overview {
   incidents: { id: number; severity: string; title: string; site: string; opened_hour: number; pause_required: boolean; paused: boolean }[];
   units: { site: string; unit: string; mode: string; feed_active: boolean; pause_reason: string | null }[];
   model: { enough: boolean; n_outcomes: number; is_standin: boolean; counts: { red: number; amber: number; green: number };
-    measures: { key: string; label: string; value: number | null; format: string; status: string; target: string }[] };
+    measures: { key: string; label: string; value: number | null; format: string; status: string; baseline: number | null }[] };
   today: { discharges: number; reviews: number; disagree: number; sign_ins: number; score_views: number };
   recent: { hour: number; who: string; role_label: string; text: string }[];
 }
@@ -297,13 +297,13 @@ function AdminHome({ first }: { first: string }) {
                 actions={<Link to="/monitoring" className="text-sm font-medium text-brand-700 hover:underline">Monitoring</Link>}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead><tr className="border-b border-slate-100"><th className="th">Measure</th><th className="th text-right">Value</th><th className="th">Target</th><th className="th">Status</th></tr></thead>
+                    <thead><tr className="border-b border-slate-100"><th className="th">Measure</th><th className="th text-right">Value</th><th className="th text-right">Test-set baseline</th><th className="th">Status</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">
                       {o.model.measures.map((m) => (
                         <tr key={m.key}>
                           <td className="td">{m.label}</td>
                           <td className="td text-right tabular-nums">{fmtValue(m.value, m.format)}</td>
-                          <td className="td text-slate-600">{m.target}</td>
+                          <td className="td text-right tabular-nums text-slate-600">{fmtValue(m.baseline, m.format)}</td>
                           <td className="td"><StatusPill status={m.status} /></td>
                         </tr>
                       ))}

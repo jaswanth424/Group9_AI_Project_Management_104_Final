@@ -145,26 +145,26 @@ def test_concern_triage_flow(client):
     assert c["status"] == "answered" and c["triage_met"] and c["answer_met"]
 
 
-# ---- 6. The gate judges the model against the project targets ----------------------------------
-def test_gate_uses_one_set_of_project_targets(client):
+# ---- 6. Test-set results at a weight, with no targets ------------------------------------------
+def test_threshold_shows_results_without_targets(client):
     sign_in(client, "admin")
-    g = client.get("/api/admin/threshold").json()["gate_at_weight"]
-    by = {m["key"]: m for m in g["measures"]}
-    assert by["recall_lt30"]["target"] == "At least 45%" and by["auc_lt30"]["target"] == "At least 0.65"
+    res = client.get("/api/admin/threshold").json()["results_at_weight"]
+    by = {m["key"]: m for m in res["measures"]}
     assert by["recall_lt30"]["value"] > 0 and by["auc_lt30"]["value"] > 0
-    assert g["headline"].startswith("PASS") == g["passes"] == (g["result"] == "pass")
-    # Further from the validated weight, the alert volume breaks its limit and the gate fails
-    far = client.get("/api/admin/threshold", params={"weight": 1.6}).json()
-    assert far["within_targets"] is False and far["gate_at_weight"]["result"] == "fail"
+    assert all(set(m) <= {"key", "measure", "value", "format", "note"} for m in res["measures"])
+    far = client.get("/api/admin/threshold", params={"weight": 1.6}).json()["results_at_weight"]
+    assert {m["key"]: m for m in far["measures"]}["pct_flagged"]["value"] > by["pct_flagged"]["value"]
 
 
-def test_no_screen_mentions_an_original_target(client):
+def test_no_screen_shows_a_target(client):
     sign_in(client, "admin")
-    for path in ("/api/admin/threshold", "/api/monitoring", "/api/overview", "/api/admin/settings"):
+    for path in ("/api/admin/threshold", "/api/monitoring", "/api/overview", "/api/admin/settings",
+                 "/api/admin/reports/performance", "/api/fairness"):
         r = client.get(path)
         assert r.status_code == 200, path
         text = r.text.lower()
-        assert "original" not in text and "revised" not in text and "cr-001" not in text, path
+        for word in ("target", "original", "revised", "cr-001"):
+            assert word not in text, (path, word)
 
 
 def test_removed_governance_routes_are_gone(client):
@@ -273,10 +273,10 @@ def test_only_admin_changes_threshold_route(client):
         assert client.post("/api/admin/threshold", json={"weight": 1.3, "reason": "x y z"}).status_code == 403
 
 
-def test_targets_cannot_be_edited_as_rules(client):
+def test_only_listed_rules_can_be_edited(client):
     sign_in(client, "admin")
     r = client.post("/api/admin/rules", json={"changes": {"recall_lt30_min": 0.4}, "reason": "Try"})
-    assert r.status_code == 422 and "cannot be changed here" in r.json()["detail"]
+    assert r.status_code == 422 and "cannot be edited here" in r.json()["detail"]
     assert client.post("/api/admin/rules", json={"changes": {"psi_max": 0.2}, "reason": "Tighter"}).status_code == 200
 
 

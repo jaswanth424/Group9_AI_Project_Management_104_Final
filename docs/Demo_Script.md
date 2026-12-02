@@ -2,7 +2,7 @@
 
 This script walks through the dashboard as it is used at Cedar Valley Hospital, from hidden scoring to scores on the ward and a concern. It takes about 10 minutes. Two kinds of staff use it: the discharge nurse and the system administrator. To switch person, open the menu under your name at the bottom of the side menu, pick "Sign out", then pick the next person under "Recent on this workstation".
 
-The screens do not say the app is a simulation. This script is for the team. The hospital, staff and patients are fictional. Until the team's model files are loaded, the admin's gate, Monitoring and Reports screens carry one grey line giving the validated results. [Load_Your_Model.md](Load_Your_Model.md) explains how to load the model. [Screen_Guide.md](Screen_Guide.md) describes every screen.
+The screens do not say the app is a simulation. This script is for the team. The hospital, staff and patients are fictional. Until the team's model files are loaded, the admin's test-set results, Monitoring and Reports screens carry one grey line giving the validated results. [Load_Your_Model.md](Load_Your_Model.md) explains how to load the model. [Screen_Guide.md](Screen_Guide.md) describes every screen.
 
 ## Before you start
 
@@ -13,25 +13,25 @@ The screens do not say the app is a simulation. This script is for the team. The
 
 Account: Daniel Brooks (system administrator). Screen: About this model.
 
-Say: the hospital wants to find adults with diabetes who are likely to be readmitted within 30 days, so nurses can plan follow-up before discharge. The model is LightGBM with three classes, and the `<30` class gets a weight of 1.15. On the held-out test set it catches 48.9% of early readmissions at 19.3% precision and flags 29.1% of patients. The project targets are on the same screen: ROC-AUC at least 0.65, recall at least 45%, at most 30% of patients flagged and lift at least 1.5.
+Say: the hospital wants to find adults with diabetes who are likely to be readmitted within 30 days, so nurses can plan follow-up before discharge. The model is LightGBM with three classes, and the `<30` class gets a weight of 1.15. On the held-out test set it catches 48.9% of early readmissions at 19.3% precision and flags 29.1% of patients.
 
 ## 2. Scores hidden (2 minutes)
 
 Same account. Admin console, Data.
 
 1. Load "First outcomes (17 Nov)". Six weeks of scoring with the scores hidden.
-2. Open Monitoring. Measures use only outcomes that have arrived. Each one shows its value, uncertainty range, validated baseline and both target sets.
+2. Open Monitoring. Measures use only outcomes that have arrived. Each one shows its value, uncertainty range, and the validated baseline from the test set.
 
 Account: Priya Raman (discharge nurse). Screen: Discharge overview.
 
 3. The unit shows "Scores hidden". She sees her patients but no scores. Every patient gets the usual discharge care.
 
-## 3. The decision weight and the gate (1 minute)
+## 3. The decision weight (1 minute)
 
 Account: Daniel Brooks. Admin console, Decision threshold.
 
-1. The validation gate checks each measure against the project targets, with the real values shown. At 1.15 it reads PASS.
-2. Move the slider to 1.30 without applying. Recall, precision and share flagged change, and the gate shows the weight is outside the project targets. Move it back.
+1. The test-set results at the weight shown list recall, precision, ROC-AUC, share flagged, lift, calibration and the largest fairness gap.
+2. Move the slider to 1.30 without applying. Recall, precision and share flagged change, and so do the test-set results below. Move it back.
 
 ## 4. Scores on (1 minute)
 
@@ -39,7 +39,7 @@ Same account. Admin console, Data.
 
 1. Load "Scores live on Medicine 4B (2 Dec)". The nurses were briefed and the unit's scores were turned on on 2 Nov, after 30 days with the scores hidden. The covering nurses reviewed earlier patients. It stops at 14:00 on Wednesday 2 December, with today's discharges waiting for the day shift. A new database starts at this point too.
 2. On the Units tab, Medicine 4B shows "Scores on". This is where the admin turns a unit's scores on. A dialog asks for the reason.
-3. Open Overview. The cards show what needs attention, model health against both target sets, the units, recent changes and today's activity.
+3. Open Overview. The cards show what needs attention, model health beside the test-set baseline, the units, recent changes and today's activity.
 
 ## 5. On the ward (3 minutes)
 

@@ -28,7 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/", label: "Overview", icon: LayoutDashboard, section: "General", anyOf: [] },
   { path: "/worklist", label: "Discharge overview", icon: ClipboardList, section: "Clinical", anyOf: ["worklist.view"], blurb: "Today's discharges, the risk band and the review for each patient." },
   { path: "/follow-ups", label: "Follow-up plan", icon: PhoneCall, section: "Clinical", anyOf: ["worklist.view"], blurb: "Calls planned after review, who makes them and what is done." },
-  { path: "/monitoring", label: "Monitoring", icon: Activity, section: "Oversight", anyOf: ["monitoring.view_full"], blurb: "Model results against targets, drift, data quality and system health." },
+  { path: "/monitoring", label: "Monitoring", icon: Activity, section: "Oversight", anyOf: ["monitoring.view_full"], blurb: "Model results, drift, data quality and system health." },
   { path: "/fairness", label: "Fairness", icon: Users, section: "Oversight", anyOf: ["monitoring.view_full"], blurb: "Recall and flag rates by age, sex and race." },
   { path: "/incidents", label: "Incidents", icon: ShieldAlert, section: "Oversight", anyOf: ["incidents.view"], blurb: "Concerns, incidents and the score display pause." },
   { path: "/audit", label: "Audit log", icon: ScrollText, section: "Oversight", anyOf: ["audit.view"], blurb: "Every action with user, role and time." },

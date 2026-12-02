@@ -55,11 +55,6 @@ def fairness(request: Request, site_id: int | None = None, window: str = Query("
 
 
 # ---- what-if numbers for the admin console's decision weight -----------------------------------
-def _within(t: dict, m: dict) -> bool:
-    return (m["recall_lt30"] >= t["recall_min"] and m["pct_flagged"] <= t["pct_flagged_max"]
-            and m["auc_lt30"] >= t["auc_min"] and m["lift"] >= t["lift_min"])
-
-
 def whatif_point(db: Session, request: Request, weight: float) -> dict:
     c = ctx(db, request)
     m = c.ref.at_weight(weight)
@@ -78,8 +73,7 @@ def whatif_point(db: Session, request: Request, weight: float) -> dict:
             live = {"n": len(arr), "recall_lt30": tp / y.sum() if y.sum() else None,
                     "precision_lt30": tp / (pred == 1).sum() if (pred == 1).sum() else None,
                     "pct_flagged": float((pred == 1).mean() * 100)}
-    return {"weight": weight, "held_out": held_out, "live": live, "targets": c.targets,
-            "within_targets": _within(c.targets, m), "current_weight": c.weight}
+    return {"weight": weight, "held_out": held_out, "live": live, "current_weight": c.weight}
 
 
 @router.get("/whatif")

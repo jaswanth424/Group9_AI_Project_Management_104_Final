@@ -10,14 +10,6 @@ const RESULTS: [string, string][] = [
   ["Improvement over flagging at random (lift)", "1.68 times"],
 ];
 
-const TARGETS: [string, string][] = [
-  ["Early readmission ROC-AUC", "At least 0.65"],
-  ["Early readmission recall", "At least 45%"],
-  ["Share of discharges flagged", "At most 30%"],
-  ["Lift over chance", "At least 1.5 times"],
-  ["Fairness gaps", "Under 5 points, above 10 blocks go-live"],
-];
-
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="card p-5">
@@ -86,20 +78,6 @@ export default function AboutPage() {
                 ))}
               </tbody>
             </table>
-          </Card>
-
-          <Card title="Project targets">
-            <p>The model is judged against these targets on the held-out test set, and again on pilot outcomes as they arrive. The targets are reviewed at checkpoint CP6.</p>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead><tr className="text-left text-[13px] text-slate-500"><th className="py-1.5 pr-3 font-medium">Measure</th><th className="py-1.5 font-medium">Target</th></tr></thead>
-                <tbody className="divide-y divide-slate-100">
-                  {TARGETS.map(([m, t]) => (
-                    <tr key={m}><td className="py-2 pr-3">{m}</td><td className="py-2">{t}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </Card>
 
           <Card title="Model team">

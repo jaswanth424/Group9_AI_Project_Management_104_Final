@@ -36,7 +36,7 @@ ACCOUNTS_FILE = Path(__file__).with_name("seed_accounts.json")
 EDITABLE_RULES = {
     "response_time_p95_seconds", "missing_inputs_max_pct", "missing_inputs_rise_alert_points",
     "silent_coverage_min_pct", "fairness_flag_gap_points", "fairness_pilot_red_gap_points",
-    "fairness_global_block_gap_points", "min_group_size",
+    "min_group_size",
     "auroc_drop_trigger", "psi_max", "feed_failure_high_hours", "override_rate_change_points",
     "alert_volume_tolerance_points", "over_reliance_agree_pct",
 }
@@ -61,7 +61,7 @@ def threshold(request: Request, weight: float | None = Query(None, ge=1.0, le=2.
     c = ctx(db, request)
     preview = whatif_point(db, request, weight if weight is not None else c.weight)
     preview["current"] = whatif_point(db, request, c.weight)
-    preview["gate_at_weight"] = governance.gate(db, c.ref, c.settings, preview["weight"])
+    preview["results_at_weight"] = governance.results(c.ref, c.settings, preview["weight"])
     history = [{"version": v.id, "weight": v.data["decision_weights"][1], "reason": v.reason,
                 "approval_ref": v.approval_ref, "hour": v.created_hour, "changes": v.changes,
                 "by": (db.get(User, v.user_id).display_name if v.user_id else "System")}
@@ -84,12 +84,10 @@ def set_threshold(body: ThresholdBody, request: Request, db: Session = Depends(g
     w = round(body.weight, 2)
     if abs(w - c.weight) < 1e-9:
         raise HTTPException(409, "That is already the live weight.")
-    point = whatif_point(db, request, w)
     v = _new_version(db, user, {"decision_weights": [1.0, w, 1.0]}, body.reason, body.approval_ref)
     log_action(db, user, "threshold.change", f"settings v{v.id}",
-               {"from": c.weight, "to": w, "reason": body.reason, "approval_ref": body.approval_ref,
-                "within_targets": point["within_targets"]})
-    return {"version": v.id, "weight": w, "within_targets": point["within_targets"]}
+               {"from": c.weight, "to": w, "reason": body.reason, "approval_ref": body.approval_ref})
+    return {"version": v.id, "weight": w}
 
 
 class RollbackBody(BaseModel):
@@ -138,7 +136,7 @@ def set_rules(body: RulesBody, db: Session = Depends(get_db), user: User = Depen
     bad = [k for k in body.changes if k not in EDITABLE_RULES]
     if bad:
         raise HTTPException(422, "These cannot be edited here: " + ", ".join(bad) +
-                            ". The project targets cannot be changed here.")
+                            ".")
     if any(v < 0 for v in body.changes.values()):
         raise HTTPException(422, "Values cannot be negative.")
     v = _new_version(db, user, {"rules": body.changes}, body.reason)
@@ -341,27 +339,24 @@ def performance_report(request: Request, site_id: int | None = None, from_day: i
     arrived = df[df["label"].notna() & df["scored"]] if not df.empty else df
     mm = model_measures(arrived.assign(label=arrived["label"].astype(int)) if not arrived.empty else arrived)
     base = c.ref.at_weight(c.weight)
-    t = c.targets
     full = has(user.role, P.reports_performance)
     rows = [
         {"measure": "Recall, early readmission", "value": mm.get("recall"),
-         "target": f"At least {t['recall_min']:.0%}", "baseline": base["recall_lt30"]},
+         "baseline": base["recall_lt30"]},
         {"measure": "Precision, early readmission", "value": mm.get("precision"),
-         "target": "None set", "baseline": base["precision_lt30"]},
+         "baseline": base["precision_lt30"]},
         {"measure": "ROC-AUC, early readmission", "value": mm.get("auc"),
-         "target": f"At least {t['auc_min']:.2f}", "baseline": base["auc_lt30"]},
+         "baseline": base["auc_lt30"]},
         {"measure": "Share flagged (%)", "value": mm.get("pct_flagged"),
-         "target": f"At most {t['pct_flagged_max']:g}%",
          "baseline": base["pct_flagged"]},
         {"measure": "Lift over chance", "value": mm.get("lift"),
-         "target": f"At least {t['lift_min']:g}", "baseline": base["lift"]},
-        {"measure": "Macro F1", "value": mm.get("macro_f1"), "target": "None set",
+         "baseline": base["lift"]},
+        {"measure": "Macro F1", "value": mm.get("macro_f1"),
          "baseline": base["macro_f1"]},
     ]
     out = {"site": mon.site_name(db, site_id), "site_id": site_id, "from_hour": lo, "to_hour": hi,
            "n_discharges": len(df), "n_outcomes": mm["n"], "positives": mm["positives"], "enough": mm.get("enough"),
-           "targets_label": t["label"], "measures": rows, "summary_only": not full,
-           "wording": "Judged against the project targets.",
+           "measures": rows, "summary_only": not full,
            "model_version": request.app.state.bundle.display_version, "weight": c.weight,
            "is_standin": c.ref.is_standin}
     if full:
@@ -382,10 +377,10 @@ def performance_report(request: Request, site_id: int | None = None, from_day: i
         for g in out.get("fairness", []):
             for r in g["rows"]:
                 csv_rows.append({"section": f"fairness {g['field']}", "measure": r["value"], "value": r["recall"],
-                                 "target": r["status"], "baseline": r["gap_points"]})
+                                 "status": r["status"], "baseline": r["gap_points"]})
         for d in out.get("drift", []):
             csv_rows.append({"section": "drift PSI", "measure": d["field"], "value": d["psi"],
-                             "target": d["status"], "baseline": ""})
+                             "status": d["status"], "baseline": ""})
         return _csv(csv_rows, "performance_report")
     return out
 
