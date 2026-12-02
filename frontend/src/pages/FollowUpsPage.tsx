@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import { AttemptLine, LogCallDialog, dischargeLabel, type PatientReview } from "../components/PatientSummary";
 import {
   Avatar, BandBadge, Empty, ErrorText, Loading, Modal, Note, PageHeader, PriorityText, SiteSelect, Stat, Tabs,
-  hourLabel, useAction, useApi,
+  errorText, hourLabel, useAction, useApi,
 } from "../components/ui";
 
 interface Item {
@@ -92,7 +92,7 @@ export default function FollowUpsPage() {
   const q = siteId ? `?site_id=${siteId}` : "";
   const { data, isLoading, error } = useApi<Plan>(["follow-ups", siteId], `/api/follow-ups${q}`, 3000);
   if (isLoading) return <Loading />;
-  if (error || !data) return <Note tone="danger">{String(error)}</Note>;
+  if (error || !data) return <Note tone="danger">{errorText(error)}</Note>;
   const overdue = data.open.filter((i) => i.overdue).length;
   const isMine = (i: Item) => !!me && i.review.assigned_to === me.display_name;
   const mineCount = data.open.filter(isMine).length;
@@ -118,7 +118,7 @@ export default function FollowUpsPage() {
       </div>
 
       {data.unit.mode !== "live" && data.open.length === 0 && (
-        <Note>Calls are planned when a clinician reviews a shown score and chooses to arrange follow-up. This unit is in {data.unit.mode} mode, so no scores are shown yet.</Note>
+        <Note>Calls are planned when a clinician reviews a shown score and chooses to arrange follow-up. Scores are not shown on this unit right now.</Note>
       )}
       {data.planned_today > data.capacity && (
         <Note tone="warn" icon={TriangleAlert}>{data.planned_today} calls are planned today, above the unit's {data.capacity} slots. Agree with the team which calls can move to tomorrow.</Note>

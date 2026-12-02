@@ -207,7 +207,7 @@ class Concern(Base):
     description: Mapped[str] = mapped_column(Text)
     encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"), nullable=True)
     suggested_severity: Mapped[str] = mapped_column(String(10))
-    severity: Mapped[str | None] = mapped_column(String(10), nullable=True)  # confirmed by the clinical lead
+    severity: Mapped[str | None] = mapped_column(String(10), nullable=True)  # confirmed by the system administrator
     status: Mapped[str] = mapped_column(String(12), default="open")  # open, triaged, answered
     response: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_hour: Mapped[int] = mapped_column(Integer)

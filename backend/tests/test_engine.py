@@ -158,3 +158,16 @@ def test_engine_works_day_shift_hours(app):
     assert rows
     assert all(7 <= c % 24 < 19 and c <= clock for c, _ in rows)
     assert all(8 <= d % 24 < 18 for _, d in rows if d is not None)
+
+
+def test_pools_keep_only_listed_rows():
+    pools = build_pools(100, 1, {1: 30, 2: 30}, keep=range(0, 100, 2))
+    rows = [r for p in pools.values() for r in p]
+    assert all(r % 2 == 0 for r in rows) and len(set(rows)) == len(rows) == 50
+
+
+def test_no_children_on_the_adult_wards(app):
+    from app.sim.engine import CHILD_AGES
+    rows = [r for (r,) in _rows(app, select(PoolRow.source_row))]
+    ages = set(app.state.engine.holdout.features.iloc[rows]["age"])
+    assert rows and not ages & set(CHILD_AGES)

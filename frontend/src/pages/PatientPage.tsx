@@ -4,14 +4,14 @@ import { ShapBars } from "../components/charts";
 import { ConcernButton } from "../components/Concern";
 import { useStatus } from "../components/Layout";
 import { PatientSummaryBody, type Patient } from "../components/PatientSummary";
-import { Loading, Note, Section, hourLabel, useApi } from "../components/ui";
+import { Loading, Note, Section, errorText, hourLabel, useApi } from "../components/ui";
 
 export default function PatientPage() {
   const { id } = useParams();
   const { data: p, isLoading, error } = useApi<Patient>(["patient", id], `/api/patients/${id}`);
   const { data: status } = useStatus();
   if (isLoading) return <Loading />;
-  if (error || !p) return <Note tone="danger">{String(error)}</Note>;
+  if (error || !p) return <Note tone="danger">{errorText(error)}</Note>;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">

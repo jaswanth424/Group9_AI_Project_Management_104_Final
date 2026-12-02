@@ -17,6 +17,7 @@ from .auth.permissions import SITE_BOUND, Permission, Role, has
 from .common import ctx, now, site_names, site_or_all
 from .incidents import SEVERITIES, incident_dict, open_incident
 from .models import AuditLog, Incident, SettingsVersion, Unit, User
+from .settings_text import change_lines
 
 P = Permission
 router = APIRouter(prefix="/api", tags=["oversight"])
@@ -182,6 +183,8 @@ def settings_history(run: str | None = None, db: Session = Depends(get_db),
         active = settings_svc.get_active(db).id
         if started is not None:
             rows = [v for v in rows if v.id == active or _aware(v.created_at) >= _aware(started)]
-    return [{"version": v.id, "changes": v.changes, "reason": v.reason, "approval_ref": v.approval_ref,
+    every = {v.id: v.data for v in db.scalars(select(SettingsVersion))}
+    return [{"version": v.id, "changes": v.changes, "lines": change_lines(v.changes, every.get(v.id - 1)),
+             "reason": v.reason, "approval_ref": v.approval_ref,
              "by": _user_name(db, v.user_id) or "System", "hour": v.created_hour,
              "time": v.created_at.isoformat(), "weight": v.data["decision_weights"][1]} for v in rows]

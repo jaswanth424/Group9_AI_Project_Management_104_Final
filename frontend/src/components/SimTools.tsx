@@ -1,6 +1,6 @@
 import { Gauge, PlayCircle, Zap } from "lucide-react";
 import { useState } from "react";
-import { ErrorText, Loading, Note, ReasonField, Section, hourLabel, useAction, useApi } from "./ui";
+import { ErrorText, Loading, Note, ReasonDialog, ReasonField, Section, hourLabel, useAction, useApi } from "./ui";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type A = any;
@@ -42,11 +42,16 @@ export function CoveringNurse() {
   const [agree, setAgree] = useState<string | null>(null);
   const [delay, setDelay] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [asking, setAsking] = useState(false);
   if (!data) return null;
   const s = data.data.simulation;
   const ar = s.auto_reviewer;
   return (
     <Section title="Covering nurse reviews" subtitle="Nurses on the other shifts review patients the day shift has not reached.">
+      {asking && <ReasonDialog title={`Turn covering nurse reviews ${ar.enabled ? "off" : "on"}`}
+        detail={ar.enabled ? "Only the day shift will review discharges." : "Covering nurses will review patients the day shift has not reached."}
+        confirm={`Turn ${ar.enabled ? "off" : "on"}`} error={act.error} busy={act.isPending} onClose={() => setAsking(false)}
+        onConfirm={(why) => act.mutate({ path: "/api/admin/simulation", body: { auto_reviewer_enabled: !ar.enabled, reason: why } }, { onSuccess: () => setAsking(false) })} />}
       <form className="space-y-3" onSubmit={(e) => {
         e.preventDefault();
         act.mutate({ path: "/api/admin/simulation", body: {
@@ -64,10 +69,7 @@ export function CoveringNurse() {
       </form>
       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-sm">
         <span>Covering nurse reviews are <strong>{ar.enabled ? "on" : "off"}</strong>. They review patients whose scores are shown, between 07:00 and 19:00.</span>
-        <button className="btn-secondary" onClick={() => {
-          const why = window.prompt("Reason (required)", ar.enabled ? "Day shift reviews by hand" : "Cover the other shifts");
-          if (why && why.trim().length >= 3) act.mutate({ path: "/api/admin/simulation", body: { auto_reviewer_enabled: !ar.enabled, reason: why } });
-        }}>Turn {ar.enabled ? "off" : "on"}</button>
+        <button className="btn-secondary" onClick={() => { act.reset(); setAsking(true); }}>Turn {ar.enabled ? "off" : "on"}</button>
       </div>
       <ErrorText error={act.error} />
     </Section>

@@ -11,10 +11,9 @@ from .models import Incident, SimState, Unit
 # Response time in simulated hours. One business day is counted as 24 simulated hours.
 RESPONSE_HOURS = {"Critical": 1, "High": 24, "Medium": 24 * 14, "Low": 24 * 30}
 RESPONSE_TEXT = {
-    "Critical": "Within 1 hour. Suspend the affected score display, notify the clinical lead (and the privacy "
-                "officer for privacy issues), investigate.",
-    "High": "Within 1 business day. Activate the fallback process, root-cause analysis.",
-    "Medium": "Within 2 weeks. Corrective plan approved by the Model Risk Committee.",
+    "Critical": "Within 1 hour. Pause the affected score display, tell the unit's nurses, and investigate.",
+    "High": "Within 1 business day. Nurses use the usual discharge process while the cause is found.",
+    "Medium": "Within 2 weeks. A corrective plan, recorded with a reason in the settings history.",
     "Low": "Next scheduled release. Logged in the product backlog.",
 }
 SEVERITIES = ["Critical", "High", "Medium", "Low"]

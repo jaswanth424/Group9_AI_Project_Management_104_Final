@@ -69,7 +69,7 @@ function Performance() {
               {r.fairness.map((g: R) => (
                 <Section key={g.field} title={`Fairness: ${g.label}`}>
                   <div className="overflow-x-auto"><table className="w-full text-sm"><tbody className="divide-y divide-slate-100">{g.rows.map((x: R) => (
-                    <tr key={x.value}><td className="td">{x.value}</td><td className="td text-right tabular-nums">{x.status === "too_small" ? "" : pct(x.recall)}</td><td className="td text-right text-xs">{x.gap_points === null || x.status === "too_small" ? "" : `${x.gap_points.toFixed(1)} pts`}</td><td className="td"><StatusPill status={x.status} /></td></tr>
+                    <tr key={x.value}><td className="td">{x.label ?? x.value}</td><td className="td text-right tabular-nums">{x.status === "too_small" ? "" : pct(x.recall)}</td><td className="td text-right text-xs">{x.gap_points === null || x.status === "too_small" ? "" : `${x.gap_points.toFixed(1)} pts`}</td><td className="td"><StatusPill status={x.status} /></td></tr>
                   ))}</tbody></table></div>
                 </Section>
               ))}
@@ -97,7 +97,7 @@ function Usage() {
       </div>
       {!u ? <Loading /> : (
         <>
-          <div className="text-sm text-slate-600">From {hourLabel(u.from_hour)} to {hourLabel(u.to_hour)}, current run.</div>
+          <div className="text-sm text-slate-600">From {hourLabel(u.from_hour)} to {hourLabel(u.to_hour)}.</div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label="Reviews" value={u.reviews_total} sub="By the discharge nurses" />
             <Stat label="Override rate" value={pctPoints(u.override_rate)} sub="Share of reviews that disagreed" />
@@ -137,7 +137,7 @@ export default function ReportsPage() {
   ].filter(Boolean) as { key: string; label: string }[];
   const [tab, setTab] = useState(tabs[0]?.key ?? "performance");
   return (
-    <div className="max-w-6xl space-y-4">
+    <div className="space-y-4">
       <PageHeader title="Reports" subtitle="Performance and usage of the system. Exports and report views are logged." />
       <div className="print:hidden"><Tabs tabs={tabs} value={tab} onChange={setTab} /></div>
       {tab === "performance" ? <Performance /> : <Usage />}

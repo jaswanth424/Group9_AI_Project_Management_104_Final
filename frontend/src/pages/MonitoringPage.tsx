@@ -22,7 +22,7 @@ export default function MonitoringPage() {
   if (isLoading || !m) return <Loading />;
   const full = !m.summary_only;
   return (
-    <div className="max-w-7xl space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Monitoring"
         subtitle={<>Early readmission means back in hospital within 30 days of discharge. For recall, precision and ROC-AUC, higher is better. Model measures use only patients whose 30-day outcome has arrived. {m.site}, as of {hourLabel(m.as_of_hour)}. Live weight {m.weight}, settings v{m.settings_version}.</>}

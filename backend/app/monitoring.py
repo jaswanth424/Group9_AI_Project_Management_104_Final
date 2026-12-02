@@ -13,7 +13,7 @@ from . import governance, settings_svc
 from .metrics import (MIN_POSITIVES, QUALITY_FIELDS, WINDOW_HOURS, Baseline, calibration, clean, is_missing, judge,
                       model_measures, rolling_trend, wilson)
 from .models import Encounter, FaultInjection, Outcome, Prediction, Review, SettingsVersion, SimState, Site, Unit
-from .scoring.reasons import FIELD_LABELS
+from .scoring.reasons import FIELD_LABELS, display_value
 
 PRED_COLS = ["pred_id", "prob_no", "prob_lt30", "prob_gt30", "pred", "band", "shown", "latency_ms",
              "settings_version"]
@@ -284,7 +284,7 @@ def _clinical(db: Session, ctx: Ctx, df: pd.DataFrame, site_id, lo_hour, rules, 
 
 
 # ---- fairness (brief module H) ------------------------------------------------------------------
-GROUP_FIELDS = {"age": "Age band", "gender": "Sex", "race": "Race (as recorded in the source dataset)"}
+GROUP_FIELDS = {"age": "Age band", "gender": "Sex", "race": "Race (as recorded)"}
 
 
 def fairness(db: Session, ctx: Ctx, site_id: int | None, window: str, frame: pd.DataFrame | None = None) -> dict:
@@ -326,7 +326,8 @@ def fairness(db: Session, ctx: Ctx, site_id: int | None, window: str, frame: pd.
             else:
                 status = "green"
             ratio = float(p[m].mean() / y[m].mean()) if y[m].mean() else None
-            rows.append({"value": v, "n": int(m.sum()), "positives": pos, "recall": rec,
+            rows.append({"value": v, "label": display_value(col, v), "n": int(m.sum()), "positives": pos,
+                         "recall": rec, "flag_rate": float(flagged[m].mean()) if m.sum() else None,
                          "recall_ci": wilson(tp, pos), "gap_points": gap, "status": status,
                          "calibration_ratio": ratio})
         out["groups"].append({"field": col, "label": label, "rows": rows})

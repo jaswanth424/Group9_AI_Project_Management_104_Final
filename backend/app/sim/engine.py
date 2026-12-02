@@ -23,6 +23,7 @@ from .names import covering_nurse, fake_identity
 from .pools import build_pools
 
 TOP_EXPLANATIONS = 10
+CHILD_AGES = ("[0-10)", "[10-20)")
 SILENT_RUN_START_WEEK = 17
 FAULT_KINDS = {
     "feed_outage": "Feed outage: discharges are not sent to the scoring service",
@@ -86,7 +87,9 @@ class SimulationEngine:
         sizes_cfg = settings_svc.get_active(db).data["simulation"]["pool_sizes"]
         sites = db.scalars(select(Site).order_by(Site.id)).all()
         sizes = {s.id: sizes_cfg["pilot"] if s.is_pilot else sizes_cfg["rollout"] for s in sites}
-        pools = build_pools(len(self.holdout), seed, sizes)
+        # Adult wards: patients under 20 are left out of the feed
+        adults = [i for i, a in enumerate(self.holdout.features["age"]) if a not in CHILD_AGES]
+        pools = build_pools(len(self.holdout), seed, sizes, keep=adults)
         for site_id, rows in pools.items():
             db.add_all(PoolRow(site_id=site_id, source_row=r, position=i) for i, r in enumerate(rows))
         db.commit()
@@ -386,6 +389,9 @@ class SimulationEngine:
 
     def _drift_alerts(self, db: Session, state: SimState, rules: dict) -> None:
         from ..metrics import QUALITY_FIELDS, is_missing
+        from ..scoring.reasons import FIELD_LABELS
+        def names(fields):
+            return ", ".join(FIELD_LABELS.get(f, f) for f in fields)
 
         since = state.hour - 720
         for site in db.scalars(select(Site)):
@@ -400,15 +406,16 @@ class SimulationEngine:
             if red and not incidents.has_open(db, state.run_number, site.id, "data_drift"):
                 incidents.open_incident(db, severity="Medium", source="monitoring", kind="data_drift",
                                         title="Data drift on key predictors", site_id=site.id,
-                                        description="PSI above the limit for: " + ", ".join(red), commit=False)
+                                        description="These inputs now look different from the training data: " + names(red)
+                                                    + ". Scores may be less reliable until this is checked.", commit=False)
             rises = [f for f in QUALITY_FIELDS if f in frame and
                      is_missing(frame[f]).mean() * 100 - self.baseline.missing_pct.get(f, 0)
                      > rules["missing_inputs_rise_alert_points"]]
             if rises and not incidents.has_open(db, state.run_number, site.id, "data_quality"):
                 incidents.open_incident(db, severity="Medium", source="monitoring", kind="data_quality",
                                         title="Rise in missing inputs", site_id=site.id,
-                                        description="Missing rate up more than the alert limit for: "
-                                                    + ", ".join(rises), commit=False)
+                                        description="More records than usual arrive without: " + names(rises)
+                                                    + ". Check the feed from the hospital record system.", commit=False)
 
     # ---- summary --------------------------------------------------------------------------
     def summary(self) -> list[dict]:

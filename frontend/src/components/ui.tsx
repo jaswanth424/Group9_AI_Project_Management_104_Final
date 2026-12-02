@@ -188,9 +188,14 @@ export function Loading() {
   );
 }
 
+export function errorText(error: unknown): string {
+  if (!error) return "This could not be loaded. Try again.";
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null;
-  return <p className="text-sm text-red-700">{error instanceof Error ? error.message : String(error)}</p>;
+  return <p className="text-sm text-red-700">{errorText(error)}</p>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -252,6 +257,27 @@ export function ReasonField({ value, onChange, label = "Reason (required)" }: { 
       <label className="label">{label}</label>
       <input className="input" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Why is this change being made?" />
     </div>
+  );
+}
+
+/** A change that needs a written reason: asks in a dialog, not a browser pop-up. */
+export function ReasonDialog({ title, detail, confirm, error, busy, onConfirm, onClose }: {
+  title: string; detail?: ReactNode; confirm: string; error?: unknown; busy?: boolean;
+  onConfirm: (reason: string) => void; onClose: () => void;
+}) {
+  const [why, setWhy] = useState("");
+  return (
+    <Modal title={title} onClose={onClose}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onConfirm(why.trim()); }}>
+        {detail && <p className="text-sm text-slate-600">{detail}</p>}
+        <ReasonField value={why} onChange={setWhy} />
+        <ErrorText error={error} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" disabled={busy || why.trim().length < 3}>{confirm}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

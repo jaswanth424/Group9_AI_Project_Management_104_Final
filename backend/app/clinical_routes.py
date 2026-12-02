@@ -480,7 +480,7 @@ def report_concern(body: ConcernBody, db: Session = Depends(get_db),
     return {"id": concern.id, "suggested_severity": suggested, "incident_id": incident.id if incident else None,
             "message": ("Concern recorded. It was marked Critical, so an incident is open and the score display "
                         "must be paused within 1 hour.") if incident else
-                       "Concern recorded. The clinical lead will triage it within 1 business day."}
+                       "Concern recorded. The system administrator will triage it within 1 business day."}
 
 
 def _concern_dict(c: Concern, names: dict[int, str], hour: int) -> dict:

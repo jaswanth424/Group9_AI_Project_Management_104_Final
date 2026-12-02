@@ -95,7 +95,7 @@ function Concerns() {
   const act = useAction();
   const [answer, setAnswer] = useState<Record<number, string>>({});
   if (!data) return <Loading />;
-  if (!data.length) return <Empty>No concerns reported in this run.</Empty>;
+  if (!data.length) return <Empty>No concerns reported yet.</Empty>;
   const triage = can("concerns.triage");
   return (
     <div className="space-y-2">
@@ -142,14 +142,20 @@ function Concerns() {
   );
 }
 
-function NewIncident({ onClose }: { onClose: () => void }) {
+function NewIncident({ onClose, units }: { onClose: () => void; units: A[] }) {
   const act = useAction();
+  const sites = [...new Map(units.map((u: A) => [u.site_id, u.site])).entries()];
+  const [site, setSite] = useState(String(sites[0]?.[0] ?? ""));
   const [sev, setSev] = useState("Medium");
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
   return (
     <Modal title="Log an incident" onClose={onClose}>
-      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: "/api/incidents", body: { severity: sev, title, description: desc, site_id: 1 } }, { onSuccess: onClose }); }}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: "/api/incidents", body: { severity: sev, title, description: desc, site_id: site ? Number(site) : null } }, { onSuccess: onClose }); }}>
+        <div><label className="label">Site</label><select className="input" value={site} onChange={(e) => setSite(e.target.value)}>
+          {sites.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          <option value="">All sites</option>
+        </select></div>
         <div><label className="label">Severity</label><select className="input" value={sev} onChange={(e) => setSev(e.target.value)}>{["Critical", "High", "Medium", "Low"].map((s) => <option key={s}>{s}</option>)}</select></div>
         <div><label className="label">Title</label><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
         <div><label className="label">Description</label><textarea className="input" rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
@@ -169,15 +175,15 @@ export default function IncidentsPage() {
   const open = data.incidents.filter((i: A) => i.status !== "resolved");
   const critical = open.filter((i: A) => i.pause_required && i.paused_hour === null);
   return (
-    <div className="max-w-6xl space-y-4">
+    <div className="space-y-4">
       <PageHeader title="Incidents and concerns" subtitle={`As of ${hourLabel(data.hour)}. Concerns are triaged within 1 business day.`}
         actions={data.can_manage && <button className="btn-secondary" onClick={() => setAdding(true)}>Log an incident</button>} />
       {critical.length > 0 && <Note tone="danger">{critical.length} Critical incident{critical.length > 1 ? "s need" : " needs"} the score display paused within 1 hour of opening.</Note>}
       <UnitControls units={data.units} canPause={data.can_pause} />
       <Tabs tabs={[{ key: "incidents", label: `Incidents (${open.length} open)` }, { key: "concerns", label: "Concerns" }]} value={tab} onChange={setTab} />
       {tab === "incidents" ? (data.incidents.length ? <div className="space-y-2">{data.incidents.map((i: A) => <IncidentRow key={i.id} i={i} canManage={data.can_manage} />)}</div>
-        : <Empty>No incidents in this run.</Empty>) : <Concerns />}
-      {adding && <NewIncident onClose={() => setAdding(false)} />}
+        : <Empty>No incidents recorded.</Empty>) : <Concerns />}
+      {adding && <NewIncident onClose={() => setAdding(false)} units={data.units} />}
     </div>
   );
 }

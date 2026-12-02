@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import { PatientPanel, dischargeLabel } from "../components/PatientSummary";
 import {
   Avatar, BAND_BAR, BandBadge, Empty, ErrorText, Loading, Modal, Note, PageHeader, PriorityText, ReasonField, SiteSelect,
-  Stat, Tabs, Tip, hourLabel, useAction, useApi,
+  Stat, Tabs, Tip, errorText, hourLabel, useAction, useApi,
 } from "../components/ui";
 
 interface Row {
@@ -119,7 +119,7 @@ export default function WorklistPage() {
   useEffect(() => { panelRef.current?.scrollTo({ top: 0 }); }, [selected]);
 
   if (isLoading) return <Loading />;
-  if (error || !data) return <Note tone="danger">{String(error)}</Note>;
+  if (error || !data) return <Note tone="danger">{errorText(error)}</Note>;
   const { unit } = data;
   const all = data.rows;
   const today = all.filter((r) => r.today);
@@ -148,7 +148,7 @@ export default function WorklistPage() {
       </div>
 
       {unit.mode === "silent" && (
-        <Note icon={EyeOff}><span className="font-medium">{data.silent_text}</span> Patients are listed so the team can practise the workflow. Scores are compared with real outcomes later.</Note>
+        <Note icon={EyeOff}><span className="font-medium">{data.silent_text}</span> Each patient is still scored, and the scores are checked against real outcomes before the unit turns them on.</Note>
       )}
       {unit.mode === "paused" && (
         <Note tone="warn" icon={PauseCircle}><span className="font-medium">Score display paused at {hourLabel(unit.paused_at_hour)}.</span> Reason: {unit.pause_reason}. Normal discharge care continues for every patient.</Note>

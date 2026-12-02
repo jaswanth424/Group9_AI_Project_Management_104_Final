@@ -11,11 +11,14 @@ function Mark({ v }: { v: boolean | null }) {
 
 /** Validation gate: both target sets side by side, judged on the full held-out test set. */
 export function GatePanel({ gate }: { gate: GateData }) {
-  const tone = gate.result === "fail" ? "danger" : "ok";
+  // A pass on the revised targets only is amber: the original targets are still not met
+  const box = gate.result === "fail" ? "border-red-300 bg-red-50 text-red-800"
+    : gate.result === "pass_revised" ? "border-amber-300 bg-amber-50 text-amber-900"
+    : "border-emerald-300 bg-emerald-50 text-emerald-800";
   return (
     <div className="space-y-3">
-      <div className={`rounded-md border px-4 py-3 ${tone === "danger" ? "border-red-300 bg-red-50" : "border-emerald-300 bg-emerald-50"}`}>
-        <div className={`text-base font-semibold ${tone === "danger" ? "text-red-800" : "text-emerald-800"}`}>{gate.headline}</div>
+      <div className={`rounded-md border px-4 py-3 ${box}`}>
+        <div className="text-base font-semibold">{gate.headline}</div>
         <div className="mt-0.5 text-xs text-slate-600">Judged on the full held-out test set ({gate.n.toLocaleString()} encounters) at weight {gate.weight}.{gate.note ? ` ${gate.note}` : ""}</div>
       </div>
       <div className="overflow-x-auto">

@@ -158,7 +158,7 @@ def describe(e: AuditLog, look: Lookup) -> str:
             parts.append("account switched on" if after.get("active") else "account switched off")
         if before.get("site_id") != after.get("site_id"):
             parts.append(f"site to {look.site(after.get('site_id') or 0)}")
-        return f"Updated {look.person(t)}" + (f": {', '.join(parts)}" if parts else "")
+        return f"Updated {look.person(t)}" + (f": {', '.join(parts)}" if parts else "") + _reason(d)
     if a == "sim.play":
         return "Started the hospital clock"
     if a == "sim.pause":

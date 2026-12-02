@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import DataTab from "../components/DataTab";
 import { GatePanel } from "../components/Gate";
 import { ModeBadge } from "../components/Layout";
-import { ErrorText, Loading, Note, PageHeader, ReasonField, Section, StatusPill, Tabs, hourLabel, useAction, useApi } from "../components/ui";
+import { ErrorText, Loading, Note, PageHeader, ReasonDialog, ReasonField, Section, StatusPill, Tabs, hourLabel, useAction, useApi } from "../components/ui";
 import { TradeoffChart, WeightNumbers } from "../components/Tradeoff";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -71,20 +71,6 @@ function Threshold() {
   );
 }
 
-const RULE_LABELS: Record<string, string> = {
-  response_time_p95_seconds: "Response time limit for 95% of scores (seconds)",
-  missing_inputs_max_pct: "Missing inputs, amber above (%)", missing_inputs_rise_alert_points: "Missing inputs, rise over training that is red (points)",
-  silent_coverage_min_pct: "Scoring coverage with scores hidden, minimum (%)", silent_min_days: "Days with scores hidden before turning them on, minimum",
-  fairness_flag_gap_points: "Fairness gap that is flagged (points)", fairness_pilot_red_gap_points: "Fairness gap that is red in the pilot (points)",
-  fairness_global_target_gap_points: "Global fairness target gap (points)", fairness_global_block_gap_points: "Fairness gap that fails the gate (points)",
-  min_group_size: "Minimum group size to judge fairness (early readmissions)", auroc_drop_trigger: "AUROC drop that triggers action",
-  psi_max: "PSI limit for key predictors", feed_failure_high_hours: "Feed failure that is High severity (hours)",
-  override_rate_change_points: "Override rate change that is flagged (points)", privacy_pause_hours: "Privacy incident pause within (hours)",
-  critical_response_hours: "Critical response within (hours)", concern_triage_business_days: "Concern triage within (business days)",
-  concern_answer_business_days: "Concern answer within (business days)",
-  alert_volume_tolerance_points: "Alert volume tolerance around the expected share (points)", over_reliance_agree_pct: "Agreement rate that warns of over-reliance (%)",
-};
-
 function Rules() {
   const { data } = useApi<A>(["admin-settings"], "/api/admin/settings");
   const act = useAction();
@@ -110,7 +96,7 @@ function Rules() {
         <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
           {data.editable_rules.filter((k: string) => k in rules).map((k: string) => (
             <label key={k} className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-slate-600">{RULE_LABELS[k] ?? k}</span>
+              <span className="text-slate-600">{data.rule_labels?.[k] ?? k}</span>
               <input className="input w-24 text-right" type="number" step="any" value={edits[k] ?? String(rules[k])} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} />
             </label>
           ))}
@@ -132,18 +118,20 @@ function Rules() {
   );
 }
 
-function reasonPrompt(): string | null {
-  const why = window.prompt("Reason (required)");
-  return why && why.trim().length >= 3 ? why.trim() : null;
-}
+interface Ask { title: string; detail: string; confirm: string; path: string; body: Record<string, unknown> }
 
 function Units() {
   const { data } = useApi<A[]>(["units"], "/api/units");
   const act = useAction();
   const [cap, setCap] = useState<Record<number, string>>({});
+  const [ask, setAsk] = useState<Ask | null>(null);
   if (!data) return <Loading />;
+  const open = (a: Ask) => { act.reset(); setAsk(a); };
   return (
     <Section title="Units">
+      {ask && <ReasonDialog title={ask.title} detail={ask.detail} confirm={ask.confirm} error={act.error} busy={act.isPending}
+        onClose={() => setAsk(null)}
+        onConfirm={(reason) => act.mutate({ path: ask.path, body: { ...ask.body, reason } }, { onSuccess: () => { setAsk(null); setCap({}); } })} />}
       <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead><tr><th className="th">Site</th><th className="th">Unit</th><th className="th">Score display</th><th className="th">Discharge feed</th><th className="th">Daily follow-up capacity</th><th className="th" /></tr></thead>
@@ -152,19 +140,21 @@ function Units() {
             <td className="td whitespace-nowrap">
               <span className="mr-2"><ModeBadge mode={u.mode} /></span>
               {u.mode !== "paused" && (
-                <button className="btn-secondary" onClick={() => { const why = reasonPrompt(); if (why) act.mutate({ path: `/api/units/${u.id}/mode`, body: { mode: u.mode === "live" ? "silent" : "live", reason: why } }); }}>
+                <button className="btn-secondary" onClick={() => open(u.mode === "live"
+                  ? { title: `Hide scores on ${u.name}`, detail: "Nurses on this unit stop seeing scores. Patients are still scored, so results can be checked.", confirm: "Hide scores", path: `/api/units/${u.id}/mode`, body: { mode: "silent" } }
+                  : { title: `Turn scores on for ${u.name}`, detail: "Nurses on this unit will see the risk score and band for each discharge.", confirm: "Turn scores on", path: `/api/units/${u.id}/mode`, body: { mode: "live" } })}>
                   {u.mode === "live" ? "Hide scores" : "Turn scores on"}
                 </button>)}
             </td>
             <td className="td whitespace-nowrap">
               <span className="mr-2">{u.feed_active ? "On" : "Off"}</span>
-              <button className="btn-secondary" onClick={() => { const why = reasonPrompt(); if (why) act.mutate({ path: `/api/admin/units/${u.id}`, body: { feed_active: !u.feed_active, reason: why } }); }}>
+              <button className="btn-secondary" onClick={() => open({ title: `${u.feed_active ? "Stop" : "Start"} the discharge feed for ${u.site}`, detail: u.feed_active ? "No new discharges arrive from this site until the feed is started again." : "Discharges from this site start arriving for scoring.", confirm: u.feed_active ? "Stop feed" : "Start feed", path: `/api/admin/units/${u.id}`, body: { feed_active: !u.feed_active } })}>
                 {u.feed_active ? "Stop" : "Start"}
               </button>
             </td>
             <td className="td"><input className="input w-24" type="number" min={0} value={cap[u.id] ?? String(u.follow_up_capacity)} onChange={(e) => setCap({ ...cap, [u.id]: e.target.value })} /></td>
             <td className="td text-right">{cap[u.id] !== undefined && Number(cap[u.id]) !== u.follow_up_capacity && (
-              <button className="btn-primary" onClick={() => { const why = reasonPrompt(); if (why) act.mutate({ path: `/api/admin/units/${u.id}`, body: { follow_up_capacity: Number(cap[u.id]), reason: why } }); }}>Save</button>)}</td></tr>
+              <button className="btn-primary" onClick={() => open({ title: `Change follow-up capacity on ${u.name}`, detail: `From ${u.follow_up_capacity} to ${Number(cap[u.id])} calls a day.`, confirm: "Save", path: `/api/admin/units/${u.id}`, body: { follow_up_capacity: Number(cap[u.id]) } })}>Save</button>)}</td></tr>
         ))}</tbody>
       </table>
       </div>
@@ -202,10 +192,17 @@ function Users() {
   const { data } = useApi<A>(["admin-users"], "/api/admin/users");
   const act = useAction<unknown, A>();
   const [nu, setNu] = useState({ username: "", display_name: "", role: "nurse", site_id: 1 });
+  const [ask, setAsk] = useState<Ask | null>(null);
   if (!data) return <Loading />;
   const bound = (r: string) => data.roles.find((x: A) => x.role === r)?.site_bound;
+  const roleName = (r: string) => data.roles.find((x: A) => x.role === r)?.label ?? r;
+  const siteName = (id: number) => data.sites.find((s: A) => s.id === id)?.name ?? "";
+  const open = (a: Ask) => { act.reset(); setAsk(a); };
   return (
     <div className="space-y-4">
+      {ask && <ReasonDialog title={ask.title} detail={ask.detail} confirm={ask.confirm} error={act.error} busy={act.isPending}
+        onClose={() => setAsk(null)}
+        onConfirm={(reason) => act.mutate({ path: ask.path, body: { ...ask.body, reason } }, { onSuccess: () => setAsk(null) })} />}
       <Section title="Users and roles">
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -213,14 +210,14 @@ function Users() {
           <tbody className="divide-y divide-slate-100">{data.users.map((u: A) => (
             <tr key={u.id}>
               <td className="td">{u.display_name}</td><td className="td font-mono text-xs">{u.username}</td>
-              <td className="td"><select className="input w-56" value={u.role} onChange={(e) => act.mutate({ path: `/api/admin/users/${u.id}`, body: { role: e.target.value, site_id: bound(e.target.value) ? (u.site_id ?? 1) : null } })}>
+              <td className="td"><select className="input w-56" value={u.role} onChange={(e) => open({ title: `Change the role for ${u.display_name}`, detail: `From ${roleName(u.role)} to ${roleName(e.target.value)}. Their access changes the next time a page loads.`, confirm: "Change role", path: `/api/admin/users/${u.id}`, body: { role: e.target.value, site_id: bound(e.target.value) ? (u.site_id ?? 1) : null } })}>
                 {data.roles.map((r: A) => <option key={r.role} value={r.role}>{r.label}</option>)}</select></td>
               <td className="td">{bound(u.role) ? (
-                <select className="input w-56" value={u.site_id ?? ""} onChange={(e) => act.mutate({ path: `/api/admin/users/${u.id}`, body: { site_id: Number(e.target.value) } })}>
+                <select className="input w-56" value={u.site_id ?? ""} onChange={(e) => open({ title: `Move ${u.display_name} to another site`, detail: `From ${siteName(u.site_id)} to ${siteName(Number(e.target.value))}. They will see only that site's patients.`, confirm: "Change site", path: `/api/admin/users/${u.id}`, body: { site_id: Number(e.target.value) } })}>
                   {data.sites.map((s: A) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>) : <span className="text-xs text-slate-500">All sites</span>}</td>
               <td className="td">{u.active ? <StatusPill status="green" label="Active" /> : <StatusPill status="na" label="Disabled" />}</td>
               <td className="td whitespace-nowrap text-right">
-                <button className="btn-secondary mr-1" onClick={() => act.mutate({ path: `/api/admin/users/${u.id}`, body: { active: !u.active } })}>{u.active ? "Disable" : "Enable"}</button>
+                <button className="btn-secondary mr-1" onClick={() => open({ title: `${u.active ? "Disable" : "Enable"} ${u.display_name}`, detail: u.active ? "They will not be able to sign in. Their past activity stays in the audit log." : "They will be able to sign in again.", confirm: u.active ? "Disable account" : "Enable account", path: `/api/admin/users/${u.id}`, body: { active: !u.active } })}>{u.active ? "Disable" : "Enable"}</button>
                 <button className="btn-secondary" onClick={() => act.mutate({ path: `/api/admin/users/${u.id}/reset-password` })}>Reset password</button>
               </td>
             </tr>
@@ -239,7 +236,7 @@ function Users() {
           {bound(nu.role) && <div><label className="label">Site</label><select className="input w-56" value={nu.site_id} onChange={(e) => setNu({ ...nu, site_id: Number(e.target.value) })}>{data.sites.map((s: A) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>}
           <button className="btn-primary" disabled={nu.username.length < 3 || nu.display_name.length < 2}>Add user</button>
         </form>
-        <p className="mt-2 text-xs text-slate-500">New users get the starting password and should change it at first sign-in.</p>
+        <p className="mt-2 text-xs text-slate-500">New users get the starting password. Use Reset password if someone is locked out.</p>
       </Section>
     </div>
   );
@@ -260,8 +257,8 @@ export default function AdminPage() {
   const tab = asked && tabs.some((t) => t.key === asked) ? asked : (tabs[0]?.key ?? "threshold");
   const setTab = (key: string) => setParams({ tab: key }, { replace: true });
   return (
-    <div className="max-w-6xl space-y-4">
-      <PageHeader title="Admin console" subtitle="Every change makes a new numbered settings version with a required reason, and goes in the audit log. Reports have their own page." />
+    <div className="space-y-4">
+      <PageHeader title="Admin console" subtitle="Changes to the model settings make a new numbered settings version with a required reason. Every change on these tabs goes in the audit log." />
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === "threshold" && <Threshold />}
       {tab === "rules" && <Rules />}

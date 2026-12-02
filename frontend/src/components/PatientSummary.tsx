@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import { shortClock, whenLabel } from "../dates";
-import { Avatar, ErrorText, Loading, Modal, Note, PriorityText, Tip, hourLabel, useAction, useApi } from "./ui";
+import { Avatar, ErrorText, Loading, errorText, Modal, Note, PriorityText, Tip, hourLabel, useAction, useApi } from "./ui";
 
 export interface PatientReview {
   id: number; decision: string; follow_up_type: string | null; disagree_reason: string | null; note: string | null;
@@ -442,7 +442,7 @@ export function PatientPanel({ id, nowHour, slotsLeft, next, onNext }: {
         <h2 className="text-sm font-medium text-slate-600">Patient discharge summary</h2>
         <Link to={`/patients/${id}`} className="text-sm font-medium text-brand-700 hover:underline">Full record</Link>
       </div>
-      {isLoading ? <Loading /> : error || !p ? <div className="p-5"><Note tone="danger">{String(error)}</Note></div>
+      {isLoading ? <Loading /> : error || !p ? <div className="p-5"><Note tone="danger">{errorText(error)}</Note></div>
         : <PatientSummaryBody p={p} nowHour={nowHour} slotsLeft={slotsLeft} compact next={onNext ? nextButton : undefined} />}
     </section>
   );

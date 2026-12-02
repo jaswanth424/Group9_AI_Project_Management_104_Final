@@ -26,17 +26,19 @@ from .common import ctx, now, site_names
 from .metrics import calibration, model_measures
 from .models import AuditLog, Concern, SettingsVersion, Site, Unit, User
 from .oversight_routes import whatif_point
+from .settings_text import RULE_LABELS
 
 P = Permission
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 ACCOUNTS_FILE = Path(__file__).with_name("seed_accounts.json")
+# Only rules the app acts on. Response times for incidents and concerns are fixed in the project's
+# incident process, so they are not edited here.
 EDITABLE_RULES = {
     "response_time_p95_seconds", "missing_inputs_max_pct", "missing_inputs_rise_alert_points",
-    "silent_coverage_min_pct", "silent_min_days", "fairness_flag_gap_points", "fairness_pilot_red_gap_points",
-    "fairness_global_target_gap_points", "fairness_global_block_gap_points", "min_group_size",
+    "silent_coverage_min_pct", "fairness_flag_gap_points", "fairness_pilot_red_gap_points",
+    "fairness_global_block_gap_points", "min_group_size",
     "auroc_drop_trigger", "psi_max", "feed_failure_high_hours", "override_rate_change_points",
-    "privacy_pause_hours", "critical_response_hours", "concern_triage_business_days",
-    "concern_answer_business_days", "alert_volume_tolerance_points", "over_reliance_agree_pct",
+    "alert_volume_tolerance_points", "over_reliance_agree_pct",
 }
 
 
@@ -123,7 +125,7 @@ def reset_defaults(body: ReasonBody, db: Session = Depends(get_db), user: User =
 def current_settings(db: Session = Depends(get_db),
                      _user: User = Depends(require_any(P.rules_edit, P.sim_control, P.clinical_options_edit))):
     sv = settings_svc.get_active(db)
-    return {"version": sv.id, "data": sv.data, "editable_rules": sorted(EDITABLE_RULES)}
+    return {"version": sv.id, "data": sv.data, "editable_rules": sorted(EDITABLE_RULES), "rule_labels": RULE_LABELS}
 
 
 class RulesBody(BaseModel):
@@ -268,6 +270,7 @@ class UpdateUserBody(BaseModel):
     site_id: int | None = None
     active: bool | None = None
     display_name: str | None = Field(default=None, min_length=2, max_length=120)
+    reason: str | None = Field(default=None, max_length=500)
 
 
 @router.post("/users/{user_id}")
@@ -289,7 +292,8 @@ def update_user(user_id: int, body: UpdateUserBody, db: Session = Depends(get_db
         u.display_name = body.display_name.strip()
     log_action(db, user, "user.update", u.username,
                {"before": {k: before[k] for k in ("role", "site_id", "active")},
-                "after": {"role": u.role, "site_id": u.site_id, "active": u.active}}, commit=False)
+                "after": {"role": u.role, "site_id": u.site_id, "active": u.active},
+                "reason": (body.reason or "").strip()}, commit=False)
     db.commit()
     return _user_dict(u, site_names(db))
 

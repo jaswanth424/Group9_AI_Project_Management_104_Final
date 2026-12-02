@@ -96,3 +96,37 @@ def test_measure_names_say_what_they_measure(client):
     names += [r["measure"] for r in client.get("/api/admin/reports/performance").json()["measures"]]
     assert not [n for n in names if n.startswith("<")]
     assert "Recall, early readmission" in names
+
+
+def test_fairness_groups_read_plainly(client):
+    sign_in(client, "admin")
+    f = client.get("/api/fairness", params={"site_id": 1, "window": "cumulative"}).json()
+    rows = [r for g in f["groups"] for r in g["rows"]]
+    assert rows and all("label" in r and "flag_rate" in r for r in rows)
+    labels = [r["label"] for r in rows]
+    assert not [x for x in labels if "[" in x or x == "AfricanAmerican"]
+    assert "African American" in labels
+    assert all("source dataset" not in g["label"] for g in f["groups"])
+
+
+def test_settings_changes_read_as_sentences():
+    from app.settings_text import change_lines
+    before = {"decision_weights": [1.0, 1.15, 1.0], "rules": {"psi_max": 0.25},
+              "simulation": {"auto_reviewer": {"enabled": False}}}
+    assert change_lines({"decision_weights": [1.0, 1.3, 1.0]}, before) == [
+        "Decision weight for early readmission from 1.15 to 1.3"]
+    assert change_lines({"rules": {"psi_max": 0.2}}, before) == ["Drift limit (PSI) for key inputs from 0.25 to 0.2"]
+    assert change_lines({"simulation": {"auto_reviewer": {"enabled": True}}}, before) == [
+        "Covering nurse reviews from off to on"]
+    assert change_lines({}, None) == ["Starting settings"]
+    assert change_lines({"rollback_to": 3}, before) == ["Went back to version 3"]
+
+
+def test_every_editable_rule_is_used():
+    import pathlib
+    from app.admin_routes import EDITABLE_RULES
+    from app.settings_text import RULE_LABELS
+    src = " ".join(p.read_text(encoding="utf-8") for p in pathlib.Path("app").rglob("*.py")
+                   if p.name not in ("admin_routes.py", "settings_text.py"))
+    assert [k for k in EDITABLE_RULES if k not in src] == []
+    assert set(EDITABLE_RULES) <= set(RULE_LABELS)

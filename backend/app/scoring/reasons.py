@@ -13,7 +13,7 @@ FIELD_LABELS: dict[str, str] = {
     "number_diagnoses": "Diagnoses recorded",
     "n_drugs_prescribed": "Diabetes drugs prescribed (count)",
     "n_drugs_changed": "Diabetes drugs changed (count)",
-    "race": "Race (as recorded in the source dataset)",
+    "race": "Race (as recorded)",
     "gender": "Sex",
     "age": "Age band",
     "admission_type": "Admission type",
@@ -86,6 +86,7 @@ DIAGNOSIS_TEXT = {
 VALUE_TEXT: dict[str, dict[str, str]] = {
     "diag_1_category": DIAGNOSIS_TEXT, "diag_2_category": DIAGNOSIS_TEXT, "diag_3_category": DIAGNOSIS_TEXT,
     "change": {"Ch": "Changed", "No": "Not changed"},
+    "race": {"AfricanAmerican": "African American", "?": "Unknown"},
     "diabetesMed": {"Yes": "Yes", "No": "No"},
     "A1Cresult": {"NotTested": "Not tested", "Norm": "Normal", ">7": "Above 7%", ">8": "Above 8%"},
     "max_glu_serum": {"NotTested": "Not done", "Norm": "Normal", ">200": "Above 200", ">300": "Above 300"},
