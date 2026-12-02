@@ -144,3 +144,17 @@ def test_auto_reviewer(app):
         db.commit()
     counts = app.state.engine.advance(24 * 2)
     assert counts["reviews"] > 0
+
+
+def test_engine_works_day_shift_hours(app):
+    from app.models import Review
+    with app.state.session_factory() as db:
+        settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": True}}}, "Test")
+        db.scalars(select(Unit).where(Unit.feed_active.is_(True))).first().mode = "live"
+        db.commit()
+    app.state.engine.advance(24 * 10)
+    clock = app.state.engine.state()["hour"]
+    rows = _rows(app, select(Review.created_hour, Review.follow_up_done_hour).where(Review.simulated.is_(True)))
+    assert rows
+    assert all(7 <= c % 24 < 19 and c <= clock for c, _ in rows)
+    assert all(8 <= d % 24 < 18 for _, d in rows if d is not None)

@@ -19,7 +19,7 @@ from .clinical_context import PRIORITIES, SUGGESTED_PRIORITY, age_years, record_
 from .incidents import SUGGESTED_SEVERITY, open_incident
 from .models import Concern, Encounter, Explanation, Incident, Prediction, Review, Site, Unit, User
 from .scoring.reasons import FIELD_GROUPS, FIELD_LABELS, display_value, reason_text
-from .sim.names import fake_context, initials
+from .sim.names import covering_nurse, fake_context, initials
 
 P = Permission
 router = APIRouter(prefix="/api", tags=["clinical"])
@@ -64,7 +64,8 @@ def _who(db: Session, review: Review) -> str:
         u = db.get(User, review.user_id)
         if u:
             return u.display_name
-    return "Simulated clinician"
+    pred = db.get(Prediction, review.prediction_id)
+    return covering_nurse(pred.encounter_id if pred else review.id)
 
 
 def _review_payload(db: Session, review: Review) -> dict:

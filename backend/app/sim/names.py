@@ -41,3 +41,12 @@ def fake_context(encounter_id: int, site_code: str) -> dict:
 def initials(name: str) -> str:
     parts = [p for p in name.replace("Dr. ", "").split() if p]
     return "".join(p[0] for p in parts[:2]).upper()
+
+
+# Discharge nurses covering the unit's other shifts. They have no accounts.
+COVERING_NURSES = ["Grace Okafor", "Elif Demir", "Hannah Cho"]
+
+
+def covering_nurse(encounter_id: int) -> str:
+    """The covering nurse who reviewed this patient. Fixed by the encounter id."""
+    return COVERING_NURSES[int(encounter_id) % len(COVERING_NURSES)]

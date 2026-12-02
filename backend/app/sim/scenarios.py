@@ -1,7 +1,7 @@
-"""Saved demo starting points (plan Section 5.5), so a presentation does not have to wait on the clock.
+"""Saved points (plan Section 5.5), so a presentation does not have to wait on the clock.
 
-Each one resets the simulation and the training results, then replays the steps through the same rules
-the screens use. Steps are logged as the system, marked as a demo starting point.
+Each one resets the data and the training results, then replays the steps through the same rules
+the screens use. Steps are logged as the system, marked as a saved point.
 """
 
 from __future__ import annotations
@@ -10,22 +10,24 @@ from sqlalchemy import select
 
 from .. import governance, settings_svc
 from ..audit import log_action
-from ..models import Site, TrainingResult, Unit, User
+from ..models import Encounter, Prediction, Review, Site, TrainingResult, Unit, User
 
 SCENARIOS = [
-    {"key": "day0", "title": "Day 0: silent pilot starts",
-     "detail": "Fresh run. Cedar Valley Medicine 4B scores every discharge in silent mode. Nurses see their patients "
-               "but no scores."},
-    {"key": "day45", "title": "Day 45: outcomes arriving",
-     "detail": "Six weeks of silent scoring. Outcomes for the first two weeks have arrived, so monitoring has data."},
-    {"key": "live", "title": "Live pilot running (Day 60)",
-     "detail": "Nurses trained and the unit live from Day 30. The simulated nurse reviewed earlier flags, so "
-               "clinical-use measures fill in. Today's discharges wait for staff."},
-    {"key": "drift", "title": "Drift incident at a second site (Day 100)",
-     "detail": "As the live pilot, plus Maple Harbour General scoring in silent mode since Day 0. From Day 70 its "
-               "patients are older with more transfers, and diagnosis fields often arrive missing. Drift alerts fire."},
+    {"key": "day0", "title": "Pilot start (5 Oct)",
+     "detail": "Medicine 4B at Cedar Valley starts scoring every discharge with the scores hidden. Nurses see "
+               "their patients but no scores."},
+    {"key": "day45", "title": "First outcomes (19 Nov)",
+     "detail": "Six weeks of scoring with the scores hidden. Outcomes for the first two weeks are in, so "
+               "monitoring has data."},
+    {"key": "live", "title": "Scores live on Medicine 4B (4 Dec)",
+     "detail": "Nurses trained and scores on since 4 Nov. The covering nurses reviewed earlier patients. "
+               "Today's discharges wait for the day shift."},
+    {"key": "drift", "title": "Drift at Maple Harbour General (13 Jan)",
+     "detail": "As scores live, plus Maple Harbour General scoring with the scores hidden since 5 Oct. From "
+               "14 Dec its patients are older with more transfers, and diagnosis fields often arrive missing. "
+               "Drift alerts open."},
 ]
-NOTE = "Demo starting point"
+NOTE = "Saved point"
 
 
 def _restore_defaults(db, title: str) -> None:
@@ -50,6 +52,20 @@ def _nurses_trained(db, site: Site, hour: int) -> None:
         db.add(TrainingResult(user_id=u.id, quiz_pct=90.0, confidence_pct=85.0, passed=True,
                               answers={"note": NOTE}, created_hour=hour))
     db.commit()
+
+
+def _assign_calls_to(engine, name: str, n: int) -> None:
+    """Give the oldest open calls to one nurse, so her own list has work in it. She logs them herself."""
+    with engine.session_factory() as db:
+        hour, run = engine.state()["hour"], engine.state()["run_number"]
+        calls = db.scalars(select(Review).join(Prediction, Review.prediction_id == Prediction.id)
+                           .join(Encounter, Prediction.encounter_id == Encounter.id)
+                           .where(Encounter.run_number == run, Review.follow_up_type.is_not(None),
+                                  Review.removed_hour.is_(None), Review.follow_up_done_hour > hour)
+                           .order_by(Review.created_hour).limit(n)).all()
+        for review in calls:
+            review.assigned_to, review.follow_up_done_hour = name, None
+        db.commit()
 
 
 def load(engine, key: str, user=None) -> dict:
@@ -89,15 +105,16 @@ def load(engine, key: str, user=None) -> dict:
                    commit=False)
         db.commit()
         settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": True}}},
-                                    f"{NOTE}: the simulated nurse reviews flags", sim_hour=hour)
+                                    f"{NOTE}: covering nurses review patients", sim_hour=hour)
     if key == "live":
         engine.jump_to_day(60)
-        # Today's discharges wait for staff: the simulated nurse stops at midnight
+        # Today's discharges wait for the day shift: the covering nurses stop at midnight
         with engine.session_factory() as db:
             settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": False}}},
                                         f"{NOTE}: staff review today's discharges by hand",
                                         sim_hour=engine.state()["hour"])
         engine.advance(MIDDAY)
+        _assign_calls_to(engine, "Priya Raman", 2)
         return spec
     engine.jump_to_day(70)
     with engine.session_factory() as db:

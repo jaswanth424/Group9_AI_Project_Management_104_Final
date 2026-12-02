@@ -14,6 +14,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .. import incidents, settings_svc
+from ..dates import into_window
 from ..audit import log_action
 from ..clinical_context import SUGGESTED_PRIORITY
 from ..models import (Concern, Encounter, Explanation, FaultInjection, Incident, Outcome, PoolRow, Prediction,
@@ -315,26 +316,32 @@ class SimulationEngine:
         pending = db.scalars(select(Prediction).join(Encounter, Prediction.encounter_id == Encounter.id)
                              .where(Prediction.shown.is_(True), Prediction.scored_hour + delay <= h1,
                                     Encounter.unit_id.in_(live_units), Prediction.id.not_in(reviewed))).all()
+        count = 0
         for pred in pending:
+            # The covering nurse works the day shift: reviews fall between 07:00 and 19:00
+            at = into_window(pred.scored_hour + delay, 7, 19)
+            if at > h1:
+                continue
+            count += 1
             rng = np.random.default_rng([state.seed, state.run_number, pred.encounter_id])
             agrees = rng.random() < agree_rate
             done = None
             if agrees and pred.band == "High":
                 decision, ftype, reason = "follow_up", str(rng.choice(clinical["follow_up_types"])), None
-                # Most simulated calls are made within two days, the rest up to five days late
+                # Most calls are made within two days, the rest up to five days late, in office hours
                 late = rng.random() >= 0.9
-                done = pred.scored_hour + delay + int(rng.integers(49, 120) if late else rng.integers(12, 48))
+                done = into_window(at + int(rng.integers(49, 120) if late else rng.integers(12, 48)), 8, 18)
             elif agrees:
                 decision, ftype, reason = "no_follow_up", None, None
             else:
                 decision, ftype, reason = "disagree", None, str(rng.choice(clinical["disagree_reasons"]))
             db.add(Review(prediction_id=pred.id, user_id=None, role="simulated", decision=decision,
                           follow_up_type=ftype, disagree_reason=reason, simulated=True,
-                          note="Simulated clinician (auto-reviewer)" if reason == "Other" else None,
-                          follow_up_done_hour=done, created_hour=pred.scored_hour + delay,
+                          note="Reviewed by the covering nurse" if reason == "Other" else None,
+                          follow_up_done_hour=done, created_hour=at,
                           priority=SUGGESTED_PRIORITY[pred.band],
                           assigned_to="Care coordinator team" if decision == "follow_up" else None))
-        return len(pending)
+        return count
 
     # ---- automatic alerts -----------------------------------------------------------------
     def _automatic_alerts(self, h0: int, h1: int) -> None:

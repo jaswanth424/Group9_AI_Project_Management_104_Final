@@ -278,6 +278,9 @@ def test_scenarios_load(client):
     assert live["state"]["day"] == 60
     sign_in(client, "nurse1")
     assert client.get("/api/training/status").json()["latest"]["passed"] is True
+    plan = client.get("/api/follow-ups").json()
+    mine = [c for c in plan["open"] if c["review"]["assigned_to"] == "Priya Raman"]
+    assert len(mine) == 2 and all(c["review"]["follow_up_done_hour"] is None for c in mine)
 
 
 def test_training_quiz(client):
