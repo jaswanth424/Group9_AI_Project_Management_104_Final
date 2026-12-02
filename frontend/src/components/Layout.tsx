@@ -72,7 +72,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         </span>
         <span className="leading-tight">
           <span className="block text-[17px] font-semibold tracking-tight text-white">Readmission Risk</span>
-          <span className="block text-xs text-[#a9c2b6]">Discharge dashboard</span>
+          <span className="block text-xs text-[#a9c2b6]">Diabetes discharges</span>
         </span>
       </Link>
 

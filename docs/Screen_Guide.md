@@ -1,6 +1,6 @@
 # Screen Guide: Readmission Risk Dashboard
 
-This guide describes each screen of the Readmission Risk dashboard at Cedar Valley Hospital, in the order people use them. It can be used in the project submission. The hospital, staff and patients are fictional. Patients come from the held-out test set of the Diabetes 130-US dataset, with made-up names, record numbers and rooms.
+This guide describes each screen of the Readmission Risk dashboard at Cedar Valley Hospital, in the order people use them. The dashboard is only for adults with diabetes going home. The model was built on patients with diabetes, so it scores no one else. It can be used in the project submission. The hospital, staff and patients are fictional. Patients come from the held-out test set of the Diabetes 130-US dataset, with made-up names, record numbers and rooms.
 
 Two kinds of staff use the dashboard:
 
@@ -69,7 +69,7 @@ Dates are always in the past. The hospital clock cannot run beyond the present d
     - "No extra follow-up".
     - "Disagree with score": a reason is required, and the nurse can still arrange follow-up.
 - After saving, "Next patient to review" opens the next pending patient.
-- **Enter a discharge by hand** (button at the top): for a patient who went home but is missing from the record feed, for example while the feed is down. The nurse types the name, the MRN and the record fields the model uses, grouped as on the patient record. Each field starts at the most common value for adults, and the nurse ticks that they checked the details against the record. "Score and add to queue" scores the patient at once and opens them in the queue, tagged "Entered by hand". The entry is in the audit log under the nurse's name. Ages under 20 and newborn admissions are not offered, because these are adult wards.
+- **Enter a discharge by hand** (button at the top): for a patient with diabetes who went home but is missing from the record feed, for example while the feed is down. The nurse types the name, the MRN and the record fields the model uses, grouped as on the patient record. Each field starts at the most common value for adults, and the nurse ticks two boxes: that the patient has a diagnosis of diabetes in their record, and that they checked the details against the record. Without the diabetes box the entry cannot be saved. "Score and add to queue" scores the patient at once and opens them in the queue, tagged "Entered by hand". The entry is in the audit log under the nurse's name. Ages under 20 and newborn admissions are not offered, because these are adult wards.
 
 ### When patients are scored
 

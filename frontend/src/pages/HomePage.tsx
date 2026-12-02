@@ -10,7 +10,7 @@ const MODE: Record<string, { title: string; text: string; icon: typeof Radio; bo
   silent: { title: "Scores hidden", tag: "bg-slate-100 text-slate-700", icon: EyeOff, box: "border-slate-200 bg-white",
     text: "Scores are recorded but not shown. Give every patient the usual discharge care." },
   live: { title: "Scores on", tag: "bg-mint text-forest", icon: Radio, box: "border-brand-100 bg-mint-soft",
-    text: "Each discharge shows a risk band and the main reasons. Review each patient and decide on follow-up." },
+    text: "Each patient with diabetes going home shows a risk band and the main reasons. Review each one and decide on follow-up." },
   paused: { title: "Scores paused", tag: "bg-white text-amber-800", icon: PauseCircle, box: "border-amber-200 bg-[#fbf4e2]",
     text: "Scores are not shown for now. Give every patient the usual discharge care." },
 };

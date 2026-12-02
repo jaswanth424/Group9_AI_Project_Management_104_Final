@@ -146,7 +146,7 @@ export default function WorklistPage() {
     <div className="space-y-6">
       <PageHeader
         title="Discharge overview"
-        subtitle={<>{unit.site}, {unit.name}. See who is going home, review the flagged patients first, and plan the follow-up calls.</>}
+        subtitle={<>{unit.site}, {unit.name}. See which patients with diabetes are going home, review the flagged ones first, and plan the follow-up calls.</>}
         actions={<>
           {!me?.site_id && <SiteSelect value={siteId ?? unit.site_id} onChange={(v) => { setSiteId(v); setParams({}); }} />}
           {data.can_review && (

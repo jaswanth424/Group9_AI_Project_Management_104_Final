@@ -1,7 +1,8 @@
 """Entering a discharge by hand, for when the feed from the hospital record system is down.
 
-The nurse types the record fields the model needs. The discharge is scored at once with the
-settings in force and joins the unit's queue like any other. It has no outcome in the held-out
+The nurse types the record fields the model needs and confirms the patient has diabetes, because the
+model was built only on patients with diabetes. The discharge is scored at once with the settings in
+force and joins the unit's queue like any other. It has no outcome in the held-out
 data, so it never counts toward the monitoring measures.
 """
 
@@ -90,6 +91,7 @@ def form(request: Request, db: Session = Depends(get_db), user: User = Depends(r
 class ManualBody(BaseModel):
     name: str = Field(min_length=3, max_length=120)
     mrn: str = Field(min_length=3, max_length=20)
+    has_diabetes: bool = False
     inputs: dict[str, str | int | float]
 
 
@@ -120,6 +122,9 @@ def _clean(bundle, inputs: dict) -> dict:
 def enter(body: ManualBody, request: Request, db: Session = Depends(get_db),
           user: User = Depends(require(P.review_record))):
     engine = request.app.state.engine
+    if not body.has_diabetes:
+        raise HTTPException(422, "Only patients with diabetes can be scored. The model was built on patients "
+                                 "with diabetes and gives no valid score for anyone else.")
     record = _clean(request.app.state.bundle, body.inputs)
     sid = resolve_site(db, user, None)
     unit = db.scalars(select(Unit).where(Unit.site_id == sid)).first()

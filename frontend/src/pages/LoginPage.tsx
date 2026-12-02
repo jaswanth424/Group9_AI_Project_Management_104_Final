@@ -47,7 +47,7 @@ export default function LoginPage() {
           </span>
           <span className="leading-tight">
             <span className="block text-lg font-semibold text-white">Readmission Risk</span>
-            <span className="block text-xs text-[#a9c2b6]">Discharge dashboard</span>
+            <span className="block text-xs text-[#a9c2b6]">Diabetes discharges</span>
           </span>
         </div>
         <div className="my-10 max-w-md lg:my-0">

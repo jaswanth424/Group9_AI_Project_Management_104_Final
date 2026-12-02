@@ -43,7 +43,8 @@ def test_entered_discharge_is_scored_and_joins_the_queue(app, client):
     sign_in(client, "nurse1")
     inputs = _filled(client.get("/api/manual-discharge/form").json())
     inputs["number_inpatient"] = 3
-    r = client.post("/api/manual-discharge", json={"name": "Test Patient", "mrn": "CV-1234567", "inputs": inputs})
+    r = client.post("/api/manual-discharge", json={"name": "Test Patient", "mrn": "CV-1234567", "has_diabetes": True,
+                                                    "inputs": inputs})
     assert r.status_code == 200, r.text
     new_id = r.json()["id"]
     rows = client.get("/api/worklist").json()["rows"]
@@ -63,13 +64,13 @@ def test_bad_entries_are_refused(client):
     _go_live(client)
     sign_in(client, "nurse1")
     inputs = _filled(client.get("/api/manual-discharge/form").json())
-    body = {"name": "Test Patient", "mrn": "CV-1234567"}
+    body = {"name": "Test Patient", "mrn": "CV-1234567", "has_diabetes": True}
     assert client.post("/api/manual-discharge", json={**body, "inputs": {**inputs, "age": "[0-10)"}}).status_code == 422
     assert client.post("/api/manual-discharge", json={**body, "inputs": {**inputs, "time_in_hospital": -1}}).status_code == 422
     missing = dict(inputs)
     missing.pop("insulin")
     assert client.post("/api/manual-discharge", json={**body, "inputs": missing}).status_code == 422
-    assert client.post("/api/manual-discharge", json={"name": "", "mrn": "CV-1", "inputs": inputs}).status_code == 422
+    assert client.post("/api/manual-discharge", json={"name": "", "mrn": "CV-1", "has_diabetes": True, "inputs": inputs}).status_code == 422
     sign_in(client, "admin")
     assert client.post("/api/manual-discharge", json={**body, "inputs": inputs}).status_code == 403
 
@@ -79,10 +80,24 @@ def test_hand_entries_get_no_made_up_outcome(app, client):
     sign_in(client, "nurse1")
     inputs = _filled(client.get("/api/manual-discharge/form").json())
     new_id = client.post("/api/manual-discharge", json={"name": "Test Patient", "mrn": "CV-1234567",
-                                                        "inputs": inputs}).json()["id"]
+                                                        "has_diabetes": True, "inputs": inputs}).json()["id"]
     sign_in(client, "admin")
     day = client.get("/api/sim/state").json()["day"]
     assert client.post("/api/sim/jump", json={"day": day + 32}).status_code == 200
     with app.state.session_factory() as db:
         assert db.get(Encounter, new_id).source_row == -1
         assert db.scalars(select(Outcome).where(Outcome.encounter_id == new_id)).first() is None
+
+
+def test_only_patients_with_diabetes_can_be_entered(client):
+    _go_live(client)
+    sign_in(client, "nurse1")
+    inputs = _filled(client.get("/api/manual-discharge/form").json())
+    body = {"name": "Test Patient", "mrn": "CV-1234567", "inputs": inputs}
+    for extra in ({}, {"has_diabetes": False}):
+        r = client.post("/api/manual-discharge", json={**body, **extra})
+        assert r.status_code == 422, (extra, r.text)
+    r = client.post("/api/manual-discharge", json={**body, "has_diabetes": False})
+    assert "diabetes" in r.json()["detail"]
+    rows = client.get("/api/worklist").json()["rows"]
+    assert not any(x.get("manual") for x in rows)

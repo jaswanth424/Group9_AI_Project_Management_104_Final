@@ -50,7 +50,7 @@ Account: Priya Raman. Screen: Overview, then Discharge overview.
 3. Click a patient. The summary shows the room, attending physician, the band and score (not a chance of readmission), why this patient ranks here, facts from the record and points to confirm before discharge.
 4. Choose "Disagree with score" and try to save without a reason. It cannot be saved. Pick a reason and save. A nurse who disagrees can still arrange follow-up.
 5. Press "Next patient to review". On a High patient, choose "Arrange follow-up". Set the priority, the follow-up type and who makes the call. Save. The count next to Discharge overview drops by one.
-6. Back on the Discharge overview, press "Enter a discharge by hand". Explain that this is for a patient missing from the record feed. Type a name and MRN, set "Inpatient stays in the past year" to 4, tick the check box and press "Score and add to queue". The patient opens in the queue with a band, a score, the reasons and the "Entered by hand" tag.
+6. Back on the Discharge overview, press "Enter a discharge by hand". Explain that this is for a patient with diabetes missing from the record feed. Type a name and MRN, set "Inpatient stays in the past year" to 4, tick both check boxes (diabetes in the record, details checked) and press "Score and add to queue". The patient opens in the queue with a band, a score, the reasons and the "Entered by hand" tag.
 7. Open the Follow-up plan and pick "Assigned to me". Press "Log call" and choose "No answer". The call stays open and shows the attempt. Log it again and choose "Reached the patient". It moves to the done list.
 
 ## 6. A Critical concern (1.5 minutes)

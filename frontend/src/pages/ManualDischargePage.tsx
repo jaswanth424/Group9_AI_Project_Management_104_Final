@@ -22,6 +22,7 @@ export default function ManualDischargePage() {
   const [mrn, setMrn] = useState("");
   const [values, setValues] = useState<Record<string, string | number>>({});
   const [checked, setChecked] = useState(false);
+  const [diabetes, setDiabetes] = useState(false);
 
   useEffect(() => {
     if (data && !Object.keys(values).length) {
@@ -35,12 +36,12 @@ export default function ManualDischargePage() {
   if (isLoading) return <Loading />;
   if (error || !data) return <Note tone="danger">{errorText(error)}</Note>;
   const set = (k: string, v: string | number) => setValues((old) => ({ ...old, [k]: v }));
-  const ready = name.trim().length >= 3 && mrn.trim().length >= 3 && checked && !act.isPending;
+  const ready = name.trim().length >= 3 && mrn.trim().length >= 3 && diabetes && checked && !act.isPending;
 
   return (
-    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ready) act.mutate({ path: "/api/manual-discharge", body: { name: name.trim(), mrn: mrn.trim(), inputs: values } }); }}>
+    <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); if (ready) act.mutate({ path: "/api/manual-discharge", body: { name: name.trim(), mrn: mrn.trim(), has_diabetes: diabetes, inputs: values } }); }}>
       <PageHeader title="Enter a discharge by hand"
-        subtitle={<>{data.unit.site}, {data.unit.name}. Use this when a patient who went home is missing from the record feed. The patient is scored as soon as you save and joins the discharge queue.</>} />
+        subtitle={<>{data.unit.site}, {data.unit.name}. Use this when a patient with diabetes who went home is missing from the record feed. The patient is scored as soon as you save and joins the discharge queue. Only patients with diabetes can be scored.</>} />
 
       {!data.unit.feed_active && (
         <Note tone="warn" icon={PlugZap}>The record feed for {data.unit.name} is off. Discharges will not arrive on their own until it is back.</Note>
@@ -83,6 +84,10 @@ export default function ManualDischargePage() {
             <div className="space-y-3 text-sm leading-relaxed text-slate-700">
               <p className="flex gap-2"><ClipboardPen className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden />Each field starts at the most common value for adults on medical wards. Check every field against the patient's record and change what differs.</p>
               <p>The score uses the settings in force now. The entry is marked "Entered by hand" in the queue and recorded in the audit log under your name.</p>
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-3">
+                <input type="checkbox" className="mt-0.5 accent-brand-700" checked={diabetes} onChange={(e) => setDiabetes(e.target.checked)} />
+                <span>The patient has a diagnosis of diabetes in their record.</span>
+              </label>
               <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-3">
                 <input type="checkbox" className="mt-0.5 accent-brand-700" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
                 <span>I have checked these details against the patient's record.</span>

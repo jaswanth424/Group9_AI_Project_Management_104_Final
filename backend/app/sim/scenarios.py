@@ -14,7 +14,7 @@ from ..models import Encounter, Prediction, Review, Site, Unit
 
 SCENARIOS = [
     {"key": "day0", "title": "Pilot start (3 Oct)",
-     "detail": "Medicine 4B at Cedar Valley starts scoring every discharge with the scores hidden. Nurses see "
+     "detail": "Medicine 4B at Cedar Valley starts scoring every adult with diabetes going home, with the scores hidden. Nurses see "
                "their patients but no scores."},
     {"key": "day45", "title": "First outcomes (17 Nov)",
      "detail": "Six weeks of scoring with the scores hidden. Outcomes for the first two weeks are in, so "

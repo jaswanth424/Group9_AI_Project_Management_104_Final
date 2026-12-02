@@ -130,7 +130,7 @@ function Units() {
               {u.mode !== "paused" && (
                 <button className="btn-secondary" onClick={() => open(u.mode === "live"
                   ? { title: `Hide scores on ${u.name}`, detail: "Nurses on this unit stop seeing scores. Patients are still scored, so results can be checked.", confirm: "Hide scores", path: `/api/units/${u.id}/mode`, body: { mode: "silent" } }
-                  : { title: `Turn scores on for ${u.name}`, detail: "Nurses on this unit will see the risk score and band for each discharge.", confirm: "Turn scores on", path: `/api/units/${u.id}/mode`, body: { mode: "live" } })}>
+                  : { title: `Turn scores on for ${u.name}`, detail: "Nurses on this unit will see the risk score and band for each patient with diabetes going home.", confirm: "Turn scores on", path: `/api/units/${u.id}/mode`, body: { mode: "live" } })}>
                   {u.mode === "live" ? "Hide scores" : "Turn scores on"}
                 </button>)}
             </td>
