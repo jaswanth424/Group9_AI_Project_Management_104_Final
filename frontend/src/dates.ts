@@ -1,5 +1,5 @@
-/** Hospital dates. The clock counts hours from midnight on Monday 17 August 2026. */
-const START = Date.UTC(2026, 7, 17);
+/** Hospital dates. The clock counts hours from midnight on Saturday 3 October 2026. */
+const START = Date.UTC(2026, 9, 3);
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -9,24 +9,24 @@ function at(hour: number): Date {
 const time = (d: Date) => `${String(d.getUTCHours()).padStart(2, "0")}:00`;
 const dayMonth = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 
-/** "Fri 16 Oct 2026, 14:00" */
+/** "Wed 2 Dec 2026, 14:00" */
 export function clockLabel(hour: number): string {
   const d = at(hour);
   return `${DAYS[d.getUTCDay()]} ${dayMonth(d)} ${d.getUTCFullYear()}, ${time(d)}`;
 }
 
-/** "Fri 16 Oct, 14:00" */
+/** "Wed 2 Dec, 14:00" */
 export function shortClock(hour: number): string {
   const d = at(hour);
   return `${DAYS[d.getUTCDay()]} ${dayMonth(d)}, ${time(d)}`;
 }
 
-/** "16 Oct" for a day number. */
+/** "2 Dec" for a day number. */
 export function dayLabel(day: number): string {
   return dayMonth(at(day * 24));
 }
 
-/** "Fri 16 Oct" for a day number. */
+/** "Wed 2 Dec" for a day number. */
 export function weekdayLabel(day: number): string {
   const d = at(day * 24);
   return `${DAYS[d.getUTCDay()]} ${dayMonth(d)}`;

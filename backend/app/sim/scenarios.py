@@ -13,18 +13,18 @@ from ..audit import log_action
 from ..models import Encounter, Prediction, Review, Site, Unit
 
 SCENARIOS = [
-    {"key": "day0", "title": "Pilot start (17 Aug)",
+    {"key": "day0", "title": "Pilot start (3 Oct)",
      "detail": "Medicine 4B at Cedar Valley starts scoring every discharge with the scores hidden. Nurses see "
                "their patients but no scores."},
-    {"key": "day45", "title": "First outcomes (1 Oct)",
+    {"key": "day45", "title": "First outcomes (17 Nov)",
      "detail": "Six weeks of scoring with the scores hidden. Outcomes for the first two weeks are in, so "
                "monitoring has data."},
-    {"key": "live", "title": "Scores live on Medicine 4B (16 Oct)",
-     "detail": "Scores on since 16 Sep. The covering nurses reviewed earlier patients. "
+    {"key": "live", "title": "Scores live on Medicine 4B (2 Dec)",
+     "detail": "Scores on since 2 Nov. The covering nurses reviewed earlier patients. "
                "Today's discharges wait for the day shift."},
-    {"key": "drift", "title": "Drift at Maple Harbour General (25 Nov)",
-     "detail": "As scores live, plus Maple Harbour General scoring with the scores hidden since 17 Aug. From "
-               "26 Oct its patients are older with more transfers, and diagnosis fields often arrive missing. "
+    {"key": "drift", "title": "Drift at Maple Harbour General (2 Dec)",
+     "detail": "As scores live, plus Maple Harbour General scoring with the scores hidden since 3 Oct. From "
+               "2 Nov its patients are older with more transfers, and diagnosis fields often arrive missing. "
                "Drift alerts open."},
 ]
 
@@ -102,11 +102,11 @@ def load(engine, key: str, user=None) -> dict:
         engine.advance(MIDDAY - 7)
         _assign_calls_to(engine, "Priya Raman", 2)
         return spec
-    engine.jump_to_day(70)
+    # Maple Harbour's patients change from day 30, so by today it has 30 days of changed data
     with engine.session_factory() as db:
         site_id = db.scalars(select(Site).where(Site.code == "MH")).first().id
     engine.inject(site_id, "population_shift", None, {}, user=user)
     engine.inject(site_id, "missing_rise", None, {"rate": 0.35}, user=user)
-    engine.jump_to_day(100)
+    engine.jump_to_day(60)
     engine.advance(MIDDAY)
     return spec

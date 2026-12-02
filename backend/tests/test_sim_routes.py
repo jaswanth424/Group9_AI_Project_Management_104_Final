@@ -130,8 +130,8 @@ def test_clock_stops_at_the_present(client, monkeypatch):
 
 def test_saved_points_are_in_the_past(client):
     from app.dates import EPOCH
-    assert EPOCH.isoformat() == "2026-08-17"
+    assert EPOCH.isoformat() == "2026-10-03"
     sign_in(client, "admin")
     titles = [s["title"] for s in client.get("/api/sim/scenarios").json()]
-    assert titles == ["Pilot start (17 Aug)", "First outcomes (1 Oct)", "Scores live on Medicine 4B (16 Oct)",
-                      "Drift at Maple Harbour General (25 Nov)"]
+    assert titles == ["Pilot start (3 Oct)", "First outcomes (17 Nov)", "Scores live on Medicine 4B (2 Dec)",
+                      "Drift at Maple Harbour General (2 Dec)"]

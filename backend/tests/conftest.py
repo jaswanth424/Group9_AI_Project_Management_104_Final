@@ -26,3 +26,11 @@ def bundle(artifacts_dir):
 def holdout(artifacts_dir):
     from app.holdout import HoldoutStore
     return HoldoutStore(artifacts_dir / "holdout_test_cleaned.csv")
+
+
+@pytest.fixture(autouse=True)
+def _clock_not_tied_to_today(monkeypatch):
+    """The app stops its clock at the present day. Tests move the clock freely, so they do not
+    depend on the date they run. Tests of the limit itself set their own."""
+    import app.main
+    monkeypatch.setattr(app.main, "now_hour", lambda: 10_000 * 24)
