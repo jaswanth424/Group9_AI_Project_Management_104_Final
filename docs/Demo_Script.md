@@ -19,7 +19,7 @@ Say: the hospital wants to find adults with diabetes who are likely to be readmi
 
 Same account. Admin console, Data.
 
-1. Load "First outcomes (19 Nov)". Six weeks of scoring with the scores hidden.
+1. Load "First outcomes (1 Oct)". Six weeks of scoring with the scores hidden.
 2. Open Monitoring. Measures use only outcomes that have arrived. Each one shows its value, uncertainty range, validated baseline and both target sets.
 
 Account: Priya Raman (discharge nurse). Screen: Discharge overview.
@@ -31,20 +31,21 @@ Account: Priya Raman (discharge nurse). Screen: Discharge overview.
 Account: Daniel Brooks. Admin console, Decision threshold.
 
 1. The validation gate reads against both target sets. Recall and AUC miss the original targets, with the real values shown.
-2. Move the slider to 1.30 without applying. Recall, precision and share flagged change, and the gate shows the weight is outside the approved targets. Move it back.
+2. Move the slider to 1.30 without applying. Recall, precision and share flagged change, and the gate shows the weight is outside the approved targets. Move it back. The gate box is amber at 1.15: it passes the revised targets but not the original ones.
 
 ## 4. Scores on (1 minute)
 
 Same account. Admin console, Data.
 
-1. Load "Scores live on Medicine 4B (4 Dec)". The nurses passed training and the unit's scores were turned on on 4 Nov. The covering nurses reviewed earlier patients. It stops at 14:00 on Friday 4 December, with today's discharges waiting for the day shift.
-2. On the Units tab, Medicine 4B shows "Scores on". This is where the admin turns a unit's scores on, with a reason.
+1. Load "Scores live on Medicine 4B (16 Oct)". The nurses were briefed and the unit's scores were turned on on 16 Sep, after 30 days with the scores hidden. The covering nurses reviewed earlier patients. It stops at 14:00 on Friday 16 October, with today's discharges waiting for the day shift.
+2. On the Units tab, Medicine 4B shows "Scores on". This is where the admin turns a unit's scores on. A dialog asks for the reason.
+3. Open Overview. The cards show what needs attention, model health against both target sets, the units, recent changes and today's activity.
 
 ## 5. On the ward (3 minutes)
 
 Account: Priya Raman. Screen: Overview, then Discharge overview.
 
-1. The Overview is her shift page: today's reviews still to do (usually between 8 and 14), 2 calls assigned to her and any overdue calls.
+1. The Overview is her shift page: today's reviews still to do (usually between 8 and 14), the calls assigned to her and any overdue calls. Below that, the next patients to review, today on Medicine 4B, her calls and a short guide to the risk bands.
 2. On the Discharge overview, the cards show who is going home today, how many are in the High band, how many reviews are done and how many call slots are left.
 3. Click a patient. The summary shows the room, attending physician, the band and score (not a chance of readmission), why this patient ranks here, facts from the record and points to confirm before discharge.
 4. Choose "Disagree with score" and try to save without a reason. It cannot be saved. Pick a reason and save. A nurse who disagrees can still arrange follow-up.
@@ -62,11 +63,12 @@ Account: Priya Raman. Screen: Overview, then Discharge overview.
 Account: Daniel Brooks.
 
 1. Reports: the performance report (CSV or print to PDF) and the usage report (sign-ins, score views, reviews, override rate, concerns).
-2. Audit log: every step of this walkthrough is there, with time, user and role.
+2. Audit log: every step of this walkthrough is there as a plain sentence, with time, person and role. Filter by "Reviews and follow-up calls" to show only the review work.
+3. Settings history: each settings change reads as a sentence with the old and new value.
 
 ## Optional: drift at a second site (1 minute)
 
-Account: Daniel Brooks. Load "Drift at Maple Harbour General (13 Jan)". On Monitoring for Maple Harbour General, the missing-data and drift measures are red and incidents have opened.
+Account: Daniel Brooks. Load "Drift at Maple Harbour General (25 Nov)". On Monitoring for Maple Harbour General, the missing-data and drift measures are red and incidents have opened. Each incident names the inputs that changed, such as "Age band" or "Discharge destination".
 
 ## If something goes wrong
 

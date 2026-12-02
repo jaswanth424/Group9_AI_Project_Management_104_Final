@@ -7,7 +7,11 @@ Two kinds of staff use the dashboard:
 - **Discharge nurse** (Priya Raman, Tomas Lindqvist). Reviews each patient going home and makes the follow-up calls.
 - **System administrator** (Daniel Brooks). Runs the system, watches how the model performs and handles concerns.
 
-Every screen has a "Report a concern" button at the top and the hospital date and time in the top corner.
+Every screen shows the hospital date and time in the top corner. Nurses also have a "Report a concern" button at the top. The administrator does not, because concerns come to the administrator.
+
+The pilot ward is **Medicine 4B**: the general medicine ward on floor 4, wing B, at Cedar Valley Hospital. The side menu shows this under the care team.
+
+Dates are always in the past. The hospital clock cannot run beyond the present day.
 
 ## Sign-in
 
@@ -20,7 +24,7 @@ Every screen has a "Report a concern" button at the top and the hospital date an
 ### Overview (shift page)
 
 - **What it is for:** what the nurse needs to do now.
-- **Top line:** the date, the unit and the shift, for example "Fri 4 Dec, Medicine 4B, day shift, 07:00 to 19:00".
+- **Top line:** the date, the unit and the shift, for example "Fri 16 Oct, Medicine 4B, day shift, 07:00 to 19:00".
 - **Unit status tag:**
   - "Scores on": the risk band and reasons show for each patient.
   - "Scores hidden": scores are recorded but not shown.
@@ -29,6 +33,10 @@ Every screen has a "Report a concern" button at the top and the hospital date an
   - "Reviews to do today": today's discharges waiting for review.
   - "Calls assigned to me": open follow-up calls in the nurse's name.
   - "Overdue calls": calls open for more than 48 hours.
+- **Next to review:** today's discharges still waiting, High band first. Each row gives the room, the time the patient went home and the top reason.
+- **Today on Medicine 4B:** how many patients have gone home so far, call slots left, reviews done, and the spread of bands today.
+- **My calls:** open follow-up calls in the nurse's name and any overdue call.
+- **Reading the risk band:** what High, Moderate and Low mean, and that a Low band does not mean the patient is safe.
 - **My concerns:** concerns the nurse reported, with their status ("Waiting for triage", "Triaged, answer pending", "Answered").
 
 ### Discharge overview
@@ -67,33 +75,35 @@ Every screen has a "Report a concern" button at the top and the hospital date an
   - "No answer", "Left a message" and "Number not working" keep it open and count the attempt.
 - **Done or removed in the last 7 days:** calls finished or taken off the plan, with dates.
 
-### Training
-
-- **What it is for:** a 10-question check every nurse passes before seeing scores.
-
 ## System administrator
 
 ### Overview
 
-The unit status, links to every screen, and the daily checks in order.
+- **Needs attention:** open incidents (and how many are Critical), concerns to triage, overdue calls, and measures that are amber or red on Monitoring. Each card opens the screen that deals with it.
+- **Model health:** recall, ROC-AUC, lift and ROC-AUC drop over the last 30 days of arrived outcomes, against the revised and original targets.
+- **Units:** each unit with its score display and discharge feed.
+- **Recent changes:** score display, settings, incident and user changes in plain sentences.
+- **Today:** discharges, reviews, disagreements, sign-ins and score views today.
+- **Open incidents** and the **Daily checks**, in the order the administrator works through them.
 
 ### Monitoring
 
 - **What it is for:** how the model performs once outcomes arrive, 30 days after discharge.
-- **What it shows:** each measure with its value, uncertainty range and validated baseline against both target sets, the original project targets (80% recall, 0.75 AUC) and the revised targets in force. It also covers data drift, missing data, system speed and how often nurses disagree.
+- **What it shows:** each measure with its value, uncertainty range and test-set baseline against both target sets, the original project targets (80% recall, 0.75 AUC) and the revised targets in force (CR-001). It also covers data drift, missing data, system speed and how often nurses disagree.
+- **Measure names:** "early readmission" means readmitted within 30 days. In the dataset this class is called "<30". "Recall, early readmission" is the share of patients readmitted within 30 days that the model flagged. Higher is better for recall, precision, ROC-AUC and lift.
 
 ### Fairness
 
-Recall and flag rates by age group, sex and race, so no group is missed more than others.
+Recall and the share flagged by age band, sex and race (as recorded), so no group is missed more than others. Groups with fewer than 50 early readmissions are marked too small to judge, not hidden.
 
 ### Incidents
 
 - **What it is for:** concerns from nurses, incidents opened by monitoring, and pausing the scores.
-- **What happens:** a Critical concern opens an incident that needs the scores paused within 1 hour.
+- **What happens:** a Critical concern opens an incident that needs the scores paused within 1 hour. "Log an incident" asks for the site, the severity, a title and a description. Monitoring also opens incidents on its own for a feed outage, data drift or a rise in missing inputs, naming the inputs in plain words.
 
 ### Audit log
 
-Every action with the time, the user and their role. It can be searched and exported as CSV.
+Every action as a plain sentence, with the time, the person and their role, in the form "Reviewed (patient name): arrange follow-up, Call within 48 hours". Reviews by covering nurses are listed under their own names. It can be searched, filtered by type of activity (sign-in, records viewed, reviews and calls, concerns and incidents, and so on) and exported as CSV.
 
 ### Reports
 
@@ -101,24 +111,34 @@ A performance report and a usage report, as CSV or printed to PDF.
 
 ### Admin console
 
-Every change needs a reason and creates a new settings version.
+Every change needs a reason, typed into a dialog, and settings changes create a new settings version.
 
 | Tab | What it is for |
 |---|---|
 | Decision threshold | The decision weight for the early readmission class (1.15), with the validation gate and the trade-off between catching readmissions and flagging too many patients. |
-| Targets and rules | Monitoring limits and rules. |
+| Targets and rules | Monitoring limits and rules. Only rules the app acts on can be edited. |
 | Units | Turn a unit's scores on or hide them, start or stop a site's discharge feed, and set the daily follow-up capacity. |
 | Clinical options | Follow-up types and disagreement reasons the nurses pick from. |
-| Users and roles | Add, disable and reset users. |
+| Users and roles | Add users, change a role or site, disable an account and reset a password. Role, site and account changes ask for a reason. |
 | Data | The hospital clock (advance time, skip ahead), saved points to set up a presentation, covering nurse reviews for the other shifts, site faults and a load test for checking monitoring, and reset. |
 
 ### Settings history
 
-Every settings version, who made it, when and why.
+Every settings version, who made it, when and why. Each change reads as a sentence with the old and new value, for example "Decision weight for early readmission from 1.15 to 1.3".
 
 ### About this model
 
-What the score means, the model's results against both target sets, its limits and the model team.
+What the score means, how the risk band is set, the model's results against both target sets, its limits and the model team.
+
+**How the band is set.** The band is not a cut on the score. The model gives each patient a likelihood for each outcome: not readmitted, readmitted within 30 days, readmitted after 30 days. The likelihood of readmission within 30 days is multiplied by the decision weight (1.15), and the band follows whichever comes out largest. High means within 30 days is largest, Moderate means after 30 days, Low means not readmitted. The score is the likelihood of readmission within 30 days, times 100.
+
+With a weight of 1.15, no patient scoring under 30 can be High. Above 30 the band depends on the other two likelihoods, so the ranges overlap. On the held-out test set:
+
+| Band | Patients | Lowest score | Middle score | Highest score |
+|---|---|---|---|---|
+| High | 5,967 | 30 | 43 | 78 |
+| Moderate | 6,026 | 4 | 23 | 42 |
+| Low | 8,082 | 4 | 20 | 37 |
 
 ## Saved points for a presentation
 
@@ -126,7 +146,9 @@ Admin console, Data, Saved points:
 
 | Saved point | Hospital date | What it shows |
 |---|---|---|
-| Pilot start | Mon 5 Oct 2026 | Scores hidden. Nurses see patients but no scores. |
-| First outcomes | Thu 19 Nov 2026 | Six weeks of hidden scoring, so Monitoring has data. |
-| Scores live on Medicine 4B | Fri 4 Dec 2026, 14:00 | Scores on since 4 Nov. Today's discharges so far wait for review. Priya has 2 calls assigned to her. |
-| Drift at Maple Harbour General | Wed 13 Jan 2027, 14:00 | A second site whose patients changed. Drift alerts are open. |
+| Pilot start | Mon 17 Aug 2026 | Scores hidden. Nurses see patients but no scores. |
+| First outcomes | Thu 1 Oct 2026 | Six weeks of hidden scoring, so Monitoring has data. |
+| Scores live on Medicine 4B | Fri 16 Oct 2026, 14:00 | Scores on since 16 Sep. Today's discharges so far wait for review. Priya has calls assigned to her. |
+| Drift at Maple Harbour General | Wed 25 Nov 2026, 14:00 | A second site whose patients changed from 26 Oct. Drift alerts are open. |
+
+Only adults aged 20 and over are sent to the wards, because these are adult medical units.

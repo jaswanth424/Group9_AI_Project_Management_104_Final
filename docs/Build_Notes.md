@@ -41,14 +41,58 @@ Added after the owner shared concept images of a discharge dashboard.
 - The clinical lead keeps the full monitoring view for the unit. The team's role table in the brief and the labs should be updated to match. (Superseded on 1 Dec 2026: the clinical lead role was removed and the admin now has the monitoring view.)
 - Owner ruling, 29 Nov 2026: the discharge nurse also no longer sees "About this model", with its test results and targets. Physicians, case managers and every other role keep it. The discharge overview now says on its own that a Low band does not mean the patient is safe, since the nurse no longer reads that on the About page.
 
+## Presentation review (2 Dec 2026)
+
+The owner asked for an end-to-end review so the app can be shown as a production tool. These are the changes and the calls made.
+
+Owner requests:
+
+- The Training check is gone: its page, its menu item, its permission, its rules and its results table. Nurses who join are briefed by the clinical lead instead. The saved point reason says "All Medicine 4B nurses briefed".
+- Dates are never in the future. Day 0 is now Monday 17 August 2026. The live saved point is Friday 16 October 2026 at 14:00 and the drift saved point is Wednesday 25 November 2026. The hospital clock stops at the present day: playing stops there, and skipping past it is refused with "The clock cannot go past today."
+- "Medicine 4B" is the general medicine ward on floor 4, wing B. The side menu says so under the care team.
+- Both Overview pages now have useful cards. The nurse gets next to review, today on the unit, my calls and a band guide. The administrator gets what needs attention, model health, units, recent changes, today and open incidents, from a new `/api/overview` endpoint.
+- Admin pages use the full width. The fixed maximum widths that left uneven space on wide screens are gone.
+- The audit log reads as sentences, with the person's name and role, a filter by type of activity and a search over the sentences. The CSV keeps the codes and adds the sentence.
+- Measures say what they measure. "<30 recall" is now "Recall, early readmission", and Monitoring explains that higher is better.
+- The administrator has no "Report a concern" button, because concerns go to the administrator.
+
+Review fixes:
+
+- Settings history shows each change as a sentence with the old and new value, and the column is "Decision weight".
+- Drift and missing-input incidents name the inputs in plain words.
+- Unit, covering nurse and user changes ask for a reason in a dialog instead of a browser pop-up. Role, site and account changes on users now need a reason too, and it is logged.
+- "Log an incident" asks which site, instead of always using Cedar Valley.
+- Patients under 20 are left out of the ward feed, because the wards are adult medical units. The held-out file has 171 of them.
+- Fairness shows the share flagged for each group, and race values read plainly ("African American", "Unknown").
+- About shows how the band is set and that no score under 30 can be High at a weight of 1.15.
+- The gate box is amber when only the revised targets are met, and green only when the original targets are met.
+- Error messages are plain sentences. A form check names the field, and a lost connection says so.
+
+Rulings:
+
+- Ruling: the risk bands stay as the model's three-way decision and are explained, not replaced with score cutoffs. Cutoffs would change what the team validated. If wrong, a band could be described differently from how it is set.
+- Ruling: the Medicine 4B description is shown in the app only, not stored in the database. If wrong, a second ward would need its own line in the code.
+- Ruling: reviews by covering nurses are logged under the nurse's name with role "nurse". If wrong, the usage report would mix them with day shift reviews, but the database still marks them as simulated.
+- Ruling: usage counts people by username, not by account id, so covering nurses count. If wrong, the active user count is higher by up to three.
+- Ruling: the decision weight does not require an approval reference. The owner ruled out a second approver earlier. If wrong, the field is still there and still logged when given.
+- Ruling: About shows the build that is running when it is not the validated one. If wrong, the build name could confuse an audience, but hiding it would be less honest.
+- Ruling: rules the app does not act on (days hidden before going live, the global fairness target, and the response times for privacy incidents, Critical incidents and concerns) are no longer editable. Response times are fixed in the incident process. If wrong, the team loses a setting it expected, and it can be added back with the code that uses it.
+- Ruling: there is no in-app fallback for planning follow-up while scores are paused. When scores are paused, nurses use the hospital's usual discharge process, and the paused banner says so. If wrong, a nurse would plan follow-up outside the app for that time.
+- Ruling: turning scores on does not check days hidden or coverage. It stays a decision by the project lead with a recorded reason, and the evidence is on Monitoring. If wrong, a unit could go live early, but the audit log shows who did it and why.
+
+Deferred:
+
+- An idle sign-out timer for shared ward computers.
+- More columns in the discharge queue (top reason, length of stay, sex, destination) and a review-status filter.
+
 ## Real app look (2 Dec 2026)
 
 Owner ruling: the app should look and feel like the tool Cedar Valley's discharge nurses use each shift, not a simulation, a demo or a review app. No screen mentions simulation, demo, stand-in, fictional or training environment, including the sign-in page. The team documents still say what the app is.
 
-- Dates are real. Day 0 is Monday 5 October 2026, so the live saved point is Friday 4 December 2026 at 14:00. The clock still counts hours inside.
+- Dates are real. The clock still counts hours inside. (The dates moved on 2 Dec 2026. See the presentation review below.)
 - The red "Simulation only" banner, the stand-in strip and the model badge are gone from the top of every page. The tab title is "Readmission Risk | Cedar Valley Hospital".
 - The Simulation page left the side menu. Its parts are on a Data tab in the Admin console: Clock, Saved points, Covering nurse reviews, Site faults, Load test and Reset. The old address opens that tab.
-- Starting points are now saved points: "Pilot start (5 Oct)", "First outcomes (19 Nov)", "Scores live on Medicine 4B (4 Dec)" and "Drift at Maple Harbour General (13 Jan)".
+- Starting points are now saved points: "Pilot start (17 Aug)", "First outcomes (1 Oct)", "Scores live on Medicine 4B (16 Oct)" and "Drift at Maple Harbour General (25 Nov)".
 - The simulated clinician is now one of three covering nurses, Grace Okafor, Elif Demir and Hannah Cho, picked by the encounter number. They have no accounts. They review between 07:00 and 19:00 and make calls between 08:00 and 18:00. The database still marks their reviews as simulated, so the team's analysis can tell them apart.
 - In the live saved point, the two oldest open calls are assigned to Priya Raman, so her own list has work in it. She logs them herself.
 - The nurse's Overview is now a shift page: date, unit and shift, the unit's status tag, three "To do now" cards and her concerns. The tutorial and the list of screens are gone. The steps are in Screen_Guide.md instead.
@@ -61,7 +105,7 @@ Owner ruling: the app should look and feel like the tool Cedar Valley's discharg
 - The sign-in page lists "Recent on this workstation" for one-click sign-in, and the account menu just says "Sign out".
 - An older copy of the database keeps the old wording in past reviews, settings reasons and audit entries. After updating, load a saved point or start with `.\start.ps1 -Fresh` so none of it shows.
 - The Data tab's "Skip ahead" moves the clock forward by whole days and keeps the time of day.
-- In the live saved point the covering nurses work until 07:00 on 4 Dec, so patients who went home on the evening of 3 Dec are reviewed. Only today's discharges wait for the day shift. How many there are by 14:00 changes each time the saved point loads, because discharge times are drawn at random.
+- In the live saved point the covering nurses work until 07:00 on the last day, so patients who went home the evening before are reviewed. Only today's discharges wait for the day shift. How many there are by 14:00 changes each time the saved point loads, because discharge times are drawn at random.
 - Loading a saved point is logged after the reset, so it shows in the current run's audit log.
 - Date labels use fixed English day and month names, so they read the same on any computer.
 
