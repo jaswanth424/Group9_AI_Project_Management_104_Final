@@ -33,12 +33,12 @@ class ModelBundle:
     class_names: list[str]
     decision_weights: tuple[float, float, float]
     model_version: str
+    is_standin: bool
 
     @property
     def display_version(self) -> str:
         """The version people see. A build that is not the validated model shows as a pre-release."""
         return "readmit-lgbm-prerelease" if self.is_standin else self.model_version
-    is_standin: bool
 
 
 def load_bundle(path: Path) -> ModelBundle:

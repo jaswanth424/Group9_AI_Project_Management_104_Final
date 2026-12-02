@@ -44,7 +44,7 @@ Same account. Admin console, Data.
 
 Account: Priya Raman. Screen: Overview, then Discharge overview.
 
-1. The Overview is her shift page: 12 reviews to do today, 2 calls assigned to her and 1 overdue call.
+1. The Overview is her shift page: today's reviews still to do (usually between 8 and 14), 2 calls assigned to her and any overdue calls.
 2. On the Discharge overview, the cards show who is going home today, how many are in the High band, how many reviews are done and how many call slots are left.
 3. Click a patient. The summary shows the room, attending physician, the band and score (not a chance of readmission), why this patient ranks here, facts from the record and points to confirm before discharge.
 4. Choose "Disagree with score" and try to save without a reason. It cannot be saved. Pick a reason and save. A nurse who disagrees can still arrange follow-up.

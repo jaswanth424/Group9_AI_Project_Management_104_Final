@@ -6,7 +6,7 @@ import csv
 import io
 import json
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -49,6 +49,8 @@ def list_audit(action: str | None = None, user_id: int | None = None, q: str | N
         stmt = stmt.where(AuditLog.user_id == user_id)
     # The screen shows the current run, so dates read as one timeline. run=all gives every run.
     if run != "all":
+        if run and not run.isdigit():
+            raise HTTPException(400, "run must be a whole number or all")
         stmt = stmt.where(AuditLog.run_number == (int(run) if run else sim_position(db)[1]))
     if q:
         like = f"%{q}%"

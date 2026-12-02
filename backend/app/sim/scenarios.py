@@ -73,10 +73,12 @@ def load(engine, key: str, user=None) -> dict:
     if spec is None:
         raise ValueError(f"Unknown starting point: {key}")
     with engine.session_factory() as db:
-        log_action(db, user, "scenario.load", key, {"title": spec["title"]})
         _restore_defaults(db, spec["title"])
         _clear_training(db)
     engine.reset(user=user)
+    # Logged after the reset, so it sits in the run it starts
+    with engine.session_factory() as db:
+        log_action(db, user, "scenario.load", key, {"title": spec["title"]})
     if key == "day0":
         return spec
     if key == "day45":
@@ -108,12 +110,13 @@ def load(engine, key: str, user=None) -> dict:
                                     f"{NOTE}: covering nurses review patients", sim_hour=hour)
     if key == "live":
         engine.jump_to_day(60)
-        # Today's discharges wait for the day shift: the covering nurses stop at midnight
+        # The covering nurses finish the night's patients by 07:00. Today's discharges wait for the day shift.
+        engine.advance(7)
         with engine.session_factory() as db:
             settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": False}}},
                                         f"{NOTE}: staff review today's discharges by hand",
                                         sim_hour=engine.state()["hour"])
-        engine.advance(MIDDAY)
+        engine.advance(MIDDAY - 7)
         _assign_calls_to(engine, "Priya Raman", 2)
         return spec
     engine.jump_to_day(70)

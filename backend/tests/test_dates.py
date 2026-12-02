@@ -1,3 +1,5 @@
+import pytest
+
 from app.dates import clock_label, date_label, into_window
 from app.sim.names import covering_nurse
 
@@ -23,3 +25,21 @@ def test_into_window():
 def test_covering_nurse_is_stable():
     assert covering_nurse(3) == covering_nurse(3)
     assert {covering_nurse(i) for i in range(3)} == {"Grace Okafor", "Elif Demir", "Hannah Cho"}
+
+
+def test_labels_ignore_the_system_language():
+    import locale
+    old = locale.setlocale(locale.LC_TIME)
+    try:
+        for name in ("de_DE.UTF-8", "German_Germany.1252", "German"):
+            try:
+                locale.setlocale(locale.LC_TIME, name)
+                break
+            except locale.Error:
+                continue
+        else:
+            pytest.skip("no German locale on this machine")
+        assert clock_label(1454) == "Fri 4 Dec 2026, 14:00"
+        assert date_label(75) == "19 Dec"
+    finally:
+        locale.setlocale(locale.LC_TIME, old)

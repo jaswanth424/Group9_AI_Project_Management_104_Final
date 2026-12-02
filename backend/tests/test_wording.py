@@ -84,3 +84,7 @@ def test_covering_nurse_change_reads_plainly_in_the_audit_log(client):
     rows = client.get("/api/audit").json()
     assert _bad(rows) == []
     assert any(row["action"] == "data.settings" for row in rows)
+
+
+def test_api_title_is_plain(client):
+    assert client.get("/openapi.json").json()["info"]["title"] == "Readmission Risk"

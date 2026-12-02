@@ -379,10 +379,7 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact, next }: {
         )}
 
         <div>
-          <div className="mb-2.5 flex items-baseline justify-between gap-2">
-            <h4 className="text-[15px] font-semibold">From the record</h4>
-            <span className="text-xs text-slate-400">From the record</span>
-          </div>
+          <h4 className="mb-2.5 text-[15px] font-semibold">From the record</h4>
           <ul className="space-y-3">
             {p.facts.map((f) => {
               const I = FACT_ICON[f.icon] ?? History;

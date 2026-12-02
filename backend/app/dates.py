@@ -6,6 +6,9 @@ from datetime import date, datetime, timedelta
 
 EPOCH = date(2026, 10, 5)
 _START = datetime(EPOCH.year, EPOCH.month, EPOCH.day)
+# Fixed English names, so labels do not change with the computer's language
+_DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 def _at(hour: int) -> datetime:
@@ -15,13 +18,13 @@ def _at(hour: int) -> datetime:
 def clock_label(hour: int) -> str:
     """For example "Fri 4 Dec 2026, 14:00"."""
     t = _at(hour)
-    return f"{t:%a} {t.day} {t:%b %Y}, {t:%H}:00"
+    return f"{_DAYS[t.weekday()]} {t.day} {_MONTHS[t.month - 1]} {t.year}, {t.hour:02d}:00"
 
 
 def date_label(day: int) -> str:
     """For example "4 Dec"."""
     t = _at(int(day) * 24)
-    return f"{t.day} {t:%b}"
+    return f"{t.day} {_MONTHS[t.month - 1]}"
 
 
 def into_window(hour: int, start: int, end: int) -> int:

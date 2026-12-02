@@ -99,7 +99,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         yield
         await runner.stop()
 
-    app = FastAPI(title="Readmission Risk Simulation", lifespan=lifespan)
+    app = FastAPI(title="Readmission Risk", lifespan=lifespan)
     app.state.settings = settings
     app.state.session_factory = session_factory
     app.state.bundle = bundle

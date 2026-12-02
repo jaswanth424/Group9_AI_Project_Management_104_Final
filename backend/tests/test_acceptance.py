@@ -293,3 +293,16 @@ def test_training_quiz(client):
     assert res["passed"] and res["quiz_pct"] == 100
     low = client.post("/api/training/submit", json={"answers": answers, "confidence_pct": 50}).json()
     assert low["passed"] is False
+
+
+def test_live_point_leaves_no_earlier_patient_waiting(app, client):
+    sign_in(client, "admin")
+    client.post("/api/sim/scenarios/live")
+    from app.models import Encounter, Review
+    with app.state.session_factory() as db:
+        reviewed = select(Review.prediction_id)
+        waiting = (select(Prediction.scored_hour).join(Encounter, Prediction.encounter_id == Encounter.id)
+                   .where(Prediction.shown.is_(True), Prediction.id.not_in(reviewed)))
+        hours = list(db.scalars(waiting))
+    assert hours, "today's discharges should still wait for the day shift"
+    assert min(hours) >= 60 * 24

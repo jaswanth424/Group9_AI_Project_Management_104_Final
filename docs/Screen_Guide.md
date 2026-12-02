@@ -128,5 +128,5 @@ Admin console, Data, Saved points:
 |---|---|---|
 | Pilot start | Mon 5 Oct 2026 | Scores hidden. Nurses see patients but no scores. |
 | First outcomes | Thu 19 Nov 2026 | Six weeks of hidden scoring, so Monitoring has data. |
-| Scores live on Medicine 4B | Fri 4 Dec 2026, 14:00 | Scores on since 4 Nov. Today's 12 discharges wait for review. Priya has 2 calls assigned to her. |
+| Scores live on Medicine 4B | Fri 4 Dec 2026, 14:00 | Scores on since 4 Nov. Today's discharges so far wait for review. Priya has 2 calls assigned to her. |
 | Drift at Maple Harbour General | Wed 13 Jan 2027, 14:00 | A second site whose patients changed. Drift alerts are open. |

@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { Bars } from "../components/charts";
 import { Loading, Note, PageHeader, Section, SiteSelect, Stat, StatusPill, Tabs, downloadUrl, hourLabel, num, pct, pctPoints, useApi } from "../components/ui";
 import { dayFromIso, isoFromDay } from "../dates";
+import { count } from "../text";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = any;
@@ -38,7 +39,7 @@ function Performance() {
       </div>
       {!r ? <Loading /> : (
         <>
-          <div className="text-sm text-slate-600">{r.site}, discharges from {hourLabel(r.from_hour)} to {hourLabel(r.to_hour)}. Model {r.model_version}, weight {r.weight}. {r.n_discharges} discharges, {r.n_outcomes} outcomes arrived, {r.positives} early readmissions.</div>
+          <div className="text-sm text-slate-600">{r.site}, discharges from {hourLabel(r.from_hour)} to {hourLabel(r.to_hour)}. Model {r.model_version}, weight {r.weight}. {count(r.n_discharges, "discharge")}, {count(r.n_outcomes, "outcome")} arrived, {count(r.positives, "early readmission")}.</div>
           <Note tone="warn">{r.wording}</Note>
           {r.is_standin && <p className="text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
           {!r.enough && <Note>Not enough outcomes in this period for firm conclusions.</Note>}

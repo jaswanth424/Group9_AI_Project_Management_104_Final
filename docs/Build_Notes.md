@@ -61,6 +61,9 @@ Owner ruling: the app should look and feel like the tool Cedar Valley's discharg
 - The sign-in page lists "Recent on this workstation" for one-click sign-in, and the account menu just says "Sign out".
 - An older copy of the database keeps the old wording in past reviews, settings reasons and audit entries. After updating, load a saved point or start with `.\start.ps1 -Fresh` so none of it shows.
 - The Data tab's "Skip ahead" moves the clock forward by whole days and keeps the time of day.
+- In the live saved point the covering nurses work until 07:00 on 4 Dec, so patients who went home on the evening of 3 Dec are reviewed. Only today's discharges wait for the day shift. How many there are by 14:00 changes each time the saved point loads, because discharge times are drawn at random.
+- Loading a saved point is logged after the reset, so it shows in the current run's audit log.
+- Date labels use fixed English day and month names, so they read the same on any computer.
 
 ## Two roles only (1 Dec 2026)
 

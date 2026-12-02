@@ -44,3 +44,17 @@ def test_audit_defaults_to_current_run(client):
     assert any(r["run_number"] != run for r in every)
     history = client.get("/api/settings/history").json()
     assert history, "the version in force is always listed"
+
+
+def test_saved_point_load_shows_in_current_run(client):
+    sign_in(client, "admin")
+    client.post("/api/sim/scenarios/day0")
+    actions = [e["action"] for e in client.get("/api/audit").json()]
+    assert "scenario.load" in actions
+
+
+def test_audit_rejects_a_bad_run(client):
+    sign_in(client, "admin")
+    r = client.get("/api/audit", params={"run": "abc"})
+    assert r.status_code == 400
+    assert "run" in r.json()["detail"]
