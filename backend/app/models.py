@@ -250,15 +250,3 @@ class FaultInjection(Base):
     end_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = until ended
     params: Mapped[dict] = mapped_column(JSON, default=dict)
     ended_by_user: Mapped[bool] = mapped_column(Boolean, default=False)
-
-
-class TrainingResult(Base):
-    __tablename__ = "training_results"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    quiz_pct: Mapped[float] = mapped_column(Float)
-    confidence_pct: Mapped[float] = mapped_column(Float)
-    passed: Mapped[bool] = mapped_column(Boolean)
-    answers: Mapped[dict] = mapped_column(JSON, default=dict)
-    created_hour: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

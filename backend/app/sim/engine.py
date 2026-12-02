@@ -46,6 +46,8 @@ class SimulationEngine:
         self.holdout = holdout
         self.baseline = None  # set by the app, used for automatic drift alerts
         self.lock = threading.RLock()
+        # The latest hour the clock may reach, set by the app to the present moment. None means no limit.
+        self.limit_hour = None
         with self.session_factory() as db:
             if db.scalars(select(PoolRow).limit(1)).first() is None:
                 self._build_pools(db, self._state(db).seed)
@@ -145,8 +147,14 @@ class SimulationEngine:
                 state = self._state(db)
                 if not state.playing:
                     return None
-                speed = state.speed
-            return self.advance(speed)
+                speed, hour = state.speed, state.hour
+                limit = self.limit_hour() if self.limit_hour else None
+                if limit is not None and hour + speed >= limit:
+                    # The clock stops at the present, so no screen shows a date that has not happened yet
+                    state.playing = False
+                    db.commit()
+                    speed = limit - hour
+            return self.advance(speed) if speed > 0 else None
 
     def jump_to_day(self, day: int) -> dict:
         with self.lock:

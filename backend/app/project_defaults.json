@@ -58,9 +58,6 @@
     "critical_response_hours": 1,
     "concern_triage_business_days": 1,
     "concern_answer_business_days": 5,
-    "training_quiz_min_pct": 80,
-    "training_confidence_min_pct": 80,
-    "training_coverage_min_pct": 100,
     "workload_max_hours_per_week": 24,
     "budget_variance_report_pct": 10,
     "risk_scale": {"low": [1, 4], "moderate": [5, 9], "high": [10, 16], "critical": [17, 25]}

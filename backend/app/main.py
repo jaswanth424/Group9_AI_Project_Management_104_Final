@@ -17,6 +17,7 @@ from .audit import router as audit_router
 from .auth.routes import router as auth_router
 from .clinical_routes import router as clinical_router
 from .config import AppSettings
+from .dates import now_hour
 from .db import make_session_factory
 from .governance import ReferenceData
 from .holdout import HoldoutStore
@@ -26,7 +27,6 @@ from .models import ReferenceRun
 from .oversight_routes import router as oversight_router
 from .scoring.artifacts import check_versions, load_bundle
 from .scoring.reference import metrics_for, tradeoff_curve
-from .training import router as training_router
 from .scoring.scorer import Scorer
 from .seed import seed_database
 from .sim.engine import SimulationEngine
@@ -88,6 +88,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         seed_database(db, defaults, settings.seed)
         _ensure_reference_run(db, scorer, holdout, proba)
     engine = SimulationEngine(session_factory, scorer, holdout)
+    engine.limit_hour = now_hour
     baseline = _baseline(settings, bundle, defaults)
     engine.baseline = baseline
     runner = SimRunner(engine)
@@ -112,7 +113,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     app.state.load_test = None
 
     for router in (auth_router, audit_router, meta_router, sim_router, clinical_router, oversight_router,
-                   admin_router, training_router):
+                   admin_router):
         app.include_router(router)
 
     @app.get("/api/health")

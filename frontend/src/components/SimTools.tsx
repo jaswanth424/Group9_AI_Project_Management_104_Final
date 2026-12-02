@@ -12,7 +12,7 @@ export function SavedPoints() {
   if (!data) return <Loading />;
   return (
     <Section title="Saved points">
-      <p className="mb-3 text-sm text-slate-600">Each one clears the current data and the training results, then replays the steps up to that date through the same rules the screens use. Nothing in the audit log is removed.</p>
+      <p className="mb-3 text-sm text-slate-600">Each one clears the current data, then replays the steps up to that date through the same rules the screens use. Nothing in the audit log is removed.</p>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {data.map((s) => (
           <div key={s.key} className="flex flex-col rounded-md border border-slate-200 p-3">

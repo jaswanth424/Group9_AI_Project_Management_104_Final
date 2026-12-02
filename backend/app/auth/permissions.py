@@ -43,7 +43,6 @@ class Permission(StrEnum):
     worklist_view = "worklist.view"
     review_record = "review.record"
     concern_report = "concern.report"
-    training_take = "training.take"
     about_view = "about.view"
     # oversight
     monitoring_full = "monitoring.view_full"
@@ -68,14 +67,14 @@ class Permission(StrEnum):
 P = Permission
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
-    # The nurse sees the discharge overview, the follow-up plan, training and concern reporting. Model
+    # The nurse sees the discharge overview, the follow-up plan and concern reporting. Model
     # monitoring, fairness and the "About this model" page are not part of the job (owner rulings, 29 Nov 2026).
-    Role.nurse: frozenset({P.worklist_view, P.review_record, P.concern_report, P.training_take}),
+    Role.nurse: frozenset({P.worklist_view, P.review_record, P.concern_report}),
     # Runs everything else: the simulation, the model settings, monitoring, incidents and the score display
     # pause, concern triage, users, reports and the audit log. Views the clinical screens read-only and
     # records no clinical decision.
     Role.sys_admin: frozenset({
-        P.about_view, P.worklist_view, P.concern_report, P.monitoring_full, P.scores_pause, P.mode_switch,
+        P.about_view, P.worklist_view, P.monitoring_full, P.scores_pause, P.mode_switch,
         P.audit_view, P.incidents_view, P.incidents_manage, P.concerns_triage, P.threshold_change,
         P.rules_edit, P.sites_manage, P.sim_control, P.clinical_options_edit, P.users_manage,
         P.reports_performance, P.reports_usage, P.settings_history_view,

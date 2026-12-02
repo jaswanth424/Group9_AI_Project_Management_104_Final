@@ -13,12 +13,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .metrics import calibration, wilson
-from .models import Site, TrainingResult, User
 from .scoring.reference import metrics_for
 
 ORIGINAL = {"auc_min": 0.75, "recall_min": 0.80, "slope_range": (0.8, 1.2)}
-# Staff whose training counts at the pilot site
-CLINICAL_ROLES = {"nurse"}
 
 
 # ---- targets in force ---------------------------------------------------------------------------
@@ -115,28 +112,6 @@ def gate(db: Session, ref: ReferenceData, settings_data: dict, weight: float) ->
         "measures": rows, "n": m["n"], "is_standin": ref.is_standin,
         "note": None,
     }
-
-
-# ---- training ------------------------------------------------------------------------------------
-def training_status(db: Session, site_id: int, rules: dict) -> dict:
-    """The site's own nurses and whether each has passed the training check."""
-    if db.get(Site, site_id) is None:
-        return {"source": "app users", "total": 0, "trained": 0, "pct": 0.0, "users": []}
-    users = db.scalars(select(User).where(User.site_id == site_id, User.active.is_(True),
-                                          User.role.in_(CLINICAL_ROLES))).all()
-    passed = 0
-    rows = []
-    for u in users:
-        best = db.scalars(select(TrainingResult).where(TrainingResult.user_id == u.id)
-                          .order_by(TrainingResult.id.desc())).first()
-        ok = bool(best and best.passed)
-        passed += ok
-        rows.append({"user": u.display_name, "role": u.role, "passed": ok,
-                     "quiz_pct": best.quiz_pct if best else None,
-                     "confidence_pct": best.confidence_pct if best else None})
-    total = len(users)
-    return {"source": "app users", "total": total, "trained": passed,
-            "pct": passed / total * 100 if total else 0.0, "users": rows}
 
 
 def wilson_pct(k: int, n: int):

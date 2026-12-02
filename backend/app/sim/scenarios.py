@@ -1,6 +1,6 @@
 """Saved points (plan Section 5.5), so a presentation does not have to wait on the clock.
 
-Each one resets the data and the training results, then replays the steps through the same rules
+Each one resets the data, then replays the steps through the same rules
 the screens use. Steps are logged as the system, marked as a saved point.
 """
 
@@ -8,23 +8,23 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from .. import governance, settings_svc
+from .. import settings_svc
 from ..audit import log_action
-from ..models import Encounter, Prediction, Review, Site, TrainingResult, Unit, User
+from ..models import Encounter, Prediction, Review, Site, Unit
 
 SCENARIOS = [
-    {"key": "day0", "title": "Pilot start (5 Oct)",
+    {"key": "day0", "title": "Pilot start (17 Aug)",
      "detail": "Medicine 4B at Cedar Valley starts scoring every discharge with the scores hidden. Nurses see "
                "their patients but no scores."},
-    {"key": "day45", "title": "First outcomes (19 Nov)",
+    {"key": "day45", "title": "First outcomes (1 Oct)",
      "detail": "Six weeks of scoring with the scores hidden. Outcomes for the first two weeks are in, so "
                "monitoring has data."},
-    {"key": "live", "title": "Scores live on Medicine 4B (4 Dec)",
-     "detail": "Nurses trained and scores on since 4 Nov. The covering nurses reviewed earlier patients. "
+    {"key": "live", "title": "Scores live on Medicine 4B (16 Oct)",
+     "detail": "Scores on since 16 Sep. The covering nurses reviewed earlier patients. "
                "Today's discharges wait for the day shift."},
-    {"key": "drift", "title": "Drift at Maple Harbour General (13 Jan)",
-     "detail": "As scores live, plus Maple Harbour General scoring with the scores hidden since 5 Oct. From "
-               "14 Dec its patients are older with more transfers, and diagnosis fields often arrive missing. "
+    {"key": "drift", "title": "Drift at Maple Harbour General (25 Nov)",
+     "detail": "As scores live, plus Maple Harbour General scoring with the scores hidden since 17 Aug. From "
+               "26 Oct its patients are older with more transfers, and diagnosis fields often arrive missing. "
                "Drift alerts open."},
 ]
 NOTE = "Saved point"
@@ -38,20 +38,6 @@ def _restore_defaults(db, title: str) -> None:
 
 # Starting points stop at 14:00 so the day's discharges are on the worklist
 MIDDAY = 14
-
-
-def _clear_training(db) -> None:
-    for row in db.scalars(select(TrainingResult)):
-        db.delete(row)
-    db.commit()
-
-
-def _nurses_trained(db, site: Site, hour: int) -> None:
-    for u in db.scalars(select(User).where(User.site_id == site.id, User.active.is_(True),
-                                           User.role.in_(governance.CLINICAL_ROLES))):
-        db.add(TrainingResult(user_id=u.id, quiz_pct=90.0, confidence_pct=85.0, passed=True,
-                              answers={"note": NOTE}, created_hour=hour))
-    db.commit()
 
 
 def _assign_calls_to(engine, name: str, n: int) -> None:
@@ -74,7 +60,6 @@ def load(engine, key: str, user=None) -> dict:
         raise ValueError(f"Unknown starting point: {key}")
     with engine.session_factory() as db:
         _restore_defaults(db, spec["title"])
-        _clear_training(db)
     engine.reset(user=user)
     # Logged after the reset, so it sits in the run it starts
     with engine.session_factory() as db:
@@ -101,7 +86,6 @@ def load(engine, key: str, user=None) -> dict:
         pilot = db.get(Site, pilot.id)
         unit = db.scalars(select(Unit).where(Unit.site_id == pilot.id)).first()
         hour = engine.state()["hour"]
-        _nurses_trained(db, pilot, hour)
         unit.mode = "live"
         log_action(db, None, "unit.mode", f"unit {unit.id}", {"from": "silent", "to": "live", "reason": NOTE},
                    commit=False)

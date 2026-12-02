@@ -277,22 +277,24 @@ def test_scenarios_load(client):
     live = client.post("/api/sim/scenarios/live").json()
     assert live["state"]["day"] == 60
     sign_in(client, "nurse1")
-    assert client.get("/api/training/status").json()["latest"]["passed"] is True
     plan = client.get("/api/follow-ups").json()
     mine = [c for c in plan["open"] if c["review"]["assigned_to"] == "Priya Raman"]
     assert len(mine) == 2 and all(c["review"]["follow_up_done_hour"] is None for c in mine)
 
 
-def test_training_quiz(client):
+def test_training_check_is_gone(client):
     sign_in(client, "nurse2")
-    quiz = client.get("/api/training/quiz").json()
-    assert len(quiz["questions"]) == 10
-    from app.training import QUESTIONS
-    answers = {i: a for i, (_q, _o, a, _e) in enumerate(QUESTIONS)}
-    res = client.post("/api/training/submit", json={"answers": answers, "confidence_pct": 85}).json()
-    assert res["passed"] and res["quiz_pct"] == 100
-    low = client.post("/api/training/submit", json={"answers": answers, "confidence_pct": 50}).json()
-    assert low["passed"] is False
+    assert client.get("/api/training/quiz").status_code == 404
+    sign_in(client, "admin")
+    import json
+    settings = json.dumps(client.get("/api/admin/settings").json())
+    assert "training_quiz" not in settings and "training_coverage" not in settings
+
+
+def test_admin_cannot_report_a_concern(client):
+    sign_in(client, "admin")
+    r = client.post("/api/concerns", json={"category": "safety", "description": "x"})
+    assert r.status_code == 403
 
 
 def test_live_point_leaves_no_earlier_patient_waiting(app, client):

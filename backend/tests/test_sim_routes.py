@@ -112,3 +112,26 @@ def test_skip_ahead_keeps_the_time_of_day(app, client):
     r = client.post("/api/sim/jump", json={"days": 1})
     assert r.status_code == 200, r.text
     assert r.json()["state"]["hour"] == 24 + 14
+
+
+def test_clock_stops_at_the_present(client, monkeypatch):
+    sign_in(client, "admin")
+    engine = client.app.state.engine
+    monkeypatch.setattr(engine, "limit_hour", lambda: 5 * 24 + 10)
+    r = client.post("/api/sim/jump", json={"day": 6})
+    assert r.status_code == 422 and "today" in r.json()["detail"]
+    assert client.post("/api/sim/jump", json={"day": 5}).status_code == 200
+    client.post("/api/sim/speed", json={"hours_per_second": 72})
+    client.post("/api/sim/play")
+    engine.tick()
+    state = engine.state()
+    assert state["hour"] == 5 * 24 + 10 and state["playing"] is False
+
+
+def test_saved_points_are_in_the_past(client):
+    from app.dates import EPOCH
+    assert EPOCH.isoformat() == "2026-08-17"
+    sign_in(client, "admin")
+    titles = [s["title"] for s in client.get("/api/sim/scenarios").json()]
+    assert titles == ["Pilot start (17 Aug)", "First outcomes (1 Oct)", "Scores live on Medicine 4B (16 Oct)",
+                      "Drift at Maple Harbour General (25 Nov)"]

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..audit import log_action
-from ..dates import date_label
+from ..dates import clock_label, date_label
 from ..auth.deps import get_db, require, require_any
 from ..auth.permissions import Permission
 from ..models import FaultInjection, Site, User
@@ -78,6 +78,15 @@ def jump(body: JumpBody, request: Request, db: Session = Depends(get_db), user: 
         if body.days is not None:
             if body.days < 1:
                 raise ValueError("Skip at least one day.")
+            target = engine.state()["hour"] + body.days * 24
+        elif body.day is not None:
+            target = body.day * 24
+        else:
+            target = None
+        limit = engine.limit_hour() if engine.limit_hour else None
+        if target is not None and limit is not None and target > limit:
+            raise ValueError(f"The clock cannot go past today. The latest time is {clock_label(limit)}.")
+        if body.days is not None:
             counts = engine.advance(body.days * 24)
         elif body.day is not None:
             counts = engine.jump_to_day(body.day)

@@ -31,7 +31,6 @@ PROTECTED_ROUTES = [
     ("GET", "/api/whatif", None, [P.threshold_change]),
     ("GET", "/api/incidents", None, [P.incidents_view]),
     ("GET", "/api/settings/history", None, [P.settings_history_view]),
-    ("GET", "/api/training/quiz", None, [P.training_take]),
     ("GET", "/api/admin/threshold", None, [P.threshold_change]),
     ("GET", "/api/admin/settings", None, [P.rules_edit, P.sim_control, P.clinical_options_edit]),
     ("GET", "/api/admin/users", None, [P.users_manage]),
@@ -83,4 +82,9 @@ def test_two_roles_only():
 
 
 def test_nurse_sees_only_the_ward_screens():
-    assert ROLE_PERMISSIONS[Role.nurse] == {P.worklist_view, P.review_record, P.concern_report, P.training_take}
+    assert ROLE_PERMISSIONS[Role.nurse] == {P.worklist_view, P.review_record, P.concern_report}
+
+
+def test_admin_receives_concerns_but_does_not_report_them():
+    assert P.concerns_triage in ROLE_PERMISSIONS[Role.sys_admin]
+    assert P.concern_report not in ROLE_PERMISSIONS[Role.sys_admin]

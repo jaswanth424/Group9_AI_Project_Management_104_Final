@@ -14,14 +14,12 @@ import MonitoringPage from "./pages/MonitoringPage";
 import PatientPage from "./pages/PatientPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsHistoryPage from "./pages/SettingsHistoryPage";
-import TrainingPage from "./pages/TrainingPage";
 import WorklistPage from "./pages/WorklistPage";
 
 const PAGES: Record<string, JSX.Element> = {
   "/": <HomePage />,
   "/worklist": <WorklistPage />,
   "/follow-ups": <FollowUpsPage />,
-  "/training": <TrainingPage />,
   "/monitoring": <MonitoringPage />,
   "/fairness": <FairnessPage />,
   "/incidents": <IncidentsPage />,

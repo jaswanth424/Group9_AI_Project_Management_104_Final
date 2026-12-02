@@ -81,8 +81,7 @@ const RULE_LABELS: Record<string, string> = {
   psi_max: "PSI limit for key predictors", feed_failure_high_hours: "Feed failure that is High severity (hours)",
   override_rate_change_points: "Override rate change that is flagged (points)", privacy_pause_hours: "Privacy incident pause within (hours)",
   critical_response_hours: "Critical response within (hours)", concern_triage_business_days: "Concern triage within (business days)",
-  concern_answer_business_days: "Concern answer within (business days)", training_quiz_min_pct: "Training quiz pass mark (%)",
-  training_confidence_min_pct: "Training confidence minimum (%)", training_coverage_min_pct: "Pilot users trained, minimum (%)",
+  concern_answer_business_days: "Concern answer within (business days)",
   alert_volume_tolerance_points: "Alert volume tolerance around the expected share (points)", over_reliance_agree_pct: "Agreement rate that warns of over-reliance (%)",
 };
 

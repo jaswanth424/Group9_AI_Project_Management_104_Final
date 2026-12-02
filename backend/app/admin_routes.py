@@ -36,8 +36,7 @@ EDITABLE_RULES = {
     "fairness_global_target_gap_points", "fairness_global_block_gap_points", "min_group_size",
     "auroc_drop_trigger", "psi_max", "feed_failure_high_hours", "override_rate_change_points",
     "privacy_pause_hours", "critical_response_hours", "concern_triage_business_days",
-    "concern_answer_business_days", "training_quiz_min_pct", "training_confidence_min_pct",
-    "training_coverage_min_pct", "alert_volume_tolerance_points", "over_reliance_agree_pct",
+    "concern_answer_business_days", "alert_volume_tolerance_points", "over_reliance_agree_pct",
 }
 
 

@@ -5,14 +5,15 @@ from app.sim.names import covering_nurse
 
 
 def test_clock_label():
-    assert clock_label(0) == "Mon 5 Oct 2026, 00:00"
-    assert clock_label(60 * 24 + 14) == "Fri 4 Dec 2026, 14:00"
-    assert clock_label(88 * 24) == "Fri 1 Jan 2027, 00:00"
+    assert clock_label(0) == "Mon 17 Aug 2026, 00:00"
+    assert clock_label(60 * 24 + 14) == "Fri 16 Oct 2026, 14:00"
+    assert clock_label(100 * 24 + 14) == "Wed 25 Nov 2026, 14:00"
+    assert clock_label(137 * 24) == "Fri 1 Jan 2027, 00:00"
 
 
 def test_date_label():
-    assert date_label(60) == "4 Dec"
-    assert date_label(87) == "31 Dec"
+    assert date_label(60) == "16 Oct"
+    assert date_label(136) == "31 Dec"
 
 
 def test_into_window():
@@ -39,7 +40,7 @@ def test_labels_ignore_the_system_language():
                 continue
         else:
             pytest.skip("no German locale on this machine")
-        assert clock_label(1454) == "Fri 4 Dec 2026, 14:00"
-        assert date_label(75) == "19 Dec"
+        assert clock_label(1454) == "Fri 16 Oct 2026, 14:00"
+        assert date_label(75) == "31 Oct"
     finally:
         locale.setlocale(locale.LC_TIME, old)
