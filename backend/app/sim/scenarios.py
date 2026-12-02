@@ -27,13 +27,12 @@ SCENARIOS = [
                "26 Oct its patients are older with more transfers, and diagnosis fields often arrive missing. "
                "Drift alerts open."},
 ]
-NOTE = "Saved point"
 
 
 def _restore_defaults(db, title: str) -> None:
     defaults = settings_svc.load_project_defaults()
     if settings_svc.get_active(db).data != defaults:
-        settings_svc.reset_to_defaults(db, None, f"{NOTE}: {title}")
+        settings_svc.reset_to_defaults(db, None, "Pilot settings as approved by the project team")
 
 
 # Starting points stop at 14:00 so the day's discharges are on the worklist
@@ -78,7 +77,7 @@ def load(engine, key: str, user=None) -> dict:
             mh_unit = db.scalars(select(Unit).where(Unit.site_id == rollout.id)).first()
             mh_unit.feed_active = True
             rollout.phase = 2
-            log_action(db, user, "site.update", f"site {rollout.id}", {"feed_active": True, "note": NOTE},
+            log_action(db, user, "site.update", f"site {rollout.id}", {"feed_active": True, "reason": "Maple Harbour General joins with scores hidden"},
                        commit=False)
             db.commit()
     engine.jump_to_day(30)
@@ -87,18 +86,18 @@ def load(engine, key: str, user=None) -> dict:
         unit = db.scalars(select(Unit).where(Unit.site_id == pilot.id)).first()
         hour = engine.state()["hour"]
         unit.mode = "live"
-        log_action(db, None, "unit.mode", f"unit {unit.id}", {"from": "silent", "to": "live", "reason": NOTE},
+        log_action(db, None, "unit.mode", f"unit {unit.id}", {"from": "silent", "to": "live", "reason": "All Medicine 4B nurses briefed. Scores on as planned after 30 days hidden"},
                    commit=False)
         db.commit()
         settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": True}}},
-                                    f"{NOTE}: covering nurses review patients", sim_hour=hour)
+                                    "Covering nurses review discharges on Medicine 4B", sim_hour=hour)
     if key == "live":
         engine.jump_to_day(60)
         # The covering nurses finish the night's patients by 07:00. Today's discharges wait for the day shift.
         engine.advance(7)
         with engine.session_factory() as db:
             settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": False}}},
-                                        f"{NOTE}: staff review today's discharges by hand",
+                                        "Day shift nurses review today's discharges",
                                         sim_hour=engine.state()["hour"])
         engine.advance(MIDDAY - 7)
         _assign_calls_to(engine, "Priya Raman", 2)

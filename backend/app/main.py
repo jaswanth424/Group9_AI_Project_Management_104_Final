@@ -25,6 +25,7 @@ from .meta_routes import router as meta_router
 from .metrics import Baseline
 from .models import ReferenceRun
 from .oversight_routes import router as oversight_router
+from .overview_routes import router as overview_router
 from .scoring.artifacts import check_versions, load_bundle
 from .scoring.reference import metrics_for, tradeoff_curve
 from .scoring.scorer import Scorer
@@ -113,7 +114,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     app.state.load_test = None
 
     for router in (auth_router, audit_router, meta_router, sim_router, clinical_router, oversight_router,
-                   admin_router):
+                   admin_router, overview_router):
         app.include_router(router)
 
     @app.get("/api/health")

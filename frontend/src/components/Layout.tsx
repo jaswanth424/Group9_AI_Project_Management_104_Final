@@ -21,6 +21,9 @@ export function useCareTeam() {
   return useQuery({ queryKey: ["care-team"], queryFn: () => api<CareTeam>("/api/care-team"), refetchInterval: 4000 });
 }
 
+/** What a ward name means, for people new to the hospital */
+const UNIT_NOTE: Record<string, string> = { "Medicine 4B": "General medicine ward, floor 4, wing B" };
+
 const MODE_STYLE: Record<string, string> = {
   silent: "bg-slate-100 text-slate-700 ring-slate-200",
   live: "bg-mint-soft text-brand-700 ring-brand-100",
@@ -30,7 +33,7 @@ const MODE_LABEL: Record<string, string> = { silent: "Scores hidden", live: "Sco
 
 export function ModeBadge({ mode }: { mode: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${MODE_STYLE[mode] ?? ""}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${MODE_STYLE[mode] ?? ""}`}>
       {MODE_LABEL[mode] ?? mode}
     </span>
   );
@@ -124,6 +127,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
               ))}
             </div>
             <div className="text-[13px] font-medium text-white">{team.unit}</div>
+            {UNIT_NOTE[team.unit] && <div className="text-xs text-[#a9c2b6]">{UNIT_NOTE[team.unit]}</div>}
             <div className="mt-1 flex items-center gap-1.5 text-xs text-[#a9c2b6]"><Clock className="h-3.5 w-3.5" aria-hidden />{team.shift}</div>
           </div>
         )}

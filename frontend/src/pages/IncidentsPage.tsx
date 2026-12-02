@@ -1,5 +1,6 @@
 import { AlertOctagon, PauseCircle, PlayCircle } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import { ModeBadge } from "../components/Layout";
 import { Empty, ErrorText, Loading, Modal, Note, PageHeader, Section, Tabs, hourLabel, useAction, useApi } from "../components/ui";
@@ -161,7 +162,8 @@ function NewIncident({ onClose }: { onClose: () => void }) {
 
 export default function IncidentsPage() {
   const { data, isLoading } = useApi<A>(["incidents"], "/api/incidents", 3000);
-  const [tab, setTab] = useState<"incidents" | "concerns">("incidents");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<"incidents" | "concerns">(params.get("tab") === "concerns" ? "concerns" : "incidents");
   const [adding, setAdding] = useState(false);
   if (isLoading || !data) return <Loading />;
   const open = data.incidents.filter((i: A) => i.status !== "resolved");
