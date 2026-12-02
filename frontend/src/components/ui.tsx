@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info, X, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { api } from "../api";
+import { shortClock } from "../dates";
 
 /* ---------- formatting ---------- */
 export const pct = (v: number | null | undefined, digits = 1) =>
@@ -14,7 +15,7 @@ export const signed = (v: number | null | undefined, digits = 3) =>
   v === null || v === undefined ? "n/a" : `${v > 0 ? "+" : ""}${v.toFixed(digits)}`;
 export function hourLabel(h: number | null | undefined): string {
   if (h === null || h === undefined) return "n/a";
-  return `Day ${Math.floor(h / 24)}, ${String(h % 24).padStart(2, "0")}:00`;
+  return shortClock(h);
 }
 export function fmtValue(v: number | null | undefined, format: string): string {
   if (format === "pct") return pct(v);

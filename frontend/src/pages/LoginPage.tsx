@@ -1,13 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, HeartPulse, LogIn } from "lucide-react";
+import { ArrowRight, Building2, HeartPulse, LogIn } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api, ApiError, type DemoAccount, type Me } from "../api";
 import { useAuth } from "../auth";
 
-const GROUPS: { title: string; roles: string[] }[] = [
-  { title: "On the ward", roles: ["nurse"] },
-  { title: "Running the system", roles: ["sys_admin"] },
-];
 
 function initials(name: string) {
   return name.replace("Dr. ", "").split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase();
@@ -57,12 +53,12 @@ export default function LoginPage() {
         <div className="my-10 max-w-md lg:my-0">
           <h1 className="text-[34px] font-semibold leading-[1.15] tracking-tight text-white lg:text-[42px]">Plan the right follow-up for patients going home.</h1>
           <p className="mt-4 text-[15px] leading-relaxed text-[#c4d6cc]">
-            A simulation of the Group 9 early readmission dashboard for adults with diabetes at Cedar Valley Hospital.
-            The model ranks who may be readmitted within 30 days and shows why. A clinician makes every decision.
+            For adults with diabetes leaving hospital. The dashboard ranks who may come back within 30 days and shows
+            why, so the discharge team can plan follow-up calls. The nurse decides.
           </p>
         </div>
-        <div role="note" className="inline-flex items-center gap-2 self-start rounded-lg bg-risk-high-bg px-3 py-2 text-sm font-medium text-risk-high">
-          <AlertTriangle className="h-4 w-4" aria-hidden />Simulation only. Not for clinical use.
+        <div className="inline-flex items-center gap-2 self-start text-sm text-[#a9c2b6]">
+          <Building2 className="h-4 w-4" aria-hidden />Cedar Valley Hospital
         </div>
       </aside>
 
@@ -70,39 +66,28 @@ export default function LoginPage() {
         <div className="w-full max-w-xl">
           {accounts.length > 0 && (
             <section>
-              <h2 className="text-[22px] font-semibold text-slate-900">Choose a demo account</h2>
-              <p className="mt-1 text-sm text-slate-500">One click signs in. Each role sees different screens. All people and patients are fictional.</p>
-              <div className="mt-6 space-y-5">
-                {GROUPS.map((g) => {
-                  const list = accounts.filter((a) => g.roles.includes(a.role));
-                  if (!list.length) return null;
-                  return (
-                    <div key={g.title}>
-                      <div className="mb-2 text-[13px] text-slate-500">{g.title}</div>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {list.map((a) => (
-                          <button key={a.username} disabled={busy}
-                            onClick={() => void run(() => api<Me>("/api/auth/quick-signin", { method: "POST", body: { username: a.username } }))}
-                            className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition-colors hover:border-brand-300 hover:bg-mint-soft disabled:opacity-60">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600 group-hover:bg-white">{initials(a.display_name)}</span>
-                            <span className="min-w-0 flex-1 leading-tight">
-                              <span className="block truncate text-sm font-medium text-slate-900">{a.display_name}</span>
-                              <span className="block truncate text-xs text-slate-500">{a.role_label}{a.site_name ? `, ${a.site_name}` : ""}</span>
-                            </span>
-                            <ArrowRight className="h-4 w-4 text-slate-300 group-hover:text-brand-600" aria-hidden />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
+              <h2 className="text-[22px] font-semibold text-slate-900">Recent on this workstation</h2>
+              <p className="mt-1 text-sm text-slate-500">Choose your name to sign in.</p>
+              <div className="mt-6 grid gap-2 sm:grid-cols-2">
+                {accounts.map((a) => (
+                  <button key={a.username} disabled={busy}
+                    onClick={() => void run(() => api<Me>("/api/auth/quick-signin", { method: "POST", body: { username: a.username } }))}
+                    className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition-colors hover:border-brand-300 hover:bg-mint-soft disabled:opacity-60">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600 group-hover:bg-white">{initials(a.display_name)}</span>
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block truncate text-sm font-medium text-slate-900">{a.display_name}</span>
+                      <span className="block truncate text-xs text-slate-500">{a.role_label}{a.site_name ? `, ${a.site_name}` : ""}</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-slate-300 group-hover:text-brand-600" aria-hidden />
+                  </button>
+                ))}
               </div>
             </section>
           )}
 
           <form onSubmit={submit} className={`card space-y-4 p-6 ${accounts.length ? "mt-8" : ""}`}>
             <div>
-              <h2 className="text-[16px] font-semibold">Sign in with a password</h2>
+              <h2 className="text-[16px] font-semibold">Sign in with your hospital account</h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>

@@ -14,7 +14,6 @@ import MonitoringPage from "./pages/MonitoringPage";
 import PatientPage from "./pages/PatientPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsHistoryPage from "./pages/SettingsHistoryPage";
-import SimulationPage from "./pages/SimulationPage";
 import TrainingPage from "./pages/TrainingPage";
 import WorklistPage from "./pages/WorklistPage";
 
@@ -28,7 +27,6 @@ const PAGES: Record<string, JSX.Element> = {
   "/incidents": <IncidentsPage />,
   "/audit": <AuditPage />,
   "/reports": <ReportsPage />,
-  "/simulation": <SimulationPage />,
   "/admin": <AdminPage />,
   "/settings-history": <SettingsHistoryPage />,
   "/about": <AboutPage />,
@@ -37,7 +35,7 @@ const PAGES: Record<string, JSX.Element> = {
 function Guard({ anyOf, children }: { anyOf: string[]; children: JSX.Element }) {
   const { can } = useAuth();
   if (anyOf.length && !can(...anyOf)) {
-    return <div className="card p-8 text-sm text-slate-600">Your role does not have access to this page. Sign out and pick another demo account to see it.</div>;
+    return <div className="card p-8 text-sm text-slate-600">Your account does not have access to this page.</div>;
   }
   return children;
 }
@@ -60,6 +58,7 @@ export default function App() {
         {NAV_ITEMS.map((item) => (
           <Route key={item.path} path={item.path} element={<Guard anyOf={item.anyOf}>{PAGES[item.path]}</Guard>} />
         ))}
+        <Route path="/simulation" element={<Navigate to="/admin?tab=data" replace />} />
         <Route path="/patients/:id" element={<Guard anyOf={["worklist.view"]}><PatientPage /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

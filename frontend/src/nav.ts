@@ -11,7 +11,6 @@ import {
   ScrollText,
   Settings2,
   ShieldAlert,
-  Timer,
   Users,
 } from "lucide-react";
 
@@ -34,10 +33,9 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/monitoring", label: "Monitoring", icon: Activity, section: "Oversight", anyOf: ["monitoring.view_full"], blurb: "Model results against targets, drift, data quality and system health." },
   { path: "/fairness", label: "Fairness", icon: Users, section: "Oversight", anyOf: ["monitoring.view_full"], blurb: "Recall and flag rates by age, sex and race." },
   { path: "/incidents", label: "Incidents", icon: ShieldAlert, section: "Oversight", anyOf: ["incidents.view"], blurb: "Concerns, incidents and the score display pause." },
-  { path: "/audit", label: "Audit log", icon: ScrollText, section: "Oversight", anyOf: ["audit.view"], blurb: "Every action with user, role and simulated time." },
+  { path: "/audit", label: "Audit log", icon: ScrollText, section: "Oversight", anyOf: ["audit.view"], blurb: "Every action with user, role and time." },
   { path: "/reports", label: "Reports", icon: BarChart3, section: "Administration", anyOf: ["reports.performance", "reports.usage"], blurb: "Performance and usage reports, as CSV or PDF." },
-  { path: "/simulation", label: "Simulation", icon: Timer, section: "Administration", anyOf: ["sim.control"], blurb: "The hospital clock, starting points and fault injection." },
-  { path: "/admin", label: "Admin console", icon: Settings2, section: "Administration", anyOf: ["threshold.change", "rules.edit", "users.manage"], blurb: "Decision weight, rules, units, users and load test." },
+  { path: "/admin", label: "Admin console", icon: Settings2, section: "Administration", anyOf: ["threshold.change", "rules.edit", "users.manage"], blurb: "Decision weight, rules, units, users and data." },
   { path: "/settings-history", label: "Settings history", icon: FileClock, section: "Administration", anyOf: ["settings_history.view"], blurb: "Every settings version and who made it." },
   { path: "/about", label: "About this model", icon: Info, section: "General", anyOf: ["about.view"], blurb: "What the model does, its results and its limits." },
 ];

@@ -1,3 +1,4 @@
+import { clockLabel } from "./dates";
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -47,9 +48,7 @@ export interface SimState {
 }
 
 export interface Status {
-  banner: string;
   advisory: string;
-  standin_warning: string | null;
   model_version: string;
   is_standin: boolean;
   settings_version: number;
@@ -82,5 +81,5 @@ export interface SiteSummary {
 }
 
 export function simClock(s: SimState): string {
-  return `Day ${s.day}, ${String(s.hour_of_day).padStart(2, "0")}:00`;
+  return clockLabel(s.hour);
 }

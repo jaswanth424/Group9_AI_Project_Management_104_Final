@@ -5,6 +5,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
+import { shortClock, whenLabel } from "../dates";
 import { Avatar, ErrorText, Loading, Modal, Note, PriorityText, Tip, hourLabel, useAction, useApi } from "./ui";
 
 export interface PatientReview {
@@ -115,14 +116,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function dischargeLabel(h: number, nowHour?: number): string {
-  const day = Math.floor(h / 24);
-  const time = `${String(h % 24).padStart(2, "0")}:00`;
-  if (nowHour !== undefined) {
-    const today = Math.floor(nowHour / 24);
-    if (day === today) return `Today, ${time}`;
-    if (day === today - 1) return `Yesterday, ${time}`;
-  }
-  return `Day ${day}, ${time}`;
+  return nowHour === undefined ? shortClock(h) : whenLabel(h, nowHour);
 }
 
 /* ---------- review form and recorded review ---------- */

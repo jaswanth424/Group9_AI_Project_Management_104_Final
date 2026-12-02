@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Building2, CalendarClock, ChevronRight, Clock, HeartPulse, Info, LogOut, Menu, X } from "lucide-react";
+import { Building2, CalendarClock, ChevronRight, Clock, HeartPulse, Info, LogOut, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { api, type Status } from "../api";
+import { clockLabel } from "../dates";
 import { useAuth } from "../auth";
 import { SECTIONS, crumbs, visibleNav } from "../nav";
 import { ConcernButton } from "./Concern";
@@ -40,7 +41,7 @@ function initialsOf(name: string | undefined): string {
 }
 
 const SIDE_MODE: Record<string, string> = {
-  silent: "Silent pilot", live: "Live scores", paused: "Display paused",
+  silent: "Scores hidden", live: "Scores on", paused: "Scores paused",
 };
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -153,7 +154,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
               </div>
               <button disabled={leaving} onClick={() => { setLeaving(true); void signOut(); }}
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-slate-100 disabled:opacity-60">
-                <LogOut className="h-4 w-4" aria-hidden />{leaving ? "Signing out" : "Sign out and switch account"}
+                <LogOut className="h-4 w-4" aria-hidden />{leaving ? "Signing out" : "Sign out"}
               </button>
             </div>
           )}
@@ -169,13 +170,6 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   const trail = crumbs(pathname);
   return (
     <header className="bg-white">
-      <div role="note" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 bg-risk-high-bg px-4 py-1.5 text-xs font-medium text-risk-high">
-        <span className="inline-flex items-center gap-1.5">
-          <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-          {status?.banner ?? "Simulation only. Not for clinical use."}
-        </span>
-        {status?.standin_warning && <span className="rounded bg-risk-high px-1.5 py-px text-white">{status.standin_warning}</span>}
-      </div>
       <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-3 md:px-8 print:hidden">
         <button className="btn-ghost md:hidden" onClick={onMenu} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
         <ol className="flex min-w-0 items-center gap-2 text-sm text-slate-500">
@@ -189,15 +183,10 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
         <div className="ml-auto flex items-center gap-2.5">
           {status && (
             <>
-              <span className="hidden items-center gap-1.5 rounded-lg border border-brand-100 bg-mint-soft px-2.5 py-1.5 text-xs font-medium text-brand-700 lg:inline-flex"
-                title={`Model ${status.model_version}, settings version ${status.settings_version}`}>
-                Model {status.model_version}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700" title="Simulated hospital time">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700" title="Hospital time">
                 <CalendarClock className="h-3.5 w-3.5 text-slate-500" aria-hidden />
-                <span className="whitespace-nowrap tabular-nums">Day {status.sim.day}, {String(status.sim.hour_of_day).padStart(2, "0")}:00</span>
-                {status.sim.playing && <span className="ml-0.5 h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" title="Clock running" />}
-              </span>
+                <span className="whitespace-nowrap tabular-nums">{clockLabel(status.sim.hour)}</span>
+                              </span>
             </>
           )}
           <ConcernButton compact />

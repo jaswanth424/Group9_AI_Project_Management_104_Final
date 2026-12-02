@@ -21,9 +21,9 @@ describe("visibleNav", () => {
   });
 
   it("shows the admin console to the system administrator", () => {
-    expect(labels(["threshold.change", "sim.control"])).toEqual(
-      expect.arrayContaining(["Admin console", "Simulation"]),
-    );
+    const admin = labels(["threshold.change", "sim.control"]);
+    expect(admin).toContain("Admin console");
+    expect(admin).not.toContain("Simulation");
   });
 
   it("builds breadcrumbs", () => {

@@ -1,0 +1,42 @@
+/** Hospital dates. The clock counts hours from midnight on Monday 5 October 2026. */
+const START = Date.UTC(2026, 9, 5);
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function at(hour: number): Date {
+  return new Date(START + hour * 3600_000);
+}
+const time = (d: Date) => `${String(d.getUTCHours()).padStart(2, "0")}:00`;
+const dayMonth = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+
+/** "Fri 4 Dec 2026, 14:00" */
+export function clockLabel(hour: number): string {
+  const d = at(hour);
+  return `${DAYS[d.getUTCDay()]} ${dayMonth(d)} ${d.getUTCFullYear()}, ${time(d)}`;
+}
+
+/** "Fri 4 Dec, 14:00" */
+export function shortClock(hour: number): string {
+  const d = at(hour);
+  return `${DAYS[d.getUTCDay()]} ${dayMonth(d)}, ${time(d)}`;
+}
+
+/** "4 Dec" for a day number. */
+export function dayLabel(day: number): string {
+  return dayMonth(at(day * 24));
+}
+
+/** "Fri 4 Dec" for a day number. */
+export function weekdayLabel(day: number): string {
+  const d = at(day * 24);
+  return `${DAYS[d.getUTCDay()]} ${dayMonth(d)}`;
+}
+
+/** "Today, 09:00", "Yesterday, 20:00", otherwise "Wed 2 Dec, 09:00". */
+export function whenLabel(hour: number, nowHour: number): string {
+  const day = Math.floor(hour / 24);
+  const today = Math.floor(nowHour / 24);
+  if (day === today) return `Today, ${time(at(hour))}`;
+  if (day === today - 1) return `Yesterday, ${time(at(hour))}`;
+  return shortClock(hour);
+}
