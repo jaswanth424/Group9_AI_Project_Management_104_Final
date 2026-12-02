@@ -4,13 +4,6 @@
   "accounts": [
     {"username": "nurse1", "display_name": "Priya Raman", "role": "nurse", "site": "CV"},
     {"username": "nurse2", "display_name": "Tomas Lindqvist", "role": "nurse", "site": "CV"},
-    {"username": "physician", "display_name": "Dr. Helen Marchetti", "role": "physician", "site": "CV"},
-    {"username": "casemanager", "display_name": "Kofi Mensah", "role": "case_manager", "site": "CV"},
-    {"username": "clinlead", "display_name": "Dr. Sarah Whitfield", "role": "clinical_lead", "site": "CV"},
-    {"username": "privacy", "display_name": "Laurent Gagnon", "role": "privacy_officer", "site": "CV"},
-    {"username": "datasci", "display_name": "Mei Lin Zhao", "role": "data_scientist", "site": null},
-    {"username": "mlops", "display_name": "Arjun Patel", "role": "mlops", "site": null},
-    {"username": "sponsor", "display_name": "Grace Adeyemi", "role": "pm_sponsor", "site": null},
     {"username": "admin", "display_name": "Daniel Brooks", "role": "sys_admin", "site": null}
   ]
 }

@@ -20,7 +20,7 @@ from . import governance, monitoring as mon, settings_svc
 from .audit import log_action
 from .auth.deps import get_db, require, require_any
 from .auth.passwords import hash_password
-from .auth.permissions import ROLE_LABELS, SITE_BOUND, Permission, Role, has
+from .auth.permissions import ROLE_LABELS, SITE_BOUND, Permission, Role, has, role_label
 from .common import ctx, now, site_names
 from .metrics import calibration, model_measures
 from .models import AuditLog, Concern, SettingsVersion, Site, Unit, User
@@ -188,7 +188,9 @@ def set_clinical(body: ClinicalBody, db: Session = Depends(get_db),
 
 
 class UnitBody(BaseModel):
-    follow_up_capacity: int = Field(ge=0, le=100)
+    follow_up_capacity: int | None = Field(default=None, ge=0, le=100)
+    # Starts or stops the simulated discharge feed at a site (this used to be on the rollout page)
+    feed_active: bool | None = None
     reason: str = Field(min_length=3, max_length=500)
 
 
@@ -197,10 +199,15 @@ def set_unit(unit_id: int, body: UnitBody, db: Session = Depends(get_db), user: 
     unit = db.get(Unit, unit_id)
     if unit is None:
         raise HTTPException(404, "No such unit")
-    old = unit.follow_up_capacity
-    unit.follow_up_capacity = body.follow_up_capacity
-    log_action(db, user, "unit.capacity", f"unit {unit_id}",
-               {"from": old, "to": body.follow_up_capacity, "reason": body.reason}, commit=False)
+    if body.follow_up_capacity is not None:
+        old = unit.follow_up_capacity
+        unit.follow_up_capacity = body.follow_up_capacity
+        log_action(db, user, "unit.capacity", f"unit {unit_id}",
+                   {"from": old, "to": body.follow_up_capacity, "reason": body.reason}, commit=False)
+    if body.feed_active is not None and body.feed_active != unit.feed_active:
+        unit.feed_active = body.feed_active
+        log_action(db, user, "site.update", f"site {unit.site_id}",
+                   {"feed_active": body.feed_active, "reason": body.reason}, commit=False)
     db.commit()
     return {"ok": True}
 
@@ -208,7 +215,7 @@ def set_unit(unit_id: int, body: UnitBody, db: Session = Depends(get_db), user: 
 # ---- users and roles ----------------------------------------------------------------------------
 def _user_dict(u: User, names: dict[int, str]) -> dict:
     return {"id": u.id, "username": u.username, "display_name": u.display_name, "role": u.role,
-            "role_label": ROLE_LABELS[Role(u.role)], "site_id": u.site_id, "site": names.get(u.site_id),
+            "role_label": role_label(u.role), "site_id": u.site_id, "site": names.get(u.site_id),
             "active": u.active}
 
 
@@ -321,7 +328,7 @@ def _period(db: Session, from_day: int | None, to_day: int | None) -> tuple[int,
 @router.get("/reports/performance")
 def performance_report(request: Request, site_id: int | None = None, from_day: int | None = None,
                        to_day: int | None = None, format: str = "json", db: Session = Depends(get_db),
-                       user: User = Depends(require_any(P.reports_performance, P.reports_performance_summary))):
+                       user: User = Depends(require(P.reports_performance))):
     c = ctx(db, request)
     lo, hi = _period(db, from_day, to_day)
     df = mon.encounter_frame(db, c.run, site_id)
@@ -382,7 +389,7 @@ def performance_report(request: Request, site_id: int | None = None, from_day: i
 
 @router.get("/reports/usage")
 def usage_report(request: Request, from_day: int | None = None, to_day: int | None = None, format: str = "json",
-                 db: Session = Depends(get_db), user: User = Depends(require_any(P.reports_usage, P.reports_usage_summary))):
+                 db: Session = Depends(get_db), user: User = Depends(require(P.reports_usage))):
     c = ctx(db, request)
     lo, hi = _period(db, from_day, to_day)
     logs = db.scalars(select(AuditLog).where(AuditLog.run_number == c.run, AuditLog.sim_hour >= lo,
@@ -391,8 +398,7 @@ def usage_report(request: Request, from_day: int | None = None, to_day: int | No
     for a in logs:
         if a.role == "system":
             continue
-        r = by_role.setdefault(a.role, {"role": a.role, "role_label": ROLE_LABELS.get(Role(a.role), a.role)
-                                        if a.role in Role.__members__ else a.role,
+        r = by_role.setdefault(a.role, {"role": a.role, "role_label": role_label(a.role),
                                         "sign_ins": 0, "users": set(), "actions": 0, "score_views": 0})
         r["actions"] += 1
         r["users"].add(a.user_id)

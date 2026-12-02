@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .auth.passwords import hash_password
+from .auth.permissions import Role
 from .models import SimState, Site, Unit, User
 
 ACCOUNTS_FILE = Path(__file__).with_name("seed_accounts.json")
@@ -21,6 +22,18 @@ SITES = [
     ("Prairie Ridge Health Centre", "PR", "Canada", "Manitoba", 0, False, "Internal Medicine"),
     ("Kilbrennan University Hospital", "KU", "Ireland", "", 0, False, "Acute Medical Unit"),
 ]
+
+
+def retire_old_roles(db: Session) -> None:
+    """Owner ruling, 1 Dec 2026: only discharge nurses and the system administrator use the platform.
+    Accounts with a removed role in an older database are switched off, not deleted, so the audit log
+    and past reviews keep their names."""
+    current = [r.value for r in Role]
+    old = db.scalars(select(User).where(User.role.not_in(current), User.active.is_(True))).all()
+    for u in old:
+        u.active = False
+    if old:
+        db.commit()
 
 
 def seed_database(db: Session, defaults: dict, seed: int) -> None:
@@ -44,6 +57,8 @@ def seed_database(db: Session, defaults: dict, seed: int) -> None:
                         site_id=codes.get(acct["site"]) if acct["site"] else None,
                         password_hash=password_hash))
         db.commit()
+
+    retire_old_roles(db)
 
     if db.get(SimState, 1) is None:
         db.add(SimState(id=1, hour=0, playing=False, speed=24, seed=seed, run_number=1))

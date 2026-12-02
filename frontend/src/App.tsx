@@ -4,9 +4,7 @@ import Layout from "./components/Layout";
 import { NAV_ITEMS } from "./nav";
 import AboutPage from "./pages/AboutPage";
 import AdminPage from "./pages/AdminPage";
-import AnalyticsPage from "./pages/AnalyticsPage";
 import AuditPage from "./pages/AuditPage";
-import ChangeRecordsPage from "./pages/ChangeRecordsPage";
 import FairnessPage from "./pages/FairnessPage";
 import FollowUpsPage from "./pages/FollowUpsPage";
 import HomePage from "./pages/HomePage";
@@ -14,13 +12,10 @@ import IncidentsPage from "./pages/IncidentsPage";
 import LoginPage from "./pages/LoginPage";
 import MonitoringPage from "./pages/MonitoringPage";
 import PatientPage from "./pages/PatientPage";
-import RegistryPage from "./pages/RegistryPage";
 import ReportsPage from "./pages/ReportsPage";
-import RolloutPage from "./pages/RolloutPage";
 import SettingsHistoryPage from "./pages/SettingsHistoryPage";
 import SimulationPage from "./pages/SimulationPage";
 import TrainingPage from "./pages/TrainingPage";
-import WhatIfPage from "./pages/WhatIfPage";
 import WorklistPage from "./pages/WorklistPage";
 
 const PAGES: Record<string, JSX.Element> = {
@@ -32,11 +27,6 @@ const PAGES: Record<string, JSX.Element> = {
   "/fairness": <FairnessPage />,
   "/incidents": <IncidentsPage />,
   "/audit": <AuditPage />,
-  "/registry": <RegistryPage />,
-  "/change-records": <ChangeRecordsPage />,
-  "/what-if": <WhatIfPage />,
-  "/rollout": <RolloutPage />,
-  "/analytics": <AnalyticsPage />,
   "/reports": <ReportsPage />,
   "/simulation": <SimulationPage />,
   "/admin": <AdminPage />,

@@ -5,9 +5,8 @@ import { api, ApiError, type DemoAccount, type Me } from "../api";
 import { useAuth } from "../auth";
 
 const GROUPS: { title: string; roles: string[] }[] = [
-  { title: "On the ward", roles: ["nurse", "physician", "case_manager", "clinical_lead"] },
-  { title: "Model and oversight", roles: ["data_scientist", "mlops", "privacy_officer"] },
-  { title: "Project and system", roles: ["pm_sponsor", "sys_admin"] },
+  { title: "On the ward", roles: ["nurse"] },
+  { title: "Running the system", roles: ["sys_admin"] },
 ];
 
 function initials(name: string) {

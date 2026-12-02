@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from . import governance, settings_svc
+from . import settings_svc
 from .audit import log_action
 from .auth.deps import current_user, get_db, require, require_any
 from .auth.permissions import SITE_BOUND, Permission, Role, has
@@ -214,9 +214,9 @@ def patient(encounter_id: int, request: Request, db: Session = Depends(get_db),
 
 
 def _assignees(db: Session, site_id: int) -> list[str]:
-    """People a follow-up call can be assigned to: clinical staff at the site, then the coordinator pool."""
+    """People a follow-up call can be assigned to: the site's nurses, then the coordinator pool."""
     staff = db.scalars(select(User).where(User.site_id == site_id, User.active.is_(True),
-                                          User.role.in_(["nurse", "case_manager", "physician"]))
+                                          User.role == "nurse")
                        .order_by(User.role, User.display_name)).all()
     return [u.display_name for u in staff] + ["Care coordinator team"]
 
@@ -589,9 +589,6 @@ def set_mode(unit_id: int, body: ModeBody, request: Request, db: Session = Depen
         raise HTTPException(422, "Mode must be silent or live. Use pause to suspend the display.")
     if unit.mode == "paused":
         raise HTTPException(409, "The display is paused. Resume it first.")
-    if body.mode == "live" and unit.mode != "live":
-        if not governance.checklist_complete(db, unit.site_id):
-            raise HTTPException(409, "Go-live is blocked until every pre-go-live check is signed.")
     old = unit.mode
     unit.mode = body.mode
     log_action(db, user, "unit.mode", f"unit {unit.id}", {"from": old, "to": body.mode, "reason": body.reason},
@@ -660,7 +657,7 @@ def care_team(db: Session = Depends(get_db), user: User = Depends(current_user))
     unit = db.scalars(select(Unit).where(Unit.site_id == sid)).first()
     hour, run = now(db)
     staff = db.scalars(select(User).where(User.site_id == sid, User.active.is_(True),
-                                          User.role.in_(["nurse", "physician", "case_manager", "clinical_lead"]))
+                                          User.role == "nurse")
                        .order_by(User.role, User.display_name)).all()
     counts = {}
     if has(user.role, P.worklist_view):

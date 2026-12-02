@@ -127,8 +127,8 @@ function Usage() {
 export default function ReportsPage() {
   const { can } = useAuth();
   const tabs = [
-    can("reports.performance", "reports.performance_summary") && { key: "performance", label: "Performance" },
-    can("reports.usage", "reports.usage_summary") && { key: "usage", label: "Usage" },
+    can("reports.performance") && { key: "performance", label: "Performance" },
+    can("reports.usage") && { key: "usage", label: "Usage" },
   ].filter(Boolean) as { key: string; label: string }[];
   const [tab, setTab] = useState(tabs[0]?.key ?? "performance");
   return (

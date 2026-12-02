@@ -54,11 +54,11 @@ def test_follow_up_goes_on_plan_and_can_be_updated_done_or_removed(app, client):
                                   "assigned_to": "Someone else"}).status_code == 422
     before = client.get("/api/follow-ups").json()
     r = client.post(url, json={"decision": "follow_up", "follow_up_type": "Call within 48 hours",
-                               "priority": "High", "assigned_to": "Kofi Mensah", "note": "Confirm transport"})
+                               "priority": "High", "assigned_to": "Tomas Lindqvist", "note": "Confirm transport"})
     assert r.status_code == 200, r.text
     plan = client.get("/api/follow-ups").json()
     mine = [i for i in plan["open"] if i["patient"]["id"] == row["id"]]
-    assert mine and mine[0]["review"]["priority"] == "High" and mine[0]["review"]["assigned_to"] == "Kofi Mensah"
+    assert mine and mine[0]["review"]["priority"] == "High" and mine[0]["review"]["assigned_to"] == "Tomas Lindqvist"
     assert plan["planned_today"] == before["planned_today"] + 1
     review_id = mine[0]["review"]["id"]
 
@@ -107,10 +107,10 @@ def test_care_team_counts_follow_permissions(client):
     sign_in(client, "nurse1")
     t = client.get("/api/care-team").json()
     assert t["site"] == "Cedar Valley Hospital" and t["shift"]
-    assert {"Priya Raman", "Kofi Mensah"} <= {s["name"] for s in t["staff"]}
+    assert {s["name"] for s in t["staff"]} == {"Priya Raman", "Tomas Lindqvist"}
     assert "/worklist" in t["counts"] and "/follow-ups" in t["counts"] and "/incidents" not in t["counts"]
-    sign_in(client, "datasci")
-    assert client.get("/api/care-team").json()["counts"] == {}
+    sign_in(client, "admin")
+    assert "/incidents" in client.get("/api/care-team").json()["counts"]
 
 
 def test_disagree_can_still_arrange_follow_up(client):
@@ -122,7 +122,7 @@ def test_disagree_can_still_arrange_follow_up(client):
     assert client.post(url, json={"decision": "disagree", "disagree_reason": "Clinical context not in data",
                                   "follow_up_type": "Not a type"}).status_code == 422
     r = client.post(url, json={"decision": "disagree", "disagree_reason": "Clinical context not in data",
-                               "follow_up_type": "Medication review", "assigned_to": "Kofi Mensah"})
+                               "follow_up_type": "Medication review", "assigned_to": "Tomas Lindqvist"})
     assert r.status_code == 200, r.text
     p = client.get(f"/api/patients/{row['id']}").json()
     assert p["review"]["decision"] == "disagree" and p["review"]["on_plan"] is True

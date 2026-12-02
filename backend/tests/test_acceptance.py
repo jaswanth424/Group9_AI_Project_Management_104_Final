@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.models import AuditLog, ChangeRecord, ChecklistItem, Incident, Prediction, Unit
+from app.models import AuditLog, Incident, Prediction, Unit
 
 from .appfixtures import make_app, sign_in
 
@@ -30,8 +30,8 @@ def _pilot_unit(app) -> Unit:
 
 
 def _go_live(client):
-    """Live pilot starting point, then one more day with the simulated clinician off so flags wait for staff."""
-    sign_in(client, "mlops")
+    """Live pilot starting point, then one more day with the simulated nurse off so flags wait for staff."""
+    sign_in(client, "admin")
     r = client.post("/api/sim/scenarios/live")
     assert r.status_code == 200, r.text
     assert client.post("/api/admin/simulation", json={"auto_reviewer_enabled": False,
@@ -51,7 +51,7 @@ def _first_flag(client) -> dict:
 
 # ---- 2. Silent mode hides scores and still logs them --------------------------------------------
 def test_silent_mode_hides_scores(app, client):
-    sign_in(client, "mlops")
+    sign_in(client, "admin")
     client.post("/api/sim/jump", json={"day": 3})
     sign_in(client, "nurse1")
     wl = client.get("/api/worklist", params={"days": 4}).json()
@@ -70,7 +70,7 @@ def test_silent_mode_hides_scores(app, client):
 
 # ---- 3. Monitoring uses only arrived outcomes ---------------------------------------------------
 def test_monitoring_counts_only_arrived_outcomes(client):
-    sign_in(client, "mlops")
+    sign_in(client, "admin")
     client.post("/api/sim/jump", json={"day": 20})
     m = client.get("/api/monitoring", params={"site_id": 1, "window": "cumulative"}).json()
     assert m["n_outcomes"] == 0 and m["enough"] is False
@@ -93,7 +93,7 @@ def test_disagree_needs_reason_and_override_rate_shows(client):
     ok = client.post(url, json={"decision": "disagree", "disagree_reason": "Patient already has a plan"})
     assert ok.status_code == 200
     assert client.post(url, json={"decision": "no_follow_up"}).status_code == 409
-    sign_in(client, "clinlead")
+    sign_in(client, "admin")
     clinical = client.get("/api/monitoring", params={"window": "cumulative"}).json()["clinical"]
     assert clinical["override_rate"] is not None and clinical["reviews"] > 0
 
@@ -110,14 +110,14 @@ def test_admin_views_clinical_screens_read_only(client):
 # ---- 5. A Critical concern prompts a pause, and the pause is logged -----------------------------
 def test_critical_concern_pauses_unit(app, client):
     _go_live(client)
-    sign_in(client, "mlops")
+    sign_in(client, "admin")
     client.post("/api/sim/play")
     sign_in(client, "nurse1")
     r = client.post("/api/concerns", json={"category": "safety", "description": "Score shown for the wrong patient"})
     body = r.json()
     assert body["suggested_severity"] == "Critical" and body["incident_id"]
     assert app.state.engine.state()["playing"] is False  # the clock stops so the 1-hour clock is fair
-    sign_in(client, "clinlead")
+    sign_in(client, "admin")
     inc = next(i for i in client.get("/api/incidents").json()["incidents"] if i["id"] == body["incident_id"])
     assert inc["pause_required"] and inc["paused_hour"] is None and inc["severity"] == "Critical"
     unit = _pilot_unit(app)
@@ -133,11 +133,11 @@ def test_critical_concern_pauses_unit(app, client):
 
 
 def test_concern_triage_flow(client):
-    sign_in(client, "physician")
+    sign_in(client, "nurse2")
     cid = client.post("/api/concerns", json={"category": "usability", "description": "Filter resets"}).json()["id"]
     sign_in(client, "nurse1")
     assert client.post(f"/api/concerns/{cid}/triage", json={"severity": "Low"}).status_code == 403
-    sign_in(client, "clinlead")
+    sign_in(client, "admin")
     assert client.post(f"/api/concerns/{cid}/answer", json={"response": "Fixed"}).status_code == 409
     assert client.post(f"/api/concerns/{cid}/triage", json={"severity": "Low"}).status_code == 200
     assert client.post(f"/api/concerns/{cid}/answer", json={"response": "Fix planned"}).status_code == 200
@@ -145,41 +145,28 @@ def test_concern_triage_flow(client):
     assert c["status"] == "answered" and c["triage_met"] and c["answer_met"]
 
 
-# ---- 6. The validation gate fails honestly ------------------------------------------------------
-def test_gate_fails_against_original_targets(client):
-    sign_in(client, "datasci")
-    g = client.get("/api/gate").json()
-    assert g["result"] == "fail" and g["headline"] == "FAIL against original targets."
+# ---- 6. The gate is honest about the original targets ------------------------------------------
+def test_gate_shows_both_target_sets(client):
+    sign_in(client, "admin")
+    g = client.get("/api/admin/threshold").json()["gate_at_weight"]
     by = {m["key"]: m for m in g["measures"]}
     assert by["recall_lt30"]["met_original"] is False and by["auc_lt30"]["met_original"] is False
     assert by["recall_lt30"]["value"] > 0 and by["auc_lt30"]["value"] > 0
-
-
-def test_change_record_approval_rules(client):
-    sign_in(client, "datasci")
-    cr = client.get("/api/change-records").json()[0]
-    assert cr["code"] == "CR-001" and cr["status"] == "draft"
-    url = f"/api/change-records/{cr['id']}"
-    sign_in(client, "admin")
-    assert client.post(f"{url}/raise", json={}).status_code == 403
-    sign_in(client, "datasci")
-    assert client.post(f"{url}/raise", json={}).status_code == 200
-    assert client.post(f"{url}/review", json={}).status_code == 403  # data scientist cannot review
-    sign_in(client, "sponsor")
-    assert client.post(f"{url}/approve", json={}).status_code == 409  # not reviewed yet
-    sign_in(client, "clinlead")
-    assert client.post(f"{url}/review", json={"comment": "Evidence checked"}).status_code == 200
-    sign_in(client, "sponsor")
-    assert client.post(f"{url}/approve", json={}).status_code == 200
-    g = client.get("/api/gate").json()
-    assert g["cr_approved"] and "Original targets not met" in g["headline"]
+    assert "Original targets not met" in g["headline"]
     assert g["headline"].startswith("PASS against revised targets") == g["revised_pass"]
+
+
+def test_removed_governance_routes_are_gone(client):
+    sign_in(client, "admin")
+    for path in ("/api/gate", "/api/registry", "/api/change-records", "/api/rollout", "/api/analytics"):
+        assert client.get(path).status_code == 404, path
 
 
 # ---- 7. Drift alerts fire -----------------------------------------------------------------------
 def test_drift_injection_turns_measures_red(app, client):
     sign_in(client, "admin")
-    client.post("/api/rollout/sites/2", json={"feed_active": True, "reason": "Start silent run"})
+    unit2 = client.get("/api/units").json()[1]["id"]
+    assert client.post(f"/api/admin/units/{unit2}", json={"feed_active": True, "reason": "Start silent run"}).status_code == 200
     client.post("/api/sim/jump", json={"day": 2})
     assert client.post("/api/sim/faults", json={"site_id": 2, "kind": "missing_rise", "rate": 0.5}).status_code == 200
     client.post("/api/sim/faults", json={"site_id": 2, "kind": "population_shift"})
@@ -193,7 +180,7 @@ def test_drift_injection_turns_measures_red(app, client):
 
 
 def test_feed_outage_opens_high_incident(app, client):
-    sign_in(client, "mlops")
+    sign_in(client, "admin")
     client.post("/api/sim/jump", json={"day": 1})
     client.post("/api/sim/faults", json={"site_id": 1, "kind": "feed_outage", "hours": 30})
     client.post("/api/sim/jump", json={"day": 3})
@@ -204,28 +191,16 @@ def test_feed_outage_opens_high_incident(app, client):
     assert inc is not None and inc.severity == "High"
 
 
-# ---- 8. Go-live is blocked by the checklist -----------------------------------------------------
-def test_go_live_blocked_by_checklist(app, client):
+# ---- 8. The admin switches the unit live, with a reason -----------------------------------------
+def test_admin_switches_unit_live_with_reason(app, client):
     unit = _pilot_unit(app)
-    sign_in(client, "clinlead")
-    r = client.post(f"/api/units/{unit.id}/mode", json={"mode": "live", "reason": "Ready"})
-    assert r.status_code == 409 and "checklist" in r.json()["detail"].lower() or "check" in r.json()["detail"]
-    items = {i["key"]: i for i in client.get("/api/rollout").json()["sites"][0]["checklist"]}
-    # validation cannot be signed while the gate fails
-    assert client.post(f"/api/rollout/checklist/{items['validation']['id']}/sign",
-                       json={"evidence": "Report"}).status_code == 409
-    # the wrong role cannot sign
-    assert client.post(f"/api/rollout/checklist/{items['privacy']['id']}/sign",
-                       json={"evidence": "PIA"}).status_code == 403
-    sign_in(client, "privacy")
-    assert client.post(f"/api/rollout/checklist/{items['privacy']['id']}/sign",
-                       json={"evidence": "PIA on file"}).status_code == 200
-    with app.state.session_factory() as db:
-        for item in db.scalars(select(ChecklistItem).where(ChecklistItem.site_id == 1)):
-            item.signed_hour = 0
-        db.commit()
-    sign_in(client, "clinlead")
-    assert client.post(f"/api/units/{unit.id}/mode", json={"mode": "live", "reason": "All signed"}).status_code == 200
+    sign_in(client, "nurse1")
+    assert client.post(f"/api/units/{unit.id}/mode", json={"mode": "live", "reason": "Ready"}).status_code == 403
+    sign_in(client, "admin")
+    assert client.post(f"/api/units/{unit.id}/mode", json={"mode": "live", "reason": ""}).status_code == 422
+    assert client.post(f"/api/units/{unit.id}/mode", json={"mode": "live", "reason": "Nurses trained"}).status_code == 200
+    assert _pilot_unit(app).mode == "live"
+    assert "unit.mode" in _actions(app)
 
 
 # ---- 9. Audit log is complete -------------------------------------------------------------------
@@ -242,7 +217,7 @@ def test_audit_log_covers_module_k_actions(app, client):
     need = {"score.view", "review.record", "unit.mode", "unit.pause", "threshold.change", "report.export",
             "worklist.view", "auth.login"}
     assert need <= _actions(app)
-    sign_in(client, "privacy")
+    sign_in(client, "admin")
     assert client.get("/api/audit", params={"format": "csv"}).text.startswith("id,real_time")
 
 
@@ -282,7 +257,7 @@ def test_threshold_change_applies_to_new_discharges_only(app, client):
 
 
 def test_only_admin_changes_threshold_route(client):
-    for user in ("clinlead", "datasci", "mlops", "sponsor"):
+    for user in ("nurse1", "nurse2"):
         sign_in(client, user)
         assert client.post("/api/admin/threshold", json={"weight": 1.3, "reason": "x y z"}).status_code == 403
 
@@ -295,12 +270,14 @@ def test_targets_cannot_be_edited_as_rules(client):
 
 
 def test_scenarios_load(client):
-    sign_in(client, "mlops")
+    sign_in(client, "admin")
     names = [s["key"] for s in client.get("/api/sim/scenarios").json()]
     assert names == ["day0", "day45", "live", "drift"]
     assert client.post("/api/sim/scenarios/day45").json()["state"]["day"] == 45
-    sign_in(client, "datasci")
-    assert client.get("/api/change-records").json()[0]["status"] == "draft"
+    live = client.post("/api/sim/scenarios/live").json()
+    assert live["state"]["day"] == 60
+    sign_in(client, "nurse1")
+    assert client.get("/api/training/status").json()["latest"]["passed"] is True
 
 
 def test_training_quiz(client):

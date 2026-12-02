@@ -17,28 +17,21 @@ const MODE: Record<string, { title: string; text: string; icon: typeof Radio; bo
 /** What each role does in the hospital, in one or two lines. */
 const ROLE_GUIDE: Record<string, string> = {
   nurse: "Review each of today's discharges, decide on follow-up, and make the calls on the follow-up plan. You can disagree with a score, with a reason.",
-  physician: "Review flagged patients and record a decision. You can disagree with a score, with a reason. The clinical lead watches how the model is doing on your unit.",
-  case_manager: "Review flagged patients and run the follow-up plan within the unit's daily call slots.",
-  clinical_lead: "Triage concerns, pause the score display when needed, review change records for the Model Risk Committee, and sign your checks on the go-live checklist.",
-  data_scientist: "Watch model performance, calibration, drift and fairness. Raise target change records with evidence. Sign the silent-mode check.",
-  mlops: "Run the simulation, inject faults, watch system health and data drift, manage incidents, and sign the technical check.",
-  privacy_officer: "Read the audit log, follow incidents, and sign the privacy and legal check.",
-  pm_sponsor: "Follow summary results, approve change records for the steering committee, and give final go-live approval.",
-  sys_admin: "Configure the system: the live decision weight, operating rules, units, users and the simulation. You can view clinical screens but cannot record clinical decisions or sign governance items.",
+  sys_admin: "Run the system: the simulation, the decision weight and rules, units and users. Watch how the model is doing, triage the nurses' concerns and pause the score display when needed. You can view the clinical screens but cannot record clinical decisions.",
 };
 
 const STEPS = [
   ["Simulation", "/simulation", "Load a starting point, or press play. About 20 patients go home each day and are scored at discharge."],
-  ["Discharge overview", "/worklist", "In silent mode staff see patients but no scores. In live mode they see the band, the score and the reasons."],
-  ["Model registry", "/registry", "The validation gate fails against the original targets, with the real values."],
-  ["Target change records", "/change-records", "CR-001 is raised, reviewed and approved by three different roles."],
-  ["Global rollout", "/rollout", "Go-live stays blocked until every check on the list is signed."],
-  ["Follow-up plan", "/follow-ups", "Each follow-up a clinician arranges becomes a call with a priority and a person."],
-  ["Monitoring", "/monitoring", "Outcomes arrive 30 days after discharge. Each measure shows its target, value, range and baseline."],
-  ["Incidents", "/incidents", "A Critical concern opens an incident that needs the display paused within 1 hour."],
+  ["Admin console", "/admin", "Set the decision weight and the operating rules. On the Units tab, switch a unit live once its nurses are trained."],
+  ["Discharge overview", "/worklist", "In silent mode nurses see patients but no scores. In live mode they see the band, the score and the reasons."],
+  ["Follow-up plan", "/follow-ups", "Each follow-up a nurse arranges becomes a call with a priority and a person."],
+  ["Monitoring", "/monitoring", "Outcomes arrive 30 days after discharge. Each measure shows its value, range and baseline against the original and revised targets."],
+  ["Fairness", "/fairness", "Recall and flag rates by age, sex and race, so no group is missed more than others."],
+  ["Incidents", "/incidents", "Triage the nurses' concerns. A Critical concern opens an incident that needs the display paused within 1 hour."],
+  ["Reports", "/reports", "Performance and usage reports. The audit log keeps every action."],
 ];
 
-/** A ward clinician's shift, in order. */
+/** A discharge nurse's shift, in order. */
 const WARD_STEPS = [
   ["Discharge overview", "/worklist", "Start with pending reviews at the top of the queue. The highest scores come first."],
   ["Discharge overview", "/worklist", "Read the band, the main reasons and the facts from the record. Check the points to confirm before you decide."],
@@ -59,7 +52,7 @@ function MyConcerns() {
   const { data } = useApi<MyConcern[]>(["concerns-mine"], "/api/concerns/mine", 5000);
   if (!data?.length) return null;
   return (
-    <Section title="Concerns you reported" subtitle="The clinical lead triages each one within 1 business day and answers within 5 business days.">
+    <Section title="Concerns you reported" subtitle="The system administrator triages each one within 1 business day and answers within 5 business days.">
       <ul className="divide-y divide-slate-100">
         {data.slice(0, 5).map((c) => (
           <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
@@ -153,7 +146,7 @@ export default function HomePage() {
 
       <Section
         title={ward ? "Your shift, step by step" : "How the system works, step by step"}
-        subtitle={ward ? "The score helps you decide where to start. You decide what happens." : "Some steps belong to other roles. Sign out and pick another demo account to see them."}>
+        subtitle={ward ? "The score helps you decide where to start. You decide what happens." : "Some steps belong to the nurses. Sign out and pick a nurse account to see them."}>
         <ol className="grid gap-x-8 gap-y-3 md:grid-cols-2">
           {(ward ? WARD_STEPS : STEPS).map(([label, path, text], i) => (
             <li key={i} className="flex gap-3 text-sm leading-relaxed">

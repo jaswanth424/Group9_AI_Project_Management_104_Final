@@ -58,8 +58,3 @@ def unit_for_site(db: Session, site_id: int) -> Unit:
 def gate_now(db: Session, request: Request) -> dict:
     c = ctx(db, request)
     return governance.gate(db, c.ref, c.settings, c.weight)
-
-
-def checklist_ctx(db: Session, request: Request) -> dict:
-    c = ctx(db, request)
-    return {"settings": c.settings, "run": c.run, "gate": governance.gate(db, c.ref, c.settings, c.weight)}

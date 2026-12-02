@@ -20,7 +20,8 @@ RESPONSE_TEXT = {
 SEVERITIES = ["Critical", "High", "Medium", "Low"]
 SUGGESTED_SEVERITY = {"safety": "Critical", "privacy": "Critical", "data_error": "High",
                       "usability": "Low", "other": "Medium"}
-OWNER = {"Critical": "clinical_lead", "High": "mlops", "Medium": "mlops", "Low": "mlops"}
+# The system administrator owns every incident (owner ruling, 1 Dec 2026)
+OWNER = {"Critical": "sys_admin", "High": "sys_admin", "Medium": "sys_admin", "Low": "sys_admin"}
 
 
 def open_incident(db: Session, *, severity: str, source: str, kind: str, title: str, description: str = "",

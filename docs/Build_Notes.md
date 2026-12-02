@@ -38,8 +38,23 @@ Added after the owner shared concept images of a discharge dashboard.
 
 - Owner ruling, 29 Nov 2026: discharge nurses and physicians no longer see the Monitoring and Fairness pages. This departs from brief Section 9, which gave them a summary view. Recall, AUC, drift and fairness by group are not part of a ward nurse's job and made the screens harder to follow.
 - Ward staff keep the discharge overview, the follow-up plan, concern reporting and training. The "call slots left" card is how they see whether the number of flags fits the unit's slots.
-- The clinical lead keeps the full monitoring view for the unit. The team's role table in the brief and the labs should be updated to match.
+- The clinical lead keeps the full monitoring view for the unit. The team's role table in the brief and the labs should be updated to match. (Superseded on 1 Dec 2026: the clinical lead role was removed and the admin now has the monitoring view.)
 - Owner ruling, 29 Nov 2026: the discharge nurse also no longer sees "About this model", with its test results and targets. Physicians, case managers and every other role keep it. The discharge overview now says on its own that a Low band does not mean the patient is safe, since the nurse no longer reads that on the About page.
+
+## Two roles only (1 Dec 2026)
+
+Owner ruling: the staff who matter on this platform are the discharge nurses and the system administrator. Every other role was removed.
+
+- Removed roles: physician, case manager, clinical lead, data scientist, MLOps engineer, privacy officer and project manager / sponsor. Demo accounts left: Priya Raman and Tomas Lindqvist (discharge nurses) and Daniel Brooks (system administrator).
+- Removed screens, by owner choice: target change records, global rollout with the readiness scorecard and go-live checklist, project analytics, model registry and the what-if explorer. The change records and the checklist needed several different people to sign or approve, so they cannot work with two roles.
+- The revised targets from CR-001 are now the targets in force. The original 80% recall and 0.75 AUC targets stay on screen beside them on Monitoring, Reports, About and the validation gate.
+- The validation gate and the trade-off chart now live on the Decision threshold tab of the Admin console.
+- The admin switches a unit between silent and live on the Units tab, with a reason. There is no checklist to sign first. The same tab starts or stops a site's discharge feed, which used to be on the rollout page.
+- The admin triages the nurses' concerns and owns every incident, including the one-hour pause after a Critical concern.
+- The nurse view is unchanged: discharge overview, follow-up plan, training and Report a concern.
+- The four demo starting points still work. The live pilot now marks the nurses as trained and switches the unit live at Day 30. Nothing is signed or approved.
+- Older databases: accounts with a removed role are switched off when the app starts, not deleted, so the audit log and past reviews keep their names. The Users tab shows them as disabled.
+- The team's role table in the brief and labs no longer matches the app. The labs keep the full governance design. The app is a narrower demo of the nurse's workflow and the admin's oversight.
 
 ## Signing out and switching accounts
 
@@ -66,12 +81,15 @@ A full shift was tested as the discharge nurse. These changes came out of it.
 
 ## Concerns and incidents
 
-- Suggested severity: patient safety and privacy are Critical, data error is High, usability is Low, other is Medium. The clinical lead confirms it.
+- Suggested severity: patient safety and privacy are Critical, data error is High, usability is Low, other is Medium. The system administrator confirms it.
 - A Critical concern opens a Critical incident at once. If the simulation clock is running, it stops, so the one-hour pause can be timed fairly while people click.
 - One business day is counted as 24 simulated hours.
 - The engine opens incidents automatically for a feed down more than 4 hours (High) and, once a day, for PSI above the limit or a rise in missing data (Medium).
 
-## Rollout and checklist
+## Rollout and checklist (removed 1 Dec 2026)
+
+These screens were removed with the other roles. The notes are kept as a record of how they worked.
+
 
 - Lab 10 rates a whole hospital as Ready, Needs Improvement or Not Ready. The app keeps a rating for each of the eight areas and takes the overall rating from them. The Readiness check needs the overall rating to be Ready.
 - Ratings for the fictional sites are simulated and labelled as such.
@@ -89,7 +107,7 @@ A full shift was tested as the discharge nurse. These changes came out of it.
 
 ## Demo and hosting
 
-- Four starting points: Day 0, Day 45, live pilot at Day 60, and drift at a rollout site at Day 100. Each one resets the simulation and the governance records, then replays the steps through the same rules. The audit log is never cleared.
+- Four starting points: Day 0, Day 45, live pilot at Day 60, and drift at a rollout site at Day 100. Each one resets the simulation and the training results, then replays the steps through the same rules. The audit log is never cleared.
 - Quick sign-in stays on in the container so an audience can switch roles. `RSIM_DEMO_PASSWORD` replaces the published password on a hosted copy.
 - Charts are drawn in plain SVG, with no chart library.
 - The project analytics page uses the Lab 9 measures and checkpoints as written. Lab 9 gives no weeks or status per checkpoint, so none are shown. Figure 2 values are marked as planning estimates.

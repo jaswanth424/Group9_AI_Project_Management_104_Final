@@ -19,7 +19,7 @@ export default function TrainingPage() {
     <div className="max-w-4xl space-y-5">
       <PageHeader title="Training check" subtitle={`Ten questions on what the score means, what it does not mean, and when to disagree. Pass mark ${quiz.data.pass_mark_pct}%, plus a confidence rating of at least 80%. ${quiz.data.source}`} />
       {latest && <Note tone={latest.passed ? "ok" : "warn"}>Your last result: quiz {latest.quiz_pct}%, confidence {latest.confidence_pct}%, {latest.passed ? "passed" : "not passed yet"} ({hourLabel(latest.hour)}).</Note>}
-      {status.data.site && <p className="text-sm text-slate-600">At your site, {status.data.site.trained} of {status.data.site.total} pilot users have passed. All of them must pass before go-live.</p>}
+      {status.data.site && <p className="text-sm text-slate-600">At your site, {status.data.site.trained} of {status.data.site.total} nurses have passed. All of them should pass before the unit goes live.</p>}
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: "/api/training/submit", body: { answers, confidence_pct: conf } }); }}>
         {quiz.data.questions.map((q: T) => {
           const fb = feedback[q.id];

@@ -58,9 +58,9 @@ def test_bad_sessions_rejected(app, client):
         db.commit()
     assert client.get("/api/auth/me").status_code == 401
 
-    sign_in(client, "physician")
+    sign_in(client, "nurse2")
     with app.state.session_factory() as db:
-        db.query(User).filter_by(username="physician").one().active = False
+        db.query(User).filter_by(username="nurse2").one().active = False
         db.commit()
     assert client.get("/api/auth/me").status_code == 401
 
@@ -79,14 +79,14 @@ def test_logout_always_clears_the_cookie(client):
 def test_switching_accounts_shows_the_new_account(client):
     sign_in(client, "nurse1")
     client.post("/api/auth/logout")
-    sign_in(client, "clinlead")
-    assert client.get("/api/auth/me").json()["username"] == "clinlead"
+    sign_in(client, "admin")
+    assert client.get("/api/auth/me").json()["username"] == "admin"
 
 
-def test_only_the_nurse_goes_without_the_about_page(client):
+def test_only_the_admin_sees_the_about_page(client):
     from app.auth.permissions import ROLE_PERMISSIONS, Permission, Role
     for role, perms in ROLE_PERMISSIONS.items():
-        assert (Permission.about_view in perms) == (role != Role.nurse), role
+        assert (Permission.about_view in perms) == (role == Role.sys_admin), role
 
 
 def test_logout_ends_session(client):
@@ -113,5 +113,20 @@ def test_password_hash_not_plain(app):
 
 def test_demo_accounts_cover_every_role(client):
     roles = {a["role"] for a in client.get("/api/auth/demo-accounts").json()}
-    assert roles == {"nurse", "physician", "case_manager", "clinical_lead", "data_scientist", "mlops",
-                     "privacy_officer", "pm_sponsor", "sys_admin"}
+    assert roles == {"nurse", "sys_admin"}
+
+
+def test_old_roles_are_switched_off_on_start(artifacts_dir, tmp_path):
+    first = make_app(artifacts_dir, tmp_path)
+    with first.state.session_factory() as db:
+        db.add(User(username="clinlead", display_name="Dr. Old Lead", role="clinical_lead", site_id=1,
+                    password_hash="x"))
+        db.commit()
+    again = TestClient(make_app(artifacts_dir, tmp_path))
+    with again.app.state.session_factory() as db:
+        assert db.query(User).filter_by(username="clinlead").one().active is False
+    names = {a["username"] for a in again.get("/api/auth/demo-accounts").json()}
+    assert "clinlead" not in names
+    sign_in(again, "admin")
+    users = {u["username"]: u for u in again.get("/api/admin/users").json()["users"]}
+    assert users["clinlead"]["role_label"] == "Clinical lead" and users["clinlead"]["active"] is False

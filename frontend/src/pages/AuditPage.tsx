@@ -8,7 +8,7 @@ interface Entry {
 }
 
 const ACTIONS = ["", "auth", "worklist", "score.view", "patient.view", "review", "concern", "incident", "unit", "threshold",
-  "settings", "rules", "cr", "checklist", "sim", "fault", "scenario", "report", "audit", "user", "training"];
+  "settings", "rules", "sim", "fault", "scenario", "report", "audit", "user", "training"];
 
 export default function AuditPage() {
   const [q, setQ] = useState("");

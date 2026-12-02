@@ -57,7 +57,7 @@ function IncidentRow({ i, canManage }: { i: A; canManage: boolean }) {
       <div className="flex flex-wrap items-center gap-2">
         <Sev s={i.severity} />
         <span className="font-medium">{i.title}</span>
-        <span className="text-xs text-slate-500">#{i.id}, {i.site}, opened {hourLabel(i.opened_hour)}, owner {i.owner_role.replace("_", " ")}</span>
+        <span className="text-xs text-slate-500">#{i.id}, {i.site}, opened {hourLabel(i.opened_hour)}, owner {i.owner_role === "sys_admin" ? "system administrator" : i.owner_role.replace("_", " ")}</span>
         <span className="ml-auto text-xs font-medium capitalize">{i.status}</span>
       </div>
       {i.description && <p className="mt-1 text-sm text-slate-600">{i.description}</p>}

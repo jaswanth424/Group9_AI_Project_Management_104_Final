@@ -25,7 +25,7 @@ def _count(app, stmt):
 
 
 def test_sim_controls_audited(app, client):
-    sign_in(client, "mlops")
+    sign_in(client, "admin")
     client.post("/api/sim/speed", json={"hours_per_second": 72})
     client.post("/api/sim/play")
     client.post("/api/sim/pause")
@@ -86,9 +86,9 @@ def test_reset_keeps_audit_and_users(app, client):
 
 
 def test_summary_counts(client):
-    sign_in(client, "datasci")
-    assert client.get("/api/sim/summary").status_code == 200
-    sign_in(client, "mlops")
+    sign_in(client, "nurse1")
+    assert client.get("/api/sim/summary").status_code == 403
+    sign_in(client, "admin")
     client.post("/api/sim/jump", json={"day": 40})
     sites = client.get("/api/sim/summary").json()["sites"]
     pilot = next(s for s in sites if s["site"] == "Cedar Valley Hospital")

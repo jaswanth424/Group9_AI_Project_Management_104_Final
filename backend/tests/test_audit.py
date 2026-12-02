@@ -12,12 +12,12 @@ def client(artifacts_dir, tmp_path):
 def test_login_and_logout_are_audited(client):
     sign_in(client, "nurse1")
     client.post("/api/auth/logout")
-    sign_in(client, "clinlead")
+    sign_in(client, "admin")
     entries = client.get("/api/audit").json()
     actions = [(e["username"], e["action"]) for e in entries]
     assert ("nurse1", "auth.login") in actions
     assert ("nurse1", "auth.logout") in actions
-    assert entries[0]["action"] == "auth.login" and entries[0]["username"] == "clinlead"
+    assert entries[0]["action"] == "auth.login" and entries[0]["username"] == "admin"
 
 
 def test_audit_has_no_write_routes(client):
@@ -27,7 +27,7 @@ def test_audit_has_no_write_routes(client):
 
 
 def test_audit_filters(client):
-    sign_in(client, "mlops")
+    sign_in(client, "admin")
     client.post("/api/sim/pause")
     only = client.get("/api/audit", params={"action": "sim.pause"}).json()
     assert only and all(e["action"] == "sim.pause" for e in only)

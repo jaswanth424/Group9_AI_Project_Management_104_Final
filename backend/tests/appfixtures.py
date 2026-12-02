@@ -7,11 +7,7 @@ from fastapi.testclient import TestClient
 from app.config import AppSettings
 from app.main import create_app
 
-ROLES_TO_USER = {
-    "nurse": "nurse1", "physician": "physician", "case_manager": "casemanager",
-    "clinical_lead": "clinlead", "data_scientist": "datasci", "mlops": "mlops",
-    "privacy_officer": "privacy", "pm_sponsor": "sponsor", "sys_admin": "admin",
-}
+ROLES_TO_USER = {"nurse": "nurse1", "sys_admin": "admin"}
 
 
 def make_app(artifacts_dir, tmp_path, **overrides):

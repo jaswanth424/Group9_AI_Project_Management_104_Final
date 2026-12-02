@@ -1,12 +1,13 @@
 # Readmission Risk Dashboard (Simulation)
 
-A simulated version of the Group 9 (MAI 104) early hospital readmission risk dashboard for adults with diabetes. It runs the team's LightGBM model on held-out patients inside a simulated hospital with a clock, nine roles, monitoring, fairness, incidents, governance, a global rollout and an admin console.
+A simulated version of the Group 9 (MAI 104) early hospital readmission risk dashboard for adults with diabetes. It runs the team's LightGBM model on held-out patients inside a simulated hospital with a clock, two roles (the discharge nurse and the system administrator), monitoring, fairness, incidents and an admin console.
 
 **Simulation only. Not for clinical use.**
 
 - Design: [docs/Implementation_Plan.md](docs/Implementation_Plan.md)
 - Demo script: [docs/Demo_Script.md](docs/Demo_Script.md)
 - Decisions made during the build: [docs/Build_Notes.md](docs/Build_Notes.md)
+- Putting the team's model on the app: [docs/Load_Your_Model.md](docs/Load_Your_Model.md)
 
 ## Quick start on this laptop
 
@@ -18,16 +19,17 @@ Needs Python 3.13 and Node.js.
 
 This sets up anything missing, builds the front end and opens http://localhost:8000. Use `-Fresh` for a clean database before a demo, and `-Network` to let other devices on the same Wi-Fi open it.
 
-The sign-in page lists a demo account for every role. The demo password is in `backend/app/seed_accounts.json`.
+The sign-in page lists the demo accounts: two discharge nurses and the system administrator. The demo password is in `backend/app/seed_accounts.json`.
 
 ## What is in the app
 
 | Area | Screens |
 |---|---|
 | Clinical | Discharge overview (today's numbers, the discharge queue and a patient summary side by side), clinical review with clinician-set priority (disagree needs a reason), follow-up plan with call slots, full patient record with SHAP chart, Report a concern on every screen, training check |
-| Oversight | Monitoring (model, calibration, data quality, drift, system health, clinical use, coverage), fairness, incidents and pause, audit log |
-| Governance | Model registry and validation gate, target change records (CR-001), what-if explorer, global rollout with readiness scorecard and pre-go-live checklist, project analytics |
-| Administration | Admin console (live decision weight, rules, units, clinical options, users), reports with CSV and print, simulation controls, fault injection, demo starting points, load test, settings history |
+| Oversight (admin) | Monitoring (model, calibration, data quality, drift, system health, clinical use, coverage), fairness, incidents, concern triage and pause, audit log |
+| Administration (admin) | Admin console (live decision weight with the validation gate, rules, units with go-live and feed controls, clinical options, users), reports with CSV and print, simulation controls, fault injection, demo starting points, load test, settings history |
+
+The discharge nurse sees the clinical screens only. Everything else belongs to the system administrator.
 
 ## Model files
 
@@ -38,7 +40,7 @@ The app needs these files from the team's Colab notebook in `backend/artifacts/`
 - `train_baseline_cleaned.csv`
 - `versions.json`, the library versions recorded at export
 
-The export code is in brief Section 5.5 and plan Phase 0. After copying them in, start with `.\start.ps1 -Fresh`. No code changes are needed.
+[docs/Load_Your_Model.md](docs/Load_Your_Model.md) has the export code for Colab and every step after it. No code changes are needed.
 
 Until then the app runs on a **development stand-in**: synthetic patients and a small model trained on them, tuned to behave roughly like the team's model. Every screen shows a red strip saying so. To remake it:
 
@@ -57,7 +59,7 @@ The `Dockerfile` builds one container that serves the whole app. It suits Huggin
 2. In the Space settings, add a secret `RSIM_DEMO_PASSWORD` so the password in this repository does not work there.
 3. Share the direct app link (ending in `.hf.space`), not the Space page. Browsers can block sign-in cookies inside the Space page's frame.
 
-Quick sign-in stays on in the container so an audience can switch roles in one click. Anyone with the link can then act as any role, including the admin, which is fine for synthetic data. Set `RSIM_QUICK_SIGNIN=0` to require passwords. The database resets when the host restarts.
+Quick sign-in stays on in the container so an audience can switch accounts in one click. Anyone with the link can then act as the admin, which is fine for synthetic data. Set `RSIM_QUICK_SIGNIN=0` to require passwords. The database resets when the host restarts.
 
 ## Running for development
 
@@ -85,7 +87,7 @@ npm test
 ```
 
 - `tests/test_acceptance.py` covers acceptance criteria 2 to 10 of the brief.
-- `tests/test_route_access.py` tries every protected route as every role.
+- `tests/test_route_access.py` tries every protected route as both roles.
 - `tests/test_metrics.py` checks the monitoring maths against scikit-learn and hand-worked examples.
 - `tests/test_parity_real.py` checks that the app reproduces the notebook's held-out results (recall 0.489, precision 0.193, 29.1% flagged). It is skipped until the team's real model is in `backend/artifacts/`.
 

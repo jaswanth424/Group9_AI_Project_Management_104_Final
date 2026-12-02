@@ -1,7 +1,7 @@
 """Saved demo starting points (plan Section 5.5), so a presentation does not have to wait on the clock.
 
-Each one resets the simulation and the governance records, then replays the steps through the same
-rules the screens use. Steps are logged as the system, marked as a demo starting point.
+Each one resets the simulation and the training results, then replays the steps through the same rules
+the screens use. Steps are logged as the system, marked as a demo starting point.
 """
 
 from __future__ import annotations
@@ -10,27 +10,22 @@ from sqlalchemy import select
 
 from .. import governance, settings_svc
 from ..audit import log_action
-from ..models import ChangeRecord, ChecklistItem, Site, TrainingResult, Unit, User
+from ..models import Site, TrainingResult, Unit, User
 
 SCENARIOS = [
     {"key": "day0", "title": "Day 0: silent pilot starts",
-     "detail": "Fresh run. Cedar Valley Medicine 4B scores every discharge in silent mode. CR-001 is a draft, "
-               "so the validation gate fails against the original targets."},
+     "detail": "Fresh run. Cedar Valley Medicine 4B scores every discharge in silent mode. Nurses see their patients "
+               "but no scores."},
     {"key": "day45", "title": "Day 45: outcomes arriving",
-     "detail": "Six weeks of silent scoring. Outcomes for the first two weeks have arrived, so monitoring has data. "
-               "CR-001 is still a draft."},
-    {"key": "live", "title": "CR-001 approved, live pilot running (Day 60)",
-     "detail": "CR-001 raised, reviewed and approved. Training passed, checklist signed, unit live from Day 30. "
-               "The simulated clinician reviews flags, so clinical-use measures fill in."},
-    {"key": "drift", "title": "Drift incident at a rollout site (Day 100)",
+     "detail": "Six weeks of silent scoring. Outcomes for the first two weeks have arrived, so monitoring has data."},
+    {"key": "live", "title": "Live pilot running (Day 60)",
+     "detail": "Nurses trained and the unit live from Day 30. The simulated nurse reviewed earlier flags, so "
+               "clinical-use measures fill in. Today's discharges wait for staff."},
+    {"key": "drift", "title": "Drift incident at a second site (Day 100)",
      "detail": "As the live pilot, plus Maple Harbour General scoring in silent mode since Day 0. From Day 70 its "
                "patients are older with more transfers, and diagnosis fields often arrive missing. Drift alerts fire."},
 ]
 NOTE = "Demo starting point"
-
-
-def _user(db, username: str) -> User | None:
-    return db.scalars(select(User).where(User.username == username)).first()
 
 
 def _restore_defaults(db, title: str) -> None:
@@ -43,39 +38,17 @@ def _restore_defaults(db, title: str) -> None:
 MIDDAY = 14
 
 
-def _approve_cr(db, hour: int) -> None:
-    cr = db.scalars(select(ChangeRecord).where(ChangeRecord.code == "CR-001")).first()
-    ds, cl, sp = _user(db, "datasci"), _user(db, "clinlead"), _user(db, "sponsor")
-    cr.status = "approved"
-    cr.raised_by, cr.reviewed_by, cr.approved_by = (ds.id if ds else None, cl.id if cl else None,
-                                                    sp.id if sp else None)
-    cr.raised_hour, cr.reviewed_hour, cr.approved_hour = hour, hour, hour
-    cr.comments = [{"hour": hour, "by": "System", "role": "system", "action": "note",
-                    "text": f"{NOTE}: raised, reviewed and approved in one step."}]
-    log_action(db, None, "cr.approve", "CR-001", {"status": "approved", "note": NOTE}, commit=False)
+def _clear_training(db) -> None:
+    for row in db.scalars(select(TrainingResult)):
+        db.delete(row)
     db.commit()
 
 
-def _pilot_ready(db, engine, site: Site, unit: Unit, hour: int, rules: dict) -> None:
+def _nurses_trained(db, site: Site, hour: int) -> None:
     for u in db.scalars(select(User).where(User.site_id == site.id, User.active.is_(True),
                                            User.role.in_(governance.CLINICAL_ROLES))):
         db.add(TrainingResult(user_id=u.id, quiz_pct=90.0, confidence_pct=85.0, passed=True,
                               answers={"note": NOTE}, created_hour=hour))
-    log_action(db, None, "unit.pause", f"unit {unit.id}", {"reason": f"{NOTE}: pause test"}, commit=False)
-    log_action(db, None, "unit.resume", f"unit {unit.id}", {"reason": f"{NOTE}: pause test", "mode": unit.mode},
-               commit=False)
-    db.commit()
-    signer = {"clinical_lead": _user(db, "clinlead"), "privacy_officer": _user(db, "privacy"),
-              "mlops": _user(db, "mlops"), "data_scientist": _user(db, "datasci"), "pm_sponsor": _user(db, "sponsor")}
-    for item in db.scalars(select(ChecklistItem).where(ChecklistItem.site_id == site.id)
-                           .order_by(ChecklistItem.position)):
-        info = governance.CHECK_INFO[item.key]
-        who = signer.get(info["signer_role"])
-        item.signed_by_user = who.id if who else None
-        item.signed_by_name = f"{who.display_name if who else info['signer']} ({NOTE.lower()})"
-        item.signed_hour, item.evidence = hour, f"{NOTE}: {info['evidence_needed']}"
-        log_action(db, None, "checklist.sign", f"site {site.id}", {"check": info["check"], "note": NOTE},
-                   commit=False)
     db.commit()
 
 
@@ -86,7 +59,7 @@ def load(engine, key: str, user=None) -> dict:
     with engine.session_factory() as db:
         log_action(db, user, "scenario.load", key, {"title": spec["title"]})
         _restore_defaults(db, spec["title"])
-        governance.reset_governance(db)
+        _clear_training(db)
     engine.reset(user=user)
     if key == "day0":
         return spec
@@ -110,18 +83,16 @@ def load(engine, key: str, user=None) -> dict:
         pilot = db.get(Site, pilot.id)
         unit = db.scalars(select(Unit).where(Unit.site_id == pilot.id)).first()
         hour = engine.state()["hour"]
-        rules = settings_svc.get_active(db).data["rules"]
-        _approve_cr(db, hour)
-        _pilot_ready(db, engine, pilot, unit, hour, rules)
+        _nurses_trained(db, pilot, hour)
         unit.mode = "live"
         log_action(db, None, "unit.mode", f"unit {unit.id}", {"from": "silent", "to": "live", "reason": NOTE},
                    commit=False)
         db.commit()
         settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": True}}},
-                                    f"{NOTE}: simulated clinicians review flags", sim_hour=hour)
+                                    f"{NOTE}: the simulated nurse reviews flags", sim_hour=hour)
     if key == "live":
         engine.jump_to_day(60)
-        # Today's discharges wait for staff: the simulated clinician stops at midnight
+        # Today's discharges wait for staff: the simulated nurse stops at midnight
         with engine.session_factory() as db:
             settings_svc.create_version(db, None, {"simulation": {"auto_reviewer": {"enabled": False}}},
                                         f"{NOTE}: staff review today's discharges by hand",

@@ -18,7 +18,7 @@ from .auth.routes import router as auth_router
 from .clinical_routes import router as clinical_router
 from .config import AppSettings
 from .db import make_session_factory
-from .governance import ReferenceData, seed_governance
+from .governance import ReferenceData
 from .holdout import HoldoutStore
 from .meta_routes import router as meta_router
 from .metrics import Baseline
@@ -86,7 +86,6 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     with session_factory() as db:
         defaults = settings_svc.get_active(db).data
         seed_database(db, defaults, settings.seed)
-        seed_governance(db)
         _ensure_reference_run(db, scorer, holdout, proba)
     engine = SimulationEngine(session_factory, scorer, holdout)
     baseline = _baseline(settings, bundle, defaults)

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../auth";
 import { GatePanel } from "../components/Gate";
 import { ErrorText, Loading, Note, PageHeader, ReasonField, Section, StatusPill, Tabs, hourLabel, useAction, useApi } from "../components/ui";
-import { TradeoffChart, WeightNumbers } from "./WhatIfPage";
+import { TradeoffChart, WeightNumbers } from "../components/Tradeoff";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type A = any;
@@ -38,7 +38,7 @@ function Threshold() {
             <ReasonField value={reason} onChange={setReason} />
             <div><label className="label">Approval reference (optional)</label><input className="input" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="For example MRC-2026-04" /></div>
             <div className="flex items-end"><button className="btn-primary" disabled={reason.trim().length < 3 || act.isPending}>Apply weight {w.toFixed(2)}</button></div>
-            {data.within_approved_targets === false && <div className="md:col-span-3"><Note tone="warn">This weight is outside the approved targets. You can still apply it. The affected measures will turn red and the gate will read "Operating outside approved targets" until the weight is brought back or a new change record is approved.</Note></div>}
+            {data.within_approved_targets === false && <div className="md:col-span-3"><Note tone="warn">This weight is outside the approved targets. You can still apply it. The affected measures will turn red and the gate will read "Operating outside approved targets" until the weight is brought back.</Note></div>}
           </form>
         )}
         <ErrorText error={act.error} />
@@ -71,9 +71,9 @@ function Threshold() {
 const RULE_LABELS: Record<string, string> = {
   response_time_p95_seconds: "Response time limit for 95% of scores (seconds)",
   missing_inputs_max_pct: "Missing inputs, amber above (%)", missing_inputs_rise_alert_points: "Missing inputs, rise over training that is red (points)",
-  silent_coverage_min_pct: "Silent pilot coverage, minimum (%)", silent_min_days: "Silent run before go-live, minimum (days)",
+  silent_coverage_min_pct: "Silent pilot coverage, minimum (%)", silent_min_days: "Silent run before going live, minimum (days)",
   fairness_flag_gap_points: "Fairness gap that is flagged (points)", fairness_pilot_red_gap_points: "Fairness gap that is red in the pilot (points)",
-  fairness_global_target_gap_points: "Global fairness target gap (points)", fairness_global_block_gap_points: "Global fairness gap that blocks go-live (points)",
+  fairness_global_target_gap_points: "Global fairness target gap (points)", fairness_global_block_gap_points: "Fairness gap that fails the gate (points)",
   min_group_size: "Minimum group size to judge fairness (early readmissions)", auroc_drop_trigger: "AUROC drop that triggers action",
   psi_max: "PSI limit for key predictors", feed_failure_high_hours: "Feed failure that is High severity (hours)",
   override_rate_change_points: "Override rate change that is flagged (points)", privacy_pause_hours: "Privacy incident pause within (hours)",
@@ -102,7 +102,7 @@ function Rules() {
           <div className="rounded-md border border-slate-200 p-3"><div className="font-medium">{t.revised_cr001.label}</div>
             <div className="text-slate-600">ROC-AUC at least {t.revised_cr001.auc_lt30_min}, recall at least {t.revised_cr001.recall_lt30_min * 100}%, at most {t.revised_cr001.pct_flagged_max}% flagged, lift at least {t.revised_cr001.lift_min}. Review at {t.revised_cr001.review_at}.</div></div>
         </div>
-        <p className="mt-2 text-xs text-slate-500">Targets change only through an approved change record, so no admin setting can turn a FAIL into a PASS.</p>
+        <p className="mt-2 text-xs text-slate-500">The revised targets from change record CR-001 are in force. Neither set can be edited here, so no admin setting can turn a FAIL into a PASS.</p>
       </Section>
       <Section title={`Operating rules (settings v${data.version})`}>
         <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
@@ -130,6 +130,11 @@ function Rules() {
   );
 }
 
+function reasonPrompt(): string | null {
+  const why = window.prompt("Reason (required)");
+  return why && why.trim().length >= 3 ? why.trim() : null;
+}
+
 function Units() {
   const { data } = useApi<A[]>(["units"], "/api/units");
   const act = useAction();
@@ -139,17 +144,30 @@ function Units() {
     <Section title="Units">
       <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead><tr><th className="th">Site</th><th className="th">Unit</th><th className="th">Mode</th><th className="th">Daily follow-up capacity</th><th className="th" /></tr></thead>
+        <thead><tr><th className="th">Site</th><th className="th">Unit</th><th className="th">Score display</th><th className="th">Discharge feed</th><th className="th">Daily follow-up capacity</th><th className="th" /></tr></thead>
         <tbody className="divide-y divide-slate-100">{data.map((u) => (
-          <tr key={u.id}><td className="td">{u.site}</td><td className="td">{u.name}</td><td className="td capitalize">{u.mode}</td>
+          <tr key={u.id}><td className="td">{u.site}</td><td className="td">{u.name}</td>
+            <td className="td whitespace-nowrap">
+              <span className="mr-2 capitalize">{u.mode}</span>
+              {u.mode !== "paused" && (
+                <button className="btn-secondary" onClick={() => { const why = reasonPrompt(); if (why) act.mutate({ path: `/api/units/${u.id}/mode`, body: { mode: u.mode === "live" ? "silent" : "live", reason: why } }); }}>
+                  {u.mode === "live" ? "Back to silent" : "Go live"}
+                </button>)}
+            </td>
+            <td className="td whitespace-nowrap">
+              <span className="mr-2">{u.feed_active ? "On" : "Off"}</span>
+              <button className="btn-secondary" onClick={() => { const why = reasonPrompt(); if (why) act.mutate({ path: `/api/admin/units/${u.id}`, body: { feed_active: !u.feed_active, reason: why } }); }}>
+                {u.feed_active ? "Stop" : "Start"}
+              </button>
+            </td>
             <td className="td"><input className="input w-24" type="number" min={0} value={cap[u.id] ?? String(u.follow_up_capacity)} onChange={(e) => setCap({ ...cap, [u.id]: e.target.value })} /></td>
             <td className="td text-right">{cap[u.id] !== undefined && Number(cap[u.id]) !== u.follow_up_capacity && (
-              <button className="btn-primary" onClick={() => { const why = window.prompt("Reason (required)"); if (why && why.trim().length >= 3) act.mutate({ path: `/api/admin/units/${u.id}`, body: { follow_up_capacity: Number(cap[u.id]), reason: why } }); }}>Save</button>)}</td></tr>
+              <button className="btn-primary" onClick={() => { const why = reasonPrompt(); if (why) act.mutate({ path: `/api/admin/units/${u.id}`, body: { follow_up_capacity: Number(cap[u.id]), reason: why } }); }}>Save</button>)}</td></tr>
         ))}</tbody>
       </table>
       </div>
       <ErrorText error={act.error} />
-      <p className="mt-2 text-xs text-slate-500">Mode changes (silent, live) go through the go-live checklist on the Global rollout page. Pause and resume are on the Incidents page. The follow-up capacity is a proposed setting still to be agreed with clinicians.</p>
+      <p className="mt-2 text-xs text-slate-500">Going live shows the scores to the unit's nurses. Pause and resume are on the Incidents page. A site's discharges arrive only while its feed is on. The follow-up capacity is a proposed setting still to be agreed with clinicians.</p>
     </Section>
   );
 }
@@ -197,7 +215,7 @@ function Users() {
                 {data.roles.map((r: A) => <option key={r.role} value={r.role}>{r.label}</option>)}</select></td>
               <td className="td">{bound(u.role) ? (
                 <select className="input w-56" value={u.site_id ?? ""} onChange={(e) => act.mutate({ path: `/api/admin/users/${u.id}`, body: { site_id: Number(e.target.value) } })}>
-                  {data.sites.map((s: A) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>) : <span className="text-xs text-slate-500">All sites (summary only)</span>}</td>
+                  {data.sites.map((s: A) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>) : <span className="text-xs text-slate-500">All sites</span>}</td>
               <td className="td">{u.active ? <StatusPill status="green" label="Active" /> : <StatusPill status="na" label="Disabled" />}</td>
               <td className="td whitespace-nowrap text-right">
                 <button className="btn-secondary mr-1" onClick={() => act.mutate({ path: `/api/admin/users/${u.id}`, body: { active: !u.active } })}>{u.active ? "Disable" : "Enable"}</button>

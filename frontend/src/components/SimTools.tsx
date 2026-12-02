@@ -12,7 +12,7 @@ export function StartingPoints() {
   if (!data) return <Loading />;
   return (
     <Section title="Demo starting points">
-      <p className="mb-3 text-sm text-slate-600">Each one resets the simulation and the governance records, then replays the steps through the same rules the screens use. Nothing in the audit log is removed.</p>
+      <p className="mb-3 text-sm text-slate-600">Each one resets the simulation and the training results, then replays the steps through the same rules the screens use. Nothing in the audit log is removed.</p>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {data.map((s) => (
           <div key={s.key} className="flex flex-col rounded-md border border-slate-200 p-3">
@@ -98,7 +98,7 @@ export function Faults() {
         {kind === "slow_scoring" && <div><label className="label">Extra seconds per score</label><input className="input w-24" type="number" min={1} max={60} value={secs} onChange={(e) => setSecs(e.target.value)} /></div>}
         <button className="btn-danger"><Zap className="h-4 w-4" />Inject</button>
       </form>
-      <p className="mt-2 text-xs text-slate-500">{data.kinds[kind]}. A site's feed must be on for its discharges to arrive. Start a rollout site's feed on the Global rollout page.</p>
+      <p className="mt-2 text-xs text-slate-500">{data.kinds[kind]}. A site's feed must be on for its discharges to arrive. Start a site's feed on the Units tab of the Admin console.</p>
       <ErrorText error={act.error} />
       {data.faults.length > 0 && (
         <table className="mt-3 w-full text-sm">
