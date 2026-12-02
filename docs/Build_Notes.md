@@ -83,7 +83,12 @@ Rulings:
 Deferred:
 
 - An idle sign-out timer for shared ward computers.
-- More columns in the discharge queue (top reason, length of stay, sex, destination) and a review-status filter.
+
+Queue columns (2 Dec 2026, later):
+
+- The discharge queue now shows sex, length of stay, destination and the top reason, and has a review-status filter in place of "Pending only".
+- Ruling: the new details are stacked under the existing columns (patient, discharge and stay, risk band and top reason, review and priority) instead of four new columns. Beside the patient summary on a 1440 pixel screen the table has about 700 pixels, and eight columns needed 1,250, which meant scrolling sideways. If wrong, long destinations wrap to a second line, and a wider layout can split them out again.
+- Ruling: patient initials are hidden below 1,536 pixels wide to make room. If wrong, the queue looks a little plainer on laptops.
 
 ## Real app look (2 Dec 2026)
 

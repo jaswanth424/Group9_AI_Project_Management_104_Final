@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, Check, ChevronRight, ClipboardCheck, EyeOff, PauseCircle, Pencil, Phone, PhoneOutgoing, Search, ShieldCheck, TriangleAlert, Users } from "lucide-react";
+import { ArrowDown, ArrowDownWideNarrow, ArrowUp, Check, ClipboardCheck, EyeOff, PauseCircle, Pencil, Phone, PhoneOutgoing, Search, ShieldCheck, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth";
@@ -7,6 +7,7 @@ import {
   Avatar, BAND_BAR, BandBadge, Empty, ErrorText, Loading, Modal, Note, PageHeader, PriorityText, ReasonField, SiteSelect,
   Stat, Tabs, Tip, errorText, hourLabel, useAction, useApi,
 } from "../components/ui";
+import { REVIEW_FILTERS, type ReviewFilter, dischargeLine, matchesReview, splitReason } from "../queue";
 
 interface Row {
   id: number; name: string; mrn: string; discharge_hour: number; today: boolean; age: string; sex: string;
@@ -30,6 +31,19 @@ function ReviewCell({ status }: { status: string | null }) {
   if (status === "follow_up") return <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-brand-700"><Phone className="h-3.5 w-3.5" aria-hidden />Call planned</span>;
   if (status === "call_done") return <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-slate-700"><PhoneOutgoing className="h-3.5 w-3.5 text-brand-500" aria-hidden />Call done</span>;
   return <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm text-slate-700"><Check className="h-3.5 w-3.5 text-brand-500" aria-hidden />Reviewed</span>;
+}
+
+function ReasonCell({ text }: { text: string | null }) {
+  const r = splitReason(text);
+  if (!r) return <span className="text-xs text-slate-400">None</span>;
+  const Icon = r.direction === "down" ? ArrowDown : ArrowUp;
+  return (
+    <span className="flex max-w-[10.5rem] items-start gap-1.5 text-xs leading-snug text-slate-600" title={text ?? undefined}>
+      {r.direction && <Icon className={`mt-px h-3.5 w-3.5 shrink-0 ${r.direction === "up" ? "text-risk-high" : "text-brand-600"}`}
+        aria-label={r.direction === "up" ? "Raises the score" : "Lowers the score"} />}
+      <span className="line-clamp-2">{r.text}</span>
+    </span>
+  );
 }
 
 function CapacityEditor({ unitId, value, onClose }: { unitId: number; value: number; onClose: () => void }) {
@@ -84,7 +98,7 @@ export default function WorklistPage() {
   const [siteId, setSiteId] = useState<number | null>(null);
   const [days, setDays] = useState(2);
   const [band, setBand] = useState<BandTab>("all");
-  const [pendingOnly, setPendingOnly] = useState(false);
+  const [review, setReview] = useState<ReviewFilter>("any");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"score" | "time">("score");
   const [capacityOpen, setCapacityOpen] = useState(false);
@@ -96,14 +110,14 @@ export default function WorklistPage() {
   const rows = useMemo(() => {
     let r = data?.rows ?? [];
     if (live && band !== "all") r = r.filter((x) => x.band === band);
-    if (live && pendingOnly) r = r.filter((x) => x.review_status === "not_reviewed");
+    if (live) r = r.filter((x) => matchesReview(x.review_status, review));
     const needle = query.trim().toLowerCase();
     if (needle) r = r.filter((x) => x.name.toLowerCase().includes(needle) || x.mrn.toLowerCase().includes(needle));
     const pending = (x: Row) => (x.review_status === "not_reviewed" ? 0 : 1);
     return [...r].sort((a, b) => sort === "score" && live
       ? pending(a) - pending(b) || (b.score ?? -1) - (a.score ?? -1) || b.discharge_hour - a.discharge_hour
       : b.discharge_hour - a.discharge_hour);
-  }, [data, band, pendingOnly, query, sort, live]);
+  }, [data, band, review, query, sort, live]);
 
   const selected = Number(params.get("patient")) || rows[0]?.id || null;
   const select = (id: number) => setParams((p) => { p.set("patient", String(id)); return p; }, { replace: true });
@@ -180,7 +194,7 @@ export default function WorklistPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-6">
           <section className="card overflow-hidden">
             <div className="space-y-4 px-5 pt-5">
@@ -195,9 +209,11 @@ export default function WorklistPage() {
                 </div>
                 {live && (
                   <div className="flex items-center gap-2">
-                    <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-                      <input type="checkbox" checked={pendingOnly} onChange={(e) => setPendingOnly(e.target.checked)} className="accent-brand-700" />Pending only
-                    </label>
+                    <select className="input w-48" value={review} onChange={(e) => setReview(e.target.value as ReviewFilter)} aria-label="Review status">
+                      {REVIEW_FILTERS.map(([k, label]) => (
+                        <option key={k} value={k}>{label}{k === "any" ? "" : ` (${all.filter((x) => matchesReview(x.review_status, k)).length})`}</option>
+                      ))}
+                    </select>
                     <button className="btn-ghost" onClick={() => setSort(sort === "score" ? "time" : "score")} title="Change sort order">
                       <ArrowDownWideNarrow className="h-4 w-4" aria-hidden />{sort === "score" ? "By score" : "By time"}
                     </button>
@@ -219,18 +235,16 @@ export default function WorklistPage() {
             </div>
 
             {rows.length === 0 ? (
-              <div className="p-5"><Empty>{all.length ? "No patients match. Clear the search or pick another tab." : "No discharges in this period yet. Patients go home between 08:00 and 20:00."}</Empty></div>
+              <div className="p-5"><Empty>{all.length ? "No patients match. Clear the search or change the filters." : "No discharges in this period yet. Patients go home between 08:00 and 20:00."}</Empty></div>
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full">
                   <thead className="border-y border-slate-100 bg-slate-50/70">
                     <tr>
                       <th className="th px-3 pl-5">Patient</th>
-                      <th className="th px-3">Discharge</th>
-                      <th className="th px-3 whitespace-nowrap">Risk band{live && <Tip text="The band is the outcome the model rates most likely: High is readmission within 30 days, Moderate is readmission after 30 days, Low is no readmission. The score only measures the within-30-days outcome, so a Low patient can score higher than a Moderate one." />}</th>
-                      <th className="th px-3">Priority</th>
-                      <th className="th px-3">Review</th>
-                      <th className="th px-3 w-8"><span className="sr-only">Open</span></th>
+                      <th className="th px-3">Discharge and stay<Tip text="When the patient left, where they went and how many days they were in hospital." /></th>
+                      <th className="th px-3">Risk band{live && <>{" and top reason"}<Tip text="The band is the outcome the model rates most likely: High is readmission within 30 days, Moderate is readmission after 30 days, Low is no readmission. The score only measures the within-30-days outcome, so a Low patient can score higher than a Moderate one. The line below is the factor that moved the score most: an up arrow raises it, a down arrow lowers it. It shows association, not cause." /></>}</th>
+                      <th className="th px-3">Review and priority</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -241,22 +255,31 @@ export default function WorklistPage() {
                           className={`cursor-pointer transition-colors ${on ? "bg-mint-soft/70 shadow-[inset_3px_0_0_#174639]" : "hover:bg-slate-50"}`}>
                           <td className="td px-3 pl-5">
                             <button className="flex items-center gap-3 text-left" aria-label={`Show ${r.name}`} onClick={(e) => { e.stopPropagation(); select(r.id); }}>
-                              <Avatar initials={r.initials} tone={on ? "mint" : "sage"} />
-                              <span className="min-w-0">
+                              <span className="hidden 2xl:block"><Avatar initials={r.initials} tone={on ? "mint" : "sage"} /></span>
+                              <span className="min-w-0 max-w-[10rem]">
                                 <span className="block truncate text-[15px] font-medium text-slate-900">{r.name}</span>
-                                <span className="block whitespace-nowrap text-xs text-slate-500">{r.mrn}, {r.age} yrs</span>
+                                <span className="block whitespace-nowrap text-xs text-slate-500">{r.mrn}</span>
+                                <span className="block whitespace-nowrap text-xs text-slate-500">{r.age} yrs, {r.sex}</span>
                               </span>
                             </button>
                           </td>
-                          <td className="td px-3 whitespace-nowrap text-[13px] text-slate-600">{dischargeLabel(r.discharge_hour, data.hour)}</td>
-                          <td className="td px-3 whitespace-nowrap">{r.scored
-                            ? <span className="inline-flex items-center gap-2"><BandBadge band={r.band} />{r.score !== null && <span className="text-xs tabular-nums text-slate-500" title="Relative score out of 100">{r.score}</span>}</span>
-                            : <span className="text-xs text-amber-700">Not scored</span>}</td>
-                          <td className="td px-3 whitespace-nowrap">{r.review_status === "reviewed"
-                            ? <span className="text-xs text-slate-400">No call</span>
-                            : <PriorityText priority={r.priority} suggested={r.review_status === "not_reviewed" ? r.suggested_priority : null} />}</td>
-                          <td className="td px-3"><ReviewCell status={r.review_status} /></td>
-                          <td className="td px-3 pr-4 text-slate-400"><ChevronRight className="h-4 w-4" aria-hidden /></td>
+                          <td className="td px-3">
+                            <span className="block whitespace-nowrap text-[13px] text-slate-700">{dischargeLabel(r.discharge_hour, data.hour)}</span>
+                            <span className={`mt-0.5 block max-w-[10.5rem] text-xs leading-snug line-clamp-2 ${r.disposition === "Not recorded" ? "text-amber-700" : "text-slate-500"}`}
+                              title={dischargeLine(r.disposition, r.length_of_stay)}>{dischargeLine(r.disposition, r.length_of_stay)}</span>
+                          </td>
+                          <td className="td px-3">
+                            <span className="block whitespace-nowrap">{r.scored
+                              ? <span className="inline-flex items-center gap-2"><BandBadge band={r.band} />{r.score !== null && <span className="text-xs tabular-nums text-slate-500" title="Relative score out of 100">{r.score}</span>}</span>
+                              : <span className="text-xs text-amber-700">Not scored</span>}</span>
+                            {live && r.visible && <span className="mt-1 block"><ReasonCell text={r.top_reason} /></span>}
+                          </td>
+                          <td className="td px-3 pr-4">
+                            <span className="block"><ReviewCell status={r.review_status} /></span>
+                            {r.visible && <span className="mt-0.5 block whitespace-nowrap text-xs">{r.review_status === "reviewed"
+                              ? <span className="text-slate-400">No call</span>
+                              : <PriorityText priority={r.priority} suggested={r.review_status === "not_reviewed" ? r.suggested_priority : null} />}</span>}
+                          </td>
                         </tr>
                       );
                     })}

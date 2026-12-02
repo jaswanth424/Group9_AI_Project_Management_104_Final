@@ -48,7 +48,12 @@ Dates are always in the past. The hospital clock cannot run beyond the present d
   - "High band today"
   - "Clinical reviews" (how many are done)
   - "Follow-up capacity" (call slots left today)
-- **Discharge queue:** pending reviews first, then by score. Each row shows the patient, the discharge time, the risk band tag (High, Moderate, Low), the priority and a review tag:
+- **Discharge queue:** pending reviews first, then by score. Each row shows:
+  - **Patient:** name, MRN, age band and sex.
+  - **Discharge and stay:** the discharge time, where the patient went and how many days they were in hospital, for example "To another care facility after 5 days". A missing destination shows in amber.
+  - **Risk band and top reason:** the band tag (High, Moderate, Low), the score, and the factor that moved the score most. An up arrow raises the score, a down arrow lowers it.
+  - **Review and priority:** the review tag, with the priority below it. A pending patient shows the priority suggested from the band, underlined with dots, until the nurse sets one.
+- **Review filter:** "All reviews", "Waiting for review", "Call planned", "Call done" or "Reviewed, no call", each with its count. Review tags:
   - "Pending"
   - "Reviewed"
   - "Call planned"
