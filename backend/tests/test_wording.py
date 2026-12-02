@@ -75,3 +75,12 @@ def test_data_tab_has_plain_wording(client):
         r = client.get(path)
         assert r.status_code == 200, (path, r.text)
         assert _bad(r.json()) == [], path
+
+
+def test_covering_nurse_change_reads_plainly_in_the_audit_log(client):
+    sign_in(client, "admin")
+    r = client.post("/api/admin/simulation", json={"agree_rate": 0.8, "reason": "Match the ward"})
+    assert r.status_code == 200, r.text
+    rows = client.get("/api/audit").json()
+    assert _bad(rows) == []
+    assert any(row["action"] == "data.settings" for row in rows)

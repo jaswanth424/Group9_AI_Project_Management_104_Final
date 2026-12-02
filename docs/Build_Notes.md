@@ -59,6 +59,8 @@ Owner ruling: the app should look and feel like the tool Cedar Valley's discharg
 - The Audit log and Settings history show the current run only, so dates read as one timeline. The CSV export keeps every run, with the run number and the real time.
 - The About page lost "About this simulation" and the course credit. The team names stay under "Model team".
 - The sign-in page lists "Recent on this workstation" for one-click sign-in, and the account menu just says "Sign out".
+- An older copy of the database keeps the old wording in past reviews, settings reasons and audit entries. After updating, load a saved point or start with `.\start.ps1 -Fresh` so none of it shows.
+- The Data tab's "Skip ahead" moves the clock forward by whole days and keeps the time of day.
 
 ## Two roles only (1 Dec 2026)
 

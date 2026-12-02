@@ -18,3 +18,14 @@ describe("hospital dates", () => {
     expect(whenLabel(58 * 24 + 9, now)).toBe("Wed 2 Dec, 09:00");
   });
 });
+
+describe("date inputs", () => {
+  it("turns a calendar date into a day number and back", async () => {
+    const { dayFromIso, isoFromDay } = await import("./dates");
+    expect(dayFromIso("2026-10-05")).toBe(0);
+    expect(dayFromIso("2026-12-04")).toBe(60);
+    expect(dayFromIso("2027-01-01")).toBe(88);
+    expect(isoFromDay(60)).toBe("2026-12-04");
+    expect(dayFromIso("")).toBeNull();
+  });
+});

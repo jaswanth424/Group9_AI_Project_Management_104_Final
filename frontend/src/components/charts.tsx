@@ -11,6 +11,8 @@ export interface Series {
 interface LineChartProps {
   series: Series[];
   xLabel: string;
+  /** How to print an x tick, for example a day number as a date. */
+  xFormat?: (x: number) => string;
   yMax?: number;
   yFormat?: (v: number) => string;
   markers?: { x: number; label: string }[];
@@ -19,7 +21,7 @@ interface LineChartProps {
   height?: number;
 }
 
-export function LineChart({ series, xLabel, yMax, yFormat = (v) => v.toFixed(2), markers = [], refLines = [], current, height = 220 }: LineChartProps) {
+export function LineChart({ series, xLabel, yMax, yFormat = (v) => v.toFixed(2), xFormat, markers = [], refLines = [], current, height = 220 }: LineChartProps) {
   const W = 640, H = height, L = 44, R = 12, T = 12, B = 34;
   const xs = series.flatMap((s) => s.points.map((p) => p.x));
   if (!xs.length) return <div className="py-8 text-center text-sm text-slate-500">No data yet</div>;
@@ -40,7 +42,7 @@ export function LineChart({ series, xLabel, yMax, yFormat = (v) => v.toFixed(2),
           </g>
         ))}
         {xticks.map((t) => (
-          <text key={t} x={sx(t)} y={H - B + 14} textAnchor="middle" fontSize="10" fill="#6a7971">{Number.isInteger(t) ? t : t.toFixed(2)}</text>
+          <text key={t} x={sx(t)} y={H - B + 14} textAnchor="middle" fontSize="10" fill="#6a7971">{xFormat ? xFormat(t) : Number.isInteger(t) ? t : t.toFixed(2)}</text>
         ))}
         <text x={(L + W - R) / 2} y={H - 4} textAnchor="middle" fontSize="10" fill="#6a7971">{xLabel}</text>
         {refLines.map((r) => (

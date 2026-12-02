@@ -17,10 +17,12 @@ export default function AuditPage() {
   if (q) params.set("q", q);
   if (action) params.set("action", action);
   const { data, isLoading } = useApi<Entry[]>(["audit", q, action], `/api/audit?${params}`, 4000);
+  // The export has every entry from every run, not just what is on screen
+  const csvParams = new URLSearchParams({ run: "all", limit: "5000" });
   return (
     <div className="max-w-7xl space-y-4">
       <PageHeader title="Audit log" subtitle="Every score view, decision, mode change, pause, configuration change and export, with user, role and time. Read-only."
-        actions={<button className="btn-secondary" onClick={() => downloadUrl(`/api/audit?${params}&format=csv`)}><Download className="h-4 w-4" />Export CSV</button>} />
+        actions={<button className="btn-secondary" onClick={() => downloadUrl(`/api/audit?${csvParams}&format=csv`)}><Download className="h-4 w-4" />Export CSV</button>} />
       <div className="flex flex-wrap gap-2">
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />

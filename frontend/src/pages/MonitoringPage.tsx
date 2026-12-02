@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../auth";
 import { LineChart, Reliability } from "../components/charts";
+import { dayLabel } from "../dates";
 import {
   Loading, Note, PageHeader, Section, SiteSelect, Stat, StatusPill, WindowToggle, fmtValue, hourLabel, num, pct,
   pctPoints, signed, useApi,
@@ -76,7 +77,7 @@ export default function MonitoringPage() {
       {full && m.trend?.length > 1 && (
         <Section title="Rolling 30-day trend">
           <LineChart
-            xLabel="Outcome date" yMax={1}
+            xLabel="Outcome date" xFormat={dayLabel} yMax={1}
             yFormat={(v) => `${Math.round(v * 100)}%`}
             series={[
               { key: "recall", label: "<30 recall", color: "#1f6b55", points: m.trend.map((p: M) => ({ x: p.day, y: p.recall })) },

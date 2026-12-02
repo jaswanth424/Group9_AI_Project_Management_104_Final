@@ -25,7 +25,8 @@ class SpeedBody(BaseModel):
 
 
 class JumpBody(BaseModel):
-    day: int
+    day: int | None = None  # jump to the start of this day
+    days: int | None = None  # or skip ahead this many whole days, keeping the time of day
 
 
 class ResetBody(BaseModel):
@@ -72,11 +73,19 @@ def speed(body: SpeedBody, request: Request, db: Session = Depends(get_db), user
 
 @router.post("/jump")
 def jump(body: JumpBody, request: Request, db: Session = Depends(get_db), user: User = Depends(control)):
+    engine = _engine(request)
     try:
-        counts = _engine(request).jump_to_day(body.day)
+        if body.days is not None:
+            if body.days < 1:
+                raise ValueError("Skip at least one day.")
+            counts = engine.advance(body.days * 24)
+        elif body.day is not None:
+            counts = engine.jump_to_day(body.day)
+        else:
+            raise ValueError("Give a day or a number of days.")
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    log_action(db, user, "sim.jump", date_label(body.day), counts)
+    log_action(db, user, "sim.jump", date_label(engine.state()["day"]), counts)
     return {"state": _engine(request).state(), "counts": counts}
 
 

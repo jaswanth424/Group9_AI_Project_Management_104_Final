@@ -40,3 +40,15 @@ export function whenLabel(hour: number, nowHour: number): string {
   if (day === today - 1) return `Yesterday, ${time(at(hour))}`;
   return shortClock(hour);
 }
+
+/** Day number for a date input value such as "2026-12-04". Empty or invalid gives null. */
+export function dayFromIso(iso: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  return Math.round((Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - START) / 86_400_000);
+}
+
+/** Date input value such as "2026-12-04" for a day number. */
+export function isoFromDay(day: number): string {
+  return at(day * 24).toISOString().slice(0, 10);
+}

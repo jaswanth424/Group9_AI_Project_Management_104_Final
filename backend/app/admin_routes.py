@@ -165,7 +165,7 @@ def set_simulation(body: SimSettingsBody, db: Session = Depends(get_db), user: U
     v = _new_version(db, user, {"simulation": changes}, body.reason) if changes else None
     if v is None:
         raise HTTPException(422, "No changes given.")
-    log_action(db, user, "simulation.settings", f"settings v{v.id}", {"changes": changes, "reason": body.reason})
+    log_action(db, user, "data.settings", f"settings v{v.id}", {"changes": changes, "reason": body.reason})
     return {"version": v.id}
 
 

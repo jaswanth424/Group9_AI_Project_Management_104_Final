@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useAuth } from "../auth";
 import { Bars } from "../components/charts";
 import { Loading, Note, PageHeader, Section, SiteSelect, Stat, StatusPill, Tabs, downloadUrl, hourLabel, num, pct, pctPoints, useApi } from "../components/ui";
+import { dayFromIso, isoFromDay } from "../dates";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = any;
@@ -10,8 +11,10 @@ type R = any;
 function Period({ from, to, setFrom, setTo }: { from: string; to: string; setFrom: (v: string) => void; setTo: (v: string) => void }) {
   return (
     <div className="flex items-end gap-2">
-      <div><label className="label">From day</label><input className="input w-24" type="number" min={0} value={from} onChange={(e) => setFrom(e.target.value)} placeholder="0" /></div>
-      <div><label className="label">To day</label><input className="input w-24" type="number" min={0} value={to} onChange={(e) => setTo(e.target.value)} placeholder="now" /></div>
+      <div><label className="label" htmlFor="from-date">From</label><input id="from-date" className="input w-40" type="date" min={isoFromDay(0)}
+        value={from ? isoFromDay(Number(from)) : ""} onChange={(e) => { const d = dayFromIso(e.target.value); setFrom(d === null ? "" : String(Math.max(d, 0))); }} /></div>
+      <div><label className="label" htmlFor="to-date">To</label><input id="to-date" className="input w-40" type="date" min={isoFromDay(0)}
+        value={to ? isoFromDay(Number(to)) : ""} onChange={(e) => { const d = dayFromIso(e.target.value); setTo(d === null ? "" : String(Math.max(d, 0))); }} /></div>
     </div>
   );
 }

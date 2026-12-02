@@ -104,3 +104,11 @@ def test_status_has_no_banner(client):
     assert status["is_standin"] is True
     assert status["model_version"] == "readmit-lgbm-prerelease"
     assert status["unit"]["mode"] == "silent"
+
+
+def test_skip_ahead_keeps_the_time_of_day(app, client):
+    sign_in(client, "admin")
+    app.state.engine.advance(14)
+    r = client.post("/api/sim/jump", json={"days": 1})
+    assert r.status_code == 200, r.text
+    assert r.json()["state"]["hour"] == 24 + 14

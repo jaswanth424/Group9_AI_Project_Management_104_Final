@@ -63,7 +63,7 @@ export default function DataTab() {
             </div>
             <form className="flex items-end gap-2" onSubmit={(e) => {
               e.preventDefault();
-              act.mutate({ path: "/api/sim/jump", body: { day: state.day + Number(day) } });
+              act.mutate({ path: "/api/sim/jump", body: { days: Number(day) } });
             }}>
               <div>
                 <label className="label" htmlFor="jump">Skip ahead (days)</label>
