@@ -3,18 +3,20 @@ weight (I), incidents (J) and settings history."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import monitoring as mon
+from . import monitoring as mon, settings_svc
 from .audit import log_action
 from .auth.deps import get_db, require, require_any
 from .auth.permissions import SITE_BOUND, Permission, Role, has
 from .common import ctx, now, site_names, site_or_all
 from .incidents import SEVERITIES, incident_dict, open_incident
-from .models import Incident, SettingsVersion, Unit, User
+from .models import AuditLog, Incident, SettingsVersion, Unit, User
 
 P = Permission
 router = APIRouter(prefix="/api", tags=["oversight"])
@@ -164,10 +166,22 @@ def incident_action(incident_id: int, action: str, body: NoteBody, db: Session =
 
 
 
+def _aware(t: datetime) -> datetime:
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
 # ---- settings history ---------------------------------------------------------------------------
 @router.get("/settings/history")
-def settings_history(db: Session = Depends(get_db), _user: User = Depends(require(P.settings_history_view))):
+def settings_history(run: str | None = None, db: Session = Depends(get_db),
+                     _user: User = Depends(require(P.settings_history_view))):
     rows = db.scalars(select(SettingsVersion).order_by(SettingsVersion.id.desc())).all()
+    if run != "all":
+        # Versions made since the current run started, plus the one in force
+        started = db.scalars(select(AuditLog.real_time).where(AuditLog.action == "sim.reset")
+                             .order_by(AuditLog.id.desc())).first()
+        active = settings_svc.get_active(db).id
+        if started is not None:
+            rows = [v for v in rows if v.id == active or _aware(v.created_at) >= _aware(started)]
     return [{"version": v.id, "changes": v.changes, "reason": v.reason, "approval_ref": v.approval_ref,
              "by": _user_name(db, v.user_id) or "System", "hour": v.created_hour,
              "time": v.created_at.isoformat(), "weight": v.data["decision_weights"][1]} for v in rows]

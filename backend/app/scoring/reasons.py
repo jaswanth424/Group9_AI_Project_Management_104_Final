@@ -74,7 +74,17 @@ DESTINATION_SHORT = {
 
 DOSE_TEXT = {"No": "not prescribed", "Steady": "steady dose", "Up": "dose increased", "Down": "dose decreased"}
 
+DIAGNOSIS_TEXT = {
+    "Circulatory": "Circulatory system", "Diabetes": "Diabetes", "Digestive": "Digestive system",
+    "Endocrine/Metabolic": "Endocrine or metabolic", "External": "External cause",
+    "Genitourinary": "Genitourinary system", "Infectious": "Infection", "Injury": "Injury or poisoning",
+    "Mental_Disorders": "Mental health", "Missing": "Not recorded", "Musculoskeletal": "Musculoskeletal",
+    "Neoplasms": "Cancer or tumour", "Nervous_System": "Nervous system", "Other": "Other",
+    "Respiratory": "Respiratory system", "Skin": "Skin and soft tissue", "Supplementary": "Other health contact",
+}
+
 VALUE_TEXT: dict[str, dict[str, str]] = {
+    "diag_1_category": DIAGNOSIS_TEXT, "diag_2_category": DIAGNOSIS_TEXT, "diag_3_category": DIAGNOSIS_TEXT,
     "change": {"Ch": "Changed", "No": "Not changed"},
     "diabetesMed": {"Yes": "Yes", "No": "No"},
     "A1Cresult": {"NotTested": "Not tested", "Norm": "Normal", ">7": "Above 7%", ">8": "Above 8%"},
@@ -136,7 +146,7 @@ def _phrase(field: str, value: str) -> str:
         return DISCHARGE_TEXT.get(value, f"Discharge destination: {value.replace('_', ' ')}")
     if field in ("diag_1_category", "diag_2_category", "diag_3_category"):
         label = FIELD_LABELS[field]
-        return f"{label}: not recorded" if value == "Missing" else f"{label}: {value.replace('_', ' ')}"
+        return f"{label}: not recorded" if value == "Missing" else f"{label}: {display_value(field, value)}"
     if field == "age":
         return f"Age {_age_text(value)}"
     if field in DRUG_FLAGS:

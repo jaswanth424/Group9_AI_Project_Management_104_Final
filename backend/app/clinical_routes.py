@@ -71,7 +71,7 @@ def _who(db: Session, review: Review) -> str:
 def _review_payload(db: Session, review: Review) -> dict:
     return {"id": review.id, "decision": review.decision, "follow_up_type": review.follow_up_type,
             "disagree_reason": review.disagree_reason, "note": review.note, "by": _who(db, review),
-            "role": review.role, "simulated": review.simulated, "hour": review.created_hour,
+            "role": "nurse" if review.simulated else review.role, "simulated": review.simulated, "hour": review.created_hour,
             "follow_up_done_hour": review.follow_up_done_hour, "priority": review.priority,
             "assigned_to": review.assigned_to, "removed_hour": review.removed_hour,
             "removed_reason": review.removed_reason, "updated_hour": review.updated_hour,
@@ -184,8 +184,7 @@ def patient(encounter_id: int, request: Request, db: Session = Depends(get_db),
     out = {"id": enc.id, "name": enc.fake_name, "mrn": enc.fake_mrn, "discharge_hour": enc.discharge_hour,
            "unit": _unit_payload(unit, site), "groups": groups, "visible": vis,
            "context": _context(enc, site), "facts": record_facts(enc.inputs), "to_confirm": to_confirm(enc.inputs),
-           "fictional_note": "Fictional record. Room and attending physician are made up for the simulation.",
-           "scored": pred is not None, "advisory": "Advisory only. Clinical judgement decides.",
+           "scored": pred is not None, "advisory": "Ranks patients for review. Not a chance of readmission.",
            "flag_note": FLAG_NOTE, "score_tooltip": SCORE_TOOLTIP, "silent_text": SILENT_TEXT,
            "reasons_note": "Factors behind this score. They show association, not cause.",
            "can_review": has(user.role, P.review_record) and vis}
@@ -194,7 +193,7 @@ def patient(encounter_id: int, request: Request, db: Session = Depends(get_db),
                           .order_by(Explanation.rank)).all()
         out.update({
             "band": pred.band, "band_text": BAND_TEXT[pred.band], "score": round(pred.prob_lt30 * 100),
-            "model_version": pred.model_version, "settings_version": pred.settings_version,
+            "model_version": request.app.state.bundle.display_version if pred.model_version == request.app.state.bundle.model_version else pred.model_version, "settings_version": pred.settings_version,
             "scored_hour": pred.scored_hour, "latency_ms": pred.latency_ms,
             "reasons": [{"text": reason_text(e.field, e.value, e.shap_lt30), "direction":
                          "up" if e.shap_lt30 > 0 else "down"} for e in exps[:3]],

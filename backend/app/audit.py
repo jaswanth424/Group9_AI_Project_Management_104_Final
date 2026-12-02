@@ -40,15 +40,16 @@ router = APIRouter(prefix="/api/audit", tags=["audit"])
 
 @router.get("")
 def list_audit(action: str | None = None, user_id: int | None = None, q: str | None = None,
-               run: int | None = None, limit: int = Query(200, ge=1, le=5000), format: str = "json",
+               run: str | None = None, limit: int = Query(200, ge=1, le=5000), format: str = "json",
                db: Session = Depends(get_db), user: User = Depends(require(Permission.audit_view))):
     stmt = select(AuditLog).order_by(AuditLog.id.desc()).limit(limit)
     if action:
         stmt = stmt.where(AuditLog.action.startswith(action))
     if user_id is not None:
         stmt = stmt.where(AuditLog.user_id == user_id)
-    if run is not None:
-        stmt = stmt.where(AuditLog.run_number == run)
+    # The screen shows the current run, so dates read as one timeline. run=all gives every run.
+    if run != "all":
+        stmt = stmt.where(AuditLog.run_number == (int(run) if run else sim_position(db)[1]))
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(AuditLog.username.ilike(like), AuditLog.target.ilike(like),

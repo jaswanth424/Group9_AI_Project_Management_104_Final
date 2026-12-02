@@ -38,7 +38,7 @@ def test_worklist_and_patient_carry_context(client):
     assert p["context"]["attending"].startswith("Dr. ")
     assert p["facts"] and all({"icon", "title", "detail"} <= set(f) for f in p["facts"])
     assert isinstance(p["to_confirm"], list)
-    assert "Fictional" in p["fictional_note"]
+    assert "fictional_note" not in p
     assert p["options"]["priorities"] == ["High", "Medium", "Standard"]
     assert "Care coordinator team" in p["options"]["assignees"]
 

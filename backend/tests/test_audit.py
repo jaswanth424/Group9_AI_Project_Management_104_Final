@@ -31,3 +31,16 @@ def test_audit_filters(client):
     client.post("/api/sim/pause")
     only = client.get("/api/audit", params={"action": "sim.pause"}).json()
     assert only and all(e["action"] == "sim.pause" for e in only)
+
+
+def test_audit_defaults_to_current_run(client):
+    sign_in(client, "admin")
+    client.post("/api/sim/scenarios/day0")
+    run = client.get("/api/sim/state").json()["run_number"] if client.get("/api/sim/state").status_code == 200 \
+        else client.get("/api/meta/status").json()["sim"]["run_number"]
+    rows = client.get("/api/audit").json()
+    assert rows and all(r["run_number"] == run for r in rows)
+    every = client.get("/api/audit", params={"run": "all"}).json()
+    assert any(r["run_number"] != run for r in every)
+    history = client.get("/api/settings/history").json()
+    assert history, "the version in force is always listed"

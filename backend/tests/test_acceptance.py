@@ -232,7 +232,7 @@ def test_no_real_identifiers(app, client):
     assert not any(rid in text for rid in list(real_ids)[:500])
     assert "encounter_id" not in text and "patient_nbr" not in text
     detail = client.get(f"/api/patients/{wl['rows'][0]['id']}").json()
-    assert detail["advisory"] == "Advisory only. Clinical judgement decides."
+    assert detail["advisory"] == "Ranks patients for review. Not a chance of readmission."
     assert "normal discharge care" in detail["flag_note"]
 
 

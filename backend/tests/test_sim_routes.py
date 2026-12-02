@@ -97,10 +97,10 @@ def test_summary_counts(client):
     assert all(s["discharges"] == 0 for s in sites if s["site"] != "Cedar Valley Hospital")
 
 
-def test_status_banner(client):
+def test_status_has_no_banner(client):
     sign_in(client, "nurse1")
     status = client.get("/api/meta/status").json()
-    assert status["banner"] == "Simulation only. Not for clinical use."
+    assert "banner" not in status and "standin_warning" not in status
     assert status["is_standin"] is True
-    assert status["standin_warning"] == "Development stand-in model. Not the team's model."
+    assert status["model_version"] == "readmit-lgbm-prerelease"
     assert status["unit"]["mode"] == "silent"

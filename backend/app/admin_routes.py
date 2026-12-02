@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import governance, monitoring as mon, settings_svc
+from .dates import date_label
 from .audit import log_action
 from .auth.deps import get_db, require, require_any
 from .auth.passwords import hash_password
@@ -302,7 +303,7 @@ def reset_password(user_id: int, db: Session = Depends(get_db), user: User = Dep
     u.password_hash = hash_password(_demo_password())
     log_action(db, user, "user.reset_password", u.username, commit=False)
     db.commit()
-    return {"ok": True, "message": "Password reset to the demo password."}
+    return {"ok": True, "message": "Password reset to the starting password."}
 
 
 # ---- reports ------------------------------------------------------------------------------------
@@ -359,7 +360,7 @@ def performance_report(request: Request, site_id: int | None = None, from_day: i
            "targets_label": t["label"], "measures": rows, "summary_only": not full,
            "wording": ("Original targets not met. " + ("Judged against revised targets (CR-001)."
                                                      if t["set"] == "revised" else "Revised targets not yet approved.")),
-           "model_version": request.app.state.bundle.model_version, "weight": c.weight,
+           "model_version": request.app.state.bundle.display_version, "weight": c.weight,
            "is_standin": c.ref.is_standin}
     if full:
         out["confusion"] = mm.get("confusion")
@@ -414,8 +415,7 @@ def usage_report(request: Request, from_day: int | None = None, to_day: int | No
     if not rv.empty:
         rv = rv.assign(day=rv["created_hour"] // 24)
         for day, g in rv.groupby("day"):
-            per_day.append({"day": int(day), "reviews": len(g), "by_staff": int((~g["simulated"]).sum()),
-                            "simulated": int(g["simulated"].sum()),
+            per_day.append({"day": int(day), "date": date_label(int(day)), "reviews": len(g),
                             "disagree": int((g["decision"] == "disagree").sum())})
     delays = (rv["created_hour"] - rv["scored_hour"]).to_numpy() if not rv.empty else np.array([])
     fu = rv[rv["follow_up_type"].notna() & rv["removed_hour"].isna()] if not rv.empty else rv
@@ -432,7 +432,7 @@ def usage_report(request: Request, from_day: int | None = None, to_day: int | No
                                                         SettingsVersion.id > 1)).all()
     out = {
         "from_hour": lo, "to_hour": hi, "roles": roles, "reviews_per_day": per_day,
-        "reviews_total": len(rv), "reviews_by_staff": int((~rv["simulated"]).sum()) if not rv.empty else 0,
+        "reviews_total": len(rv),
         "median_hours_to_review": float(np.median(delays)) if len(delays) else None,
         "p90_hours_to_review": float(np.percentile(delays, 90)) if len(delays) else None,
         "override_rate": float((rv["decision"] == "disagree").mean() * 100) if not rv.empty else None,
@@ -452,8 +452,8 @@ def usage_report(request: Request, from_day: int | None = None, to_day: int | No
     if format == "csv":
         rows = [{"section": "role", "item": r["role_label"], "value": r["active_users"],
                  "extra": f"sign-ins {r['sign_ins']}, score views {r['score_views']}"} for r in roles]
-        rows += [{"section": "reviews", "item": f"day {d['day']}", "value": d["reviews"],
-                  "extra": f"staff {d['by_staff']}, simulated {d['simulated']}, disagree {d['disagree']}"}
+        rows += [{"section": "reviews", "item": d["date"], "value": d["reviews"],
+                  "extra": f"disagree {d['disagree']}"}
                  for d in per_day]
         rows += [{"section": "disagree reason", "item": k, "value": v, "extra": ""}
                  for k, v in out["disagree_reasons"].items()]

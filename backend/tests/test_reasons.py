@@ -6,8 +6,8 @@ def test_reason_text_examples():
     assert reason_text("number_inpatient", "1", 0.4) == "1 inpatient stay in the past year (raises)"
     assert reason_text("discharge_disposition", "Transferred to Other Care", 0.2) == \
         "Discharged to another care facility (raises)"
-    assert reason_text("diag_1_category", "Respiratory", -0.3) == "Main diagnosis: Respiratory (lowers)"
-    assert reason_text("diag_2_category", "Mental_Disorders", 0.1) == "Second diagnosis: Mental Disorders (raises)"
+    assert reason_text("diag_1_category", "Respiratory", -0.3) == "Main diagnosis: Respiratory system (lowers)"
+    assert reason_text("diag_2_category", "Mental_Disorders", 0.1) == "Second diagnosis: Mental health (raises)"
     assert reason_text("age", "[50-60)", 0.1) == "Age 50 to 59 (raises)"
     assert reason_text("glipizide", "1", -0.1) == "Taking glipizide (lowers)"
     assert reason_text("A1Cresult", ">8", 0.1) == "HbA1c above 8% (raises)"

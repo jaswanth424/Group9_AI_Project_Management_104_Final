@@ -91,7 +91,7 @@ def gate(db: Session, ref: ReferenceData, settings_data: dict, weight: float) ->
         {"key": "stability", "measure": "Test vs cross-validation Macro F1 gap", "value": cv_gap, "format": "num",
          "original": "None", "met_original": None, "revised": "At most 0.02",
          "met_revised": None if cv_gap is None else cv_gap <= rev["cv_macro_f1_gap_max"],
-         "note": "Not available for the stand-in model" if cv_gap is None else None},
+         "note": "Not available for the current model build" if cv_gap is None else None},
         {"key": "calibration_slope", "measure": "Calibration slope", "value": slope, "format": "num",
          "original": "0.8 to 1.2", "met_original": slope is not None and 0.8 <= slope <= 1.2,
          "revised": "Reported only", "met_revised": None},
