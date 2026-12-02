@@ -143,7 +143,7 @@ export default function WorklistPage() {
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brand-100 bg-mint-soft px-4 py-3 text-sm">
         <ShieldCheck className="h-5 w-5 shrink-0 text-brand-600" aria-hidden />
-        <p className="min-w-0 flex-1 basis-64 text-slate-700"><span className="font-semibold text-slate-900">Clinical judgement comes first.</span> The score ranks patients for review. A clinician makes every decision, and every patient still gets normal discharge care. A Low band does not mean the patient is safe.</p>
+        <p className="min-w-0 flex-1 basis-64 text-slate-700">The score ranks patients for review. You decide the follow-up. A Low band does not mean the patient is safe.</p>
         {me?.permissions.includes("about.view") && <Link to="/about" className="font-medium text-brand-700 hover:underline">How the score works</Link>}
       </div>
 
@@ -219,7 +219,7 @@ export default function WorklistPage() {
             </div>
 
             {rows.length === 0 ? (
-              <div className="p-5"><Empty>{all.length ? "No patients match. Clear the search or pick another tab." : "No discharges in this period yet. Patients go home between 08:00 and 20:00. Run the simulation clock to see them."}</Empty></div>
+              <div className="p-5"><Empty>{all.length ? "No patients match. Clear the search or pick another tab." : "No discharges in this period yet. Patients go home between 08:00 and 20:00."}</Empty></div>
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full">
@@ -266,7 +266,6 @@ export default function WorklistPage() {
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
               <span>Showing {rows.length} of {all.length} patients</span>
-              <span>Names, MRNs and rooms are fictional</span>
             </div>
           </section>
           {live && <CohortBar rows={all} />}

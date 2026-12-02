@@ -53,13 +53,13 @@ function CallCard({ item, plan }: { item: Item; plan: Plan }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h3 className="text-[17px] font-semibold text-slate-900">{item.patient.name}</h3>
             <BandBadge band={item.band} />
-            {item.overdue && <span className="inline-flex items-center gap-1 rounded-md bg-risk-mod-bg px-2 py-0.5 text-xs font-medium text-risk-mod"><Clock className="h-3 w-3" />Past 48 hours</span>}
+            {item.overdue && <span className="inline-flex items-center gap-1 rounded-md bg-risk-mod-bg px-2 py-0.5 text-xs font-medium text-risk-mod"><Clock className="h-3 w-3" />Overdue</span>}
           </div>
           <p className="mt-1 text-sm text-slate-500">
             {item.patient.mrn}, <PriorityText priority={r.priority} /> priority, {r.follow_up_type}
           </p>
           <p className="mt-0.5 text-sm text-slate-500">
-            Assigned to <span className="text-slate-800">{r.assigned_to ?? "not assigned"}</span>. Planned {hourLabel(r.hour)} by {r.simulated ? "a simulated clinician" : r.by}
+            Assigned to <span className="text-slate-800">{r.assigned_to ?? "not assigned"}</span>. Planned {hourLabel(r.hour)} by {r.by}
             {r.decision === "disagree" && ", who disagreed with the score but wanted follow-up"}.
           </p>
           {r.attempts > 0 && <div className="mt-2"><AttemptLine r={r} /></div>}
@@ -113,7 +113,7 @@ export default function FollowUpsPage() {
             <div className={`h-full rounded-full ${data.planned_today > data.capacity ? "bg-risk-high-bar" : "bg-brand-500"}`} style={{ width: `${data.capacity ? (used / data.capacity) * 100 : 0}%` }} />
           </div>} />
         <Stat label="Open calls" icon={PhoneCall} value={data.open.length} sub="Sorted by priority, oldest first" />
-        <Stat label="Past 48 hours" icon={TriangleAlert} tone={overdue ? "high" : undefined} value={overdue} sub="Calls not made within two days" />
+        <Stat label="Overdue" icon={TriangleAlert} tone={overdue ? "high" : undefined} value={overdue} sub="Open for more than 48 hours" />
         <Stat label="Done in the last 7 days" icon={CheckCircle2} value={data.done_7d} sub="Patients reached" />
       </div>
 
@@ -136,7 +136,7 @@ export default function FollowUpsPage() {
           <Tabs<Filter> value={filter} onChange={setFilter} tabs={[
             { key: "all", label: "All open", count: data.open.length },
             { key: "mine", label: "Assigned to me", count: mineCount },
-            { key: "late", label: "Past 48 hours", count: overdue },
+            { key: "late", label: "Overdue", count: overdue },
           ]} />
         </div>
         <div className="space-y-3">

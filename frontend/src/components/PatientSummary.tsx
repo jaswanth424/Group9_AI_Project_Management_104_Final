@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowRight, ArrowUp, BedDouble, Check, CheckCircle2, EyeOff, FlaskConical, History, Lock, PauseCircle,
+  ArrowDown, ArrowRight, ArrowUp, BedDouble, Check, CheckCircle2, EyeOff, FlaskConical, History, PauseCircle,
   PhoneCall, PhoneMissed, Pill, ShieldCheck, Siren, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -23,7 +23,6 @@ export interface Patient {
     destination: string; length_of_stay: string };
   facts: { icon: string; title: string; detail: string }[];
   to_confirm: string[];
-  fictional_note: string;
   groups: { group: string; fields: { field: string; label: string; value: string; unseen: boolean }[] }[];
   advisory: string; flag_note: string; score_tooltip: string; silent_text: string; reasons_note: string;
   can_review: boolean; band?: string; band_text?: string; score?: number; model_version?: string;
@@ -278,7 +277,7 @@ function RecordedReview({ p, r, next }: { p: Patient; r: PatientReview; next?: R
         {r.note && <div className="col-span-2"><dt className="text-[13px] text-slate-500">Note</dt><dd className="mt-0.5 border-l-2 border-brand-200 pl-3 text-slate-700">{r.note}</dd></div>}
       </dl>
       <p className="flex items-center gap-1.5 text-xs text-slate-500">
-        <Check className="h-3.5 w-3.5" aria-hidden />Reviewed by {r.by}{r.simulated ? " (simulated)" : ""}, {hourLabel(r.hour)}
+        <Check className="h-3.5 w-3.5" aria-hidden />Reviewed by {r.by}, {hourLabel(r.hour)}
         {r.updated_hour !== null && `, updated ${hourLabel(r.updated_hour)}`}
       </p>
       {onPlan && (r.follow_up_done_hour !== null
@@ -341,13 +340,13 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact, next }: {
         {p.visible && risk ? (
           <div className={`rounded-xl border p-4 ${risk.box}`}>
             <div className="flex items-start justify-between gap-2">
-              <span className="text-sm text-slate-700">Relative readmission risk</span>
+              <span className="text-sm text-slate-700">Readmission risk</span>
               <span className="flex items-center gap-1 text-sm tabular-nums text-slate-700">
                 Score {p.score}<span className="text-slate-400">/100</span><Tip text={p.score_tooltip} />
               </span>
             </div>
             <div className={`mt-1 text-[30px] font-semibold leading-tight ${risk.word}`}>{p.band}</div>
-            <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{risk.text}. This ranks patients for review. It is not a chance of readmission.</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{risk.text}. {p.advisory}</p>
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
@@ -363,7 +362,7 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact, next }: {
         {p.visible && p.reasons && (
           <div>
             <div className="mb-2 flex items-baseline justify-between">
-              <h4 className="text-[15px] font-semibold">Why the model ranked this patient here</h4>
+              <h4 className="text-[15px] font-semibold">Why this patient ranks here</h4>
             </div>
             <ul className="space-y-2">
               {p.reasons.map((r, i) => (
@@ -381,7 +380,7 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact, next }: {
 
         <div>
           <div className="mb-2.5 flex items-baseline justify-between gap-2">
-            <h4 className="text-[15px] font-semibold">Factors for clinical review</h4>
+            <h4 className="text-[15px] font-semibold">From the record</h4>
             <span className="text-xs text-slate-400">From the record</span>
           </div>
           <ul className="space-y-3">
@@ -402,7 +401,7 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact, next }: {
 
         {p.to_confirm.length > 0 && (
           <div className="rounded-xl border border-[#eedcae] bg-[#fcf6e6] px-4 py-3">
-            <div className="mb-1 flex items-center gap-2 text-sm font-medium text-risk-mod"><TriangleAlert className="h-4 w-4" aria-hidden />Information to confirm</div>
+            <div className="mb-1 flex items-center gap-2 text-sm font-medium text-risk-mod"><TriangleAlert className="h-4 w-4" aria-hidden />Confirm before discharge</div>
             <ul className="space-y-0.5 pl-6 text-[13px] text-slate-700">
               {p.to_confirm.map((t) => <li key={t} className="list-disc">{t}</li>)}
             </ul>
@@ -414,20 +413,16 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact, next }: {
         <div className="px-5 py-5">
           {p.review ? <RecordedReview p={p} r={p.review} next={next} /> : p.can_review ? (
             <>
-              <div className="mb-1 flex items-center gap-2 text-[15px] font-semibold"><ShieldCheck className="h-4 w-4 text-brand-600" aria-hidden />Clinical review</div>
+              <div className="mb-1 flex items-center gap-2 text-[15px] font-semibold"><ShieldCheck className="h-4 w-4 text-brand-600" aria-hidden />Your review</div>
               <p className="mb-4 text-[13px] text-slate-500">Consider the whole patient before you decide on follow-up.</p>
               <ReviewForm key={p.id} p={p} slotsLeft={slotsLeft} />
             </>
           ) : (
-            <p className="text-sm text-slate-500">Not reviewed yet. Your role can view this patient but cannot record a clinical decision.</p>
+            <p className="text-sm text-slate-500">Not reviewed yet. Reviews are recorded by the discharge nurses.</p>
           )}
-          <p className="mt-4 text-center text-xs text-slate-500">{p.advisory} The score never replaces a clinical assessment.</p>
         </div>
       )}
 
-      <div className="flex items-center gap-1.5 px-5 py-3 text-xs text-slate-400">
-        <Lock className="h-3.5 w-3.5" aria-hidden />{p.fictional_note}
-      </div>
     </div>
   );
 }
