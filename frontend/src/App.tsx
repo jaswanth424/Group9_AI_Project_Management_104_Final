@@ -15,6 +15,7 @@ import PatientPage from "./pages/PatientPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsHistoryPage from "./pages/SettingsHistoryPage";
 import WorklistPage from "./pages/WorklistPage";
+import ManualDischargePage from "./pages/ManualDischargePage";
 
 const PAGES: Record<string, JSX.Element> = {
   "/": <HomePage />,
@@ -57,6 +58,7 @@ export default function App() {
           <Route key={item.path} path={item.path} element={<Guard anyOf={item.anyOf}>{PAGES[item.path]}</Guard>} />
         ))}
         <Route path="/simulation" element={<Navigate to="/admin?tab=data" replace />} />
+        <Route path="/worklist/new" element={<Guard anyOf={["review.record"]}><ManualDischargePage /></Guard>} />
         <Route path="/patients/:id" element={<Guard anyOf={["worklist.view"]}><PatientPage /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

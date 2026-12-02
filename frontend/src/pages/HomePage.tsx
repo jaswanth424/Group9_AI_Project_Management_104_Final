@@ -236,15 +236,16 @@ function NurseHome({ first }: { first: string }) {
           <CountCard to="/follow-ups" value={overdue} label="Overdue calls" sub="Open for more than 48 hours" warn />
         </div>
       </section>
-      {wl && (
-        <div className="grid items-start gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2"><NextToReview rows={wl.rows} live={live} /></div>
-          <TodayOnUnit wl={wl} live={live} />
-        </div>
-      )}
+      {/* Two columns that stack on their own, so a short card never leaves a gap beside a long one */}
       <div className="grid items-start gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2"><MyCalls calls={mineOrOverdue} nowHour={plan?.hour ?? 0} /></div>
-        <BandGuide />
+        <div className="space-y-6 lg:col-span-2">
+          {wl && <NextToReview rows={wl.rows} live={live} />}
+          <MyCalls calls={mineOrOverdue} nowHour={plan?.hour ?? 0} />
+        </div>
+        <div className="space-y-6">
+          {wl && <TodayOnUnit wl={wl} live={live} />}
+          <BandGuide />
+        </div>
       </div>
       <MyConcerns />
     </div>
@@ -290,56 +291,56 @@ function AdminHome({ first }: { first: string }) {
       {o && (
         <>
           <div className="grid items-start gap-6 lg:grid-cols-3">
-            <Section className="lg:col-span-2" title="Model health"
-              subtitle={o.model.enough ? `Last 30 days, ${count(o.model.n_outcomes, "outcome")} arrived. All sites.` : "Not enough outcomes yet. Outcomes arrive 30 days after discharge."}
-              actions={<Link to="/monitoring" className="text-sm font-medium text-brand-700 hover:underline">Monitoring</Link>}>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead><tr className="border-b border-slate-100"><th className="th">Measure</th><th className="th text-right">Value</th><th className="th">Revised target (CR-001)</th><th className="th">Original target</th><th className="th">Status</th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {o.model.measures.map((m) => (
-                      <tr key={m.key}>
-                        <td className="td">{m.label}</td>
-                        <td className="td text-right tabular-nums">{fmtValue(m.value, m.format)}</td>
-                        <td className="td text-slate-600">{m.approved_target}</td>
-                        <td className="td text-slate-600">{m.original_target}</td>
-                        <td className="td"><StatusPill status={m.status} /></td>
-                      </tr>
+            <div className="space-y-6 lg:col-span-2">
+              <Section title="Model health"
+                subtitle={o.model.enough ? `Last 30 days, ${count(o.model.n_outcomes, "outcome")} arrived. All sites.` : "Not enough outcomes yet. Outcomes arrive 30 days after discharge."}
+                actions={<Link to="/monitoring" className="text-sm font-medium text-brand-700 hover:underline">Monitoring</Link>}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b border-slate-100"><th className="th">Measure</th><th className="th text-right">Value</th><th className="th">Revised target (CR-001)</th><th className="th">Original target</th><th className="th">Status</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {o.model.measures.map((m) => (
+                        <tr key={m.key}>
+                          <td className="td">{m.label}</td>
+                          <td className="td text-right tabular-nums">{fmtValue(m.value, m.format)}</td>
+                          <td className="td text-slate-600">{m.approved_target}</td>
+                          <td className="td text-slate-600">{m.original_target}</td>
+                          <td className="td"><StatusPill status={m.status} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {o.model.is_standin && <p className="mt-2 text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
+              </Section>
+              <Section title="Recent changes" subtitle="Score display, settings, incidents and user changes. Every entry is in the audit log."
+                actions={<Link to="/audit" className="text-sm font-medium text-brand-700 hover:underline">Audit log</Link>}>
+                {o.recent.length === 0 ? <Empty>No changes yet.</Empty> : (
+                  <ul className="divide-y divide-slate-100">
+                    {o.recent.map((r, i) => (
+                      <li key={i} className="flex flex-wrap gap-x-4 gap-y-0.5 py-2.5 text-sm">
+                        <span className="w-32 shrink-0 tabular-nums text-slate-500">{whenLabel(r.hour, o.as_of_hour)}</span>
+                        <span className="min-w-0 flex-1 text-slate-700"><span className="font-medium text-slate-900">{r.who}</span>. {r.text}</span>
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-              {o.model.is_standin && <p className="mt-2 text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
-            </Section>
-            <Section title="Units" actions={<Link to="/admin?tab=units" className="text-sm font-medium text-brand-700 hover:underline">Manage</Link>}>
-              <ul className="divide-y divide-slate-100">
-                {o.units.map((u) => (
-                  <li key={`${u.site}-${u.unit}`} className="flex items-start justify-between gap-3 py-3 text-sm">
-                    <div className="min-w-0">
-                      <div className="font-medium text-slate-900">{u.unit}</div>
-                      <div className="text-[13px] text-slate-500">{u.site}. Discharge feed {u.feed_active ? "on" : "off"}</div>
-                    </div>
-                    <ModeBadge mode={u.mode} />
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          </div>
-          <div className="grid items-start gap-6 lg:grid-cols-3">
-            <Section className="lg:col-span-2" title="Recent changes" subtitle="Score display, settings, incidents and user changes. Every entry is in the audit log."
-              actions={<Link to="/audit" className="text-sm font-medium text-brand-700 hover:underline">Audit log</Link>}>
-              {o.recent.length === 0 ? <Empty>No changes yet.</Empty> : (
+                  </ul>
+                )}
+              </Section>
+            </div>
+            <div className="space-y-6">
+              <Section title="Units" actions={<Link to="/admin?tab=units" className="text-sm font-medium text-brand-700 hover:underline">Manage</Link>}>
                 <ul className="divide-y divide-slate-100">
-                  {o.recent.map((r, i) => (
-                    <li key={i} className="flex flex-wrap gap-x-4 gap-y-0.5 py-2.5 text-sm">
-                      <span className="w-32 shrink-0 tabular-nums text-slate-500">{whenLabel(r.hour, o.as_of_hour)}</span>
-                      <span className="min-w-0 flex-1 text-slate-700"><span className="font-medium text-slate-900">{r.who}</span>. {r.text}</span>
+                  {o.units.map((u) => (
+                    <li key={`${u.site}-${u.unit}`} className="flex items-start justify-between gap-3 py-3 text-sm">
+                      <div className="min-w-0">
+                        <div className="font-medium text-slate-900">{u.unit}</div>
+                        <div className="text-[13px] text-slate-500">{u.site}. Discharge feed {u.feed_active ? "on" : "off"}</div>
+                      </div>
+                      <ModeBadge mode={u.mode} />
                     </li>
                   ))}
                 </ul>
-              )}
-            </Section>
-            <div className="space-y-6">
+              </Section>
               <Section title="Today">
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                   {[["Discharges", o.today.discharges], ["Reviews", o.today.reviews], ["Disagreed with score", o.today.disagree],

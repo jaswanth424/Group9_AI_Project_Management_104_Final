@@ -12,7 +12,7 @@ from .models import AuditLog, Encounter, Site, Unit, User
 GROUPS = [
     ("signin", "Sign-in and sign-out", ("auth.",)),
     ("records", "Patient records viewed", ("worklist.view", "patient.view", "score.view")),
-    ("reviews", "Reviews and follow-up calls", ("review.", "follow_up.")),
+    ("reviews", "Reviews and follow-up calls", ("review.", "follow_up.", "discharge.")),
     ("concerns", "Concerns and incidents", ("concern.", "incident.")),
     ("units", "Units and score display", ("unit.", "site.", "feed.")),
     ("settings", "Model and settings changes", ("threshold.", "settings.", "rules.", "clinical_options.",
@@ -91,6 +91,8 @@ def describe(e: AuditLog, look: Lookup) -> str:
         if d.get("follow_up_type"):
             text += f", {d['follow_up_type']}"
         return text
+    if a == "discharge.manual":
+        return f"Entered a discharge by hand for {look.patient(t)}"
     if a == "review.update":
         return f"Updated the review for {look.patient(t)}"
     if a == "follow_up.attempt":

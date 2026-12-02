@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Info, X, type LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ClipboardPen, Info, X, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../api";
 import { shortClock } from "../dates";
 
@@ -67,6 +68,16 @@ export function PriorityText({ priority, suggested }: { priority: string | null 
   if (priority) return <span className={`text-sm font-medium ${PRIORITY[priority] ?? ""}`}>{priority}</span>;
   if (suggested) return <span className="cursor-help text-sm text-slate-400 underline decoration-dotted underline-offset-4" title="Suggested from the band. The reviewing clinician sets the priority.">{suggested}</span>;
   return <span className="text-xs text-slate-400">Not set</span>;
+}
+
+/** Marks a discharge a nurse typed in while the record feed was down. */
+export function HandEntryTag() {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-[#f3ece1] px-1.5 py-0.5 text-[11px] font-medium text-[#7a5f3c]"
+      title="Typed in by a nurse because the discharge was missing from the record feed">
+      <ClipboardPen className="h-3 w-3" aria-hidden />Entered by hand
+    </span>
+  );
 }
 
 export function Avatar({ initials, tone = "sage", size = "md" }: { initials: string; tone?: "sage" | "mint" | "sand"; size?: "sm" | "md" | "lg" }) {
@@ -141,13 +152,34 @@ export function Note({ children, tone = "info", icon: Icon }: { children: ReactN
   );
 }
 
+/** An info icon that shows a short explanation on hover or keyboard focus. The text is drawn
+ *  on top of the page, so table edges and scrolling cards never cut it off. */
 export function Tip({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; above: boolean } | null>(null);
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const width = Math.min(288, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(r.left + r.width / 2 - width / 2, window.innerWidth - width - 12));
+    const above = r.bottom + 140 > window.innerHeight;
+    setPos({ left, top: above ? r.top - 8 : r.bottom + 8, above });
+  };
+  const hide = () => setPos(null);
+  useEffect(() => {
+    if (!pos) return;
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [pos]);
   return (
-    <span className="group relative inline-flex align-middle">
-      <Info className="h-3.5 w-3.5 cursor-help text-slate-400" aria-label={text} />
-      <span className="pointer-events-none absolute left-1/2 top-5 z-20 hidden w-64 -translate-x-1/2 rounded-lg bg-forest px-2.5 py-1.5 text-xs font-normal normal-case tracking-normal text-white shadow-lg group-hover:block">
-        {text}
-      </span>
+    <span ref={ref} className="ml-1 inline-flex align-middle" tabIndex={0} role="button" aria-label={text}
+      onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+      <Info className="h-3.5 w-3.5 cursor-help text-slate-400" aria-hidden />
+      {pos && createPortal(
+        <span role="tooltip" style={{ left: pos.left, top: pos.top, width: Math.min(288, window.innerWidth - 24) }}
+          className={`pointer-events-none fixed z-[60] whitespace-normal break-words rounded-lg bg-forest px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-white shadow-lg ${pos.above ? "-translate-y-full" : ""}`}>
+          {text}
+        </span>, document.body)}
     </span>
   );
 }

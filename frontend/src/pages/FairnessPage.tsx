@@ -26,9 +26,9 @@ export default function FairnessPage() {
             <Stat label="Outcomes" value={f.overall.n.toLocaleString()} sub="Arrived so far in this window" />
             <Stat label="Mean score against observed rate" value={`${num(f.overall.calibration_ratio, 2)}x`} sub="Class weighting inflates the score" />
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 2xl:grid-cols-2">
             {f.groups.map((g: F) => (
-              <Section key={g.field} title={g.label} className={g.field === "age" ? "xl:col-span-2" : ""}>
+              <Section key={g.field} title={g.label} className={g.field === "age" ? "2xl:col-span-2" : ""}>
                 <div className="overflow-x-auto"><table className="w-full min-w-[30rem] text-sm">
                   <thead><tr className="border-b border-slate-100">
                     <th className="th pl-0">Group</th><th className="th w-[38%]">Recall against overall</th><th className="th text-right">Gap</th>

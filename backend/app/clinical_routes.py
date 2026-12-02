@@ -118,7 +118,7 @@ def worklist(request: Request, site_id: int | None = None, days: int = Query(1, 
         ctx = _context(e, site)
         rows.append({
             "id": e.id, "name": e.fake_name, "mrn": e.fake_mrn, "discharge_hour": e.discharge_hour,
-            "today": e.discharge_hour // 24 == today,
+            "today": e.discharge_hour // 24 == today, "manual": e.source_row < 0,
             "age": ctx["age_years"], "sex": ctx["sex"], "initials": ctx["initials"], "room": ctx["room"],
             "length_of_stay": ctx["length_of_stay"], "disposition": ctx["destination"],
             "scored": pred is not None, "visible": vis,
@@ -182,6 +182,7 @@ def patient(encounter_id: int, request: Request, db: Session = Depends(get_db),
               for g, fields in FIELD_GROUPS.items()]
     site = db.get(Site, enc.site_id)
     out = {"id": enc.id, "name": enc.fake_name, "mrn": enc.fake_mrn, "discharge_hour": enc.discharge_hour,
+           "manual": enc.source_row < 0,
            "unit": _unit_payload(unit, site), "groups": groups, "visible": vis,
            "context": _context(enc, site), "facts": record_facts(enc.inputs), "to_confirm": to_confirm(enc.inputs),
            "scored": pred is not None, "advisory": "Ranks patients for review. Not a chance of readmission.",

@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import { shortClock, whenLabel } from "../dates";
-import { Avatar, ErrorText, Loading, errorText, Modal, Note, PriorityText, Tip, hourLabel, useAction, useApi } from "./ui";
+import { Avatar, ErrorText, HandEntryTag, Loading, errorText, Modal, Note, PriorityText, Tip, hourLabel, useAction, useApi } from "./ui";
 
 export interface PatientReview {
   id: number; decision: string; follow_up_type: string | null; disagree_reason: string | null; note: string | null;
@@ -17,7 +17,7 @@ export interface PatientReview {
 }
 
 export interface Patient {
-  id: number; name: string; mrn: string; discharge_hour: number; visible: boolean; scored: boolean;
+  id: number; name: string; mrn: string; manual?: boolean; discharge_hour: number; visible: boolean; scored: boolean;
   unit: { id: number; name: string; site: string; mode: string; pause_reason: string | null; follow_up_capacity: number };
   context: { initials: string; age_years: string; sex: string; room: string; attending: string; diagnosis: string;
     destination: string; length_of_stay: string };
@@ -324,6 +324,7 @@ export function PatientSummaryBody({ p, nowHour, slotsLeft, compact, next }: {
           <div className="min-w-0">
             <h3 className="truncate text-[20px] font-semibold leading-tight text-slate-900">{p.name}</h3>
             <p className="mt-1 text-sm text-slate-500">{p.mrn}, {p.context.age_years} years, {p.context.sex}</p>
+            {p.manual && <div className="mt-1.5"><HandEntryTag /></div>}
           </div>
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4">

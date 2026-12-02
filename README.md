@@ -27,7 +27,7 @@ The sign-in page lists the demo accounts: two discharge nurses and the system ad
 
 | Area | Screens |
 |---|---|
-| Clinical | Discharge overview (today's numbers, the discharge queue with stay, destination, top reason and a review filter, and a patient summary side by side), clinical review with clinician-set priority (disagree needs a reason), follow-up plan with call slots, full patient record with SHAP chart, Report a concern on every nurse screen |
+| Clinical | Discharge overview (today's numbers, the discharge queue with stay, destination, top reason and a review filter, and a patient summary side by side), clinical review with clinician-set priority (disagree needs a reason), follow-up plan with call slots, full patient record with SHAP chart, manual discharge entry for when the record feed is down, Report a concern on every nurse screen |
 | Overview | Nurse: to-do cards, next to review, today on the unit, my calls, band guide. Admin: what needs attention, model health, units, recent changes, today |
 | Oversight (admin) | Monitoring (model, calibration, data quality, drift, system health, clinical use, coverage), fairness, incidents, concern triage and pause, audit log in plain sentences |
 | Administration (admin) | Admin console (live decision weight with the validation gate, rules, units with go-live and feed controls, clinical options, users), reports with CSV and print, a Data tab (hospital clock, saved points, covering nurse reviews, site faults, load test, reset), settings history |
@@ -45,7 +45,9 @@ The app needs these files from the team's Colab notebook in `backend/artifacts/`
 
 [docs/Load_Your_Model.md](docs/Load_Your_Model.md) has the export code for Colab and every step after it. No code changes are needed.
 
-Until then the app runs on a **development stand-in**: synthetic patients and a small model trained on them, tuned to behave roughly like the team's model. Every screen shows a red strip saying so. To remake it:
+On 2 Dec 2026 the team's model was rebuilt on the laptop by running the notebooks' own cells (`Diabetes_Readmission_Data_EDA.ipynb`, then `Diabetes_ModelValidation (5).ipynb`) and the export code. It matches the notebook: recall 0.489, precision 0.193, 29.1% flagged, and `test_parity_real.py` passes. The app now runs `readmit-lgbm-tier3-v1`. The script is `backend/devtools/build_real_model.py`.
+
+Without those files the app runs on a **development stand-in**: synthetic patients and a small model trained on them, tuned to behave roughly like the team's model. The stand-in used until 2 Dec is kept in `backend/artifacts/standin-backup/`. To remake it:
 
 ```powershell
 cd backend

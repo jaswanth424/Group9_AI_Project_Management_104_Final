@@ -48,6 +48,7 @@ export function visibleNav(permissions: string[]): NavItem[] {
 /** Breadcrumb trail for a path, for example ["Clinical", "Discharge overview"]. */
 export function crumbs(pathname: string): string[] {
   if (pathname.startsWith("/patients/")) return ["Clinical", "Discharge overview", "Patient record"];
+  if (pathname === "/worklist/new") return ["Clinical", "Discharge overview", "Enter a discharge"];
   const item = NAV_ITEMS.find((i) => i.path === pathname);
   if (!item) return [];
   return item.section === "General" ? [item.label] : [item.section, item.label];

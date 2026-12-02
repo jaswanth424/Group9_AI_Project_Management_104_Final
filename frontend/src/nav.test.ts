@@ -29,6 +29,7 @@ describe("visibleNav", () => {
   it("builds breadcrumbs", () => {
     expect(crumbs("/worklist")).toEqual(["Clinical", "Discharge overview"]);
     expect(crumbs("/patients/12")).toEqual(["Clinical", "Discharge overview", "Patient record"]);
+    expect(crumbs("/worklist/new")).toEqual(["Clinical", "Discharge overview", "Enter a discharge"]);
     expect(crumbs("/")).toEqual(["Overview"]);
   });
 

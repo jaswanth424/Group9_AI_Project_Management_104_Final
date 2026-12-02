@@ -318,8 +318,10 @@ class SimulationEngine:
                        for i, c in enumerate(res.contributions[:TOP_EXPLANATIONS]))
 
     def _outcomes(self, db: Session, h0: int, h1: int, delay: int) -> int:
+        # Discharges entered by hand (source_row -1) have no known outcome, so none is made up
         due = db.scalars(select(Encounter).where(Encounter.discharge_hour > h0 - delay,
-                                                 Encounter.discharge_hour <= h1 - delay)).all()
+                                                 Encounter.discharge_hour <= h1 - delay,
+                                                 Encounter.source_row >= 0)).all()
         for enc in due:
             db.add(Outcome(encounter_id=enc.id, label=self.holdout.label(enc.source_row),
                            arrived_hour=enc.discharge_hour + delay))

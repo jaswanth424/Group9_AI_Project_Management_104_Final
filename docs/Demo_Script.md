@@ -19,7 +19,7 @@ Say: the hospital wants to find adults with diabetes who are likely to be readmi
 
 Same account. Admin console, Data.
 
-1. Load "First outcomes (1 Oct)". Six weeks of scoring with the scores hidden.
+1. Load "First outcomes (17 Nov)". Six weeks of scoring with the scores hidden.
 2. Open Monitoring. Measures use only outcomes that have arrived. Each one shows its value, uncertainty range, validated baseline and both target sets.
 
 Account: Priya Raman (discharge nurse). Screen: Discharge overview.
@@ -37,7 +37,7 @@ Account: Daniel Brooks. Admin console, Decision threshold.
 
 Same account. Admin console, Data.
 
-1. Load "Scores live on Medicine 4B (16 Oct)". The nurses were briefed and the unit's scores were turned on on 16 Sep, after 30 days with the scores hidden. The covering nurses reviewed earlier patients. It stops at 14:00 on Friday 16 October, with today's discharges waiting for the day shift.
+1. Load "Scores live on Medicine 4B (2 Dec)". The nurses were briefed and the unit's scores were turned on on 2 Nov, after 30 days with the scores hidden. The covering nurses reviewed earlier patients. It stops at 14:00 on Wednesday 2 December, with today's discharges waiting for the day shift. A new database starts at this point too.
 2. On the Units tab, Medicine 4B shows "Scores on". This is where the admin turns a unit's scores on. A dialog asks for the reason.
 3. Open Overview. The cards show what needs attention, model health against both target sets, the units, recent changes and today's activity.
 
@@ -50,7 +50,8 @@ Account: Priya Raman. Screen: Overview, then Discharge overview.
 3. Click a patient. The summary shows the room, attending physician, the band and score (not a chance of readmission), why this patient ranks here, facts from the record and points to confirm before discharge.
 4. Choose "Disagree with score" and try to save without a reason. It cannot be saved. Pick a reason and save. A nurse who disagrees can still arrange follow-up.
 5. Press "Next patient to review". On a High patient, choose "Arrange follow-up". Set the priority, the follow-up type and who makes the call. Save. The count next to Discharge overview drops by one.
-6. Open the Follow-up plan and pick "Assigned to me". Press "Log call" and choose "No answer". The call stays open and shows the attempt. Log it again and choose "Reached the patient". It moves to the done list.
+6. Back on the Discharge overview, press "Enter a discharge by hand". Explain that this is for a patient missing from the record feed. Type a name and MRN, set "Inpatient stays in the past year" to 4, tick the check box and press "Score and add to queue". The patient opens in the queue with a band, a score, the reasons and the "Entered by hand" tag.
+7. Open the Follow-up plan and pick "Assigned to me". Press "Log call" and choose "No answer". The call stays open and shows the attempt. Log it again and choose "Reached the patient". It moves to the done list.
 
 ## 6. A Critical concern (1.5 minutes)
 
@@ -68,7 +69,7 @@ Account: Daniel Brooks.
 
 ## Optional: drift at a second site (1 minute)
 
-Account: Daniel Brooks. Load "Drift at Maple Harbour General (25 Nov)". On Monitoring for Maple Harbour General, the missing-data and drift measures are red and incidents have opened. Each incident names the inputs that changed, such as "Age band" or "Discharge destination".
+Account: Daniel Brooks. Load "Drift at Maple Harbour General (2 Dec)". On Monitoring for Maple Harbour General, the missing-data and drift measures are red and incidents have opened. Each incident names the inputs that changed, such as "Age band" or "Discharge destination".
 
 ## If something goes wrong
 

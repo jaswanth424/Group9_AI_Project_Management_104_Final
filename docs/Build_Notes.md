@@ -41,6 +41,28 @@ Added after the owner shared concept images of a discharge dashboard.
 - The clinical lead keeps the full monitoring view for the unit. The team's role table in the brief and the labs should be updated to match. (Superseded on 1 Dec 2026: the clinical lead role was removed and the admin now has the monitoring view.)
 - Owner ruling, 29 Nov 2026: the discharge nurse also no longer sees "About this model", with its test results and targets. Physicians, case managers and every other role keep it. The discharge overview now says on its own that a Low band does not mean the patient is safe, since the nurse no longer reads that on the About page.
 
+## Before the presentation (2 Dec 2026)
+
+Owner requests:
+
+- Today's date. Day 0 is now Saturday 3 October 2026, so the live saved point is Wednesday 2 December 2026 at 14:00, the day before the presentation. A new database starts there. Scores went on at Medicine 4B on 2 Nov. The drift saved point is also today, with Maple Harbour General's patients changing from 2 Nov.
+- Manual discharge entry. "Enter a discharge by hand" on the Discharge overview opens a form with every model input. Saving scores the patient at once with the settings in force, adds them to the queue tagged "Entered by hand" and logs it in the audit log.
+- Tooltips no longer spill out of tables. The info icon now draws its text on top of the page, wraps it, keeps it on screen, and also opens with the keyboard.
+- Both Overview pages stack each column on its own, so a short card no longer leaves a gap beside a long one.
+- A sweep of every screen at 1280 and 1440 pixels wide found four more places where content ran out of its box: the Fairness race table, the Monitoring missing-data table, the users table and the period dropdown on the Discharge overview. All four fit now.
+- The real model is in. Running the EDA and ModelValidation notebooks' own cells on the laptop (Python 3.13, LightGBM 4.6.0, scikit-learn 1.6.1, the same as Colab) gives recall 0.4889, precision 0.1929, 29.11% flagged and a 3-class AUC of 0.666, the notebook's cell 46 values. `test_parity_real.py` passes. The stand-in files are in `backend/artifacts/standin-backup/` and the old database is in `backend/data/backup-standin/`.
+
+Rulings:
+
+- Ruling: the model was rebuilt on the laptop from the team's own notebook cells instead of downloaded from Colab. The owner's earlier ruling was to export, not to retrain a different model. This runs the same code with the same seed and data, and the parity test checks the numbers. If wrong, the files could differ from the Colab copy in tiny ways that the ±0.005 parity check would not catch. The Colab export in Load_Your_Model.md still works and would replace them.
+- Ruling: hand-entered discharges get no outcome, because none is known. They never count in Monitoring or Fairness. If wrong, a demo patient cannot show "readmitted" 30 days later.
+- Ruling: the form starts with the most common adult value in each field and asks the nurse to tick that the details were checked against the record. If wrong, a rushed nurse could save a default. A blank form would be safer but slow to demo.
+- Ruling: only the discharge nurse can enter a discharge. The administrator's clinical screens stay read-only. If wrong, the administrator has to sign in as a nurse to show it.
+- Ruling: the discharge time is the current hospital time. If wrong, a late entry is dated when it was typed, not when the patient left.
+- Ruling: Day 0 is a Saturday, because the live day had to stay on day 60 for the saved points and the tests. Hospitals discharge every day, so nothing depends on the weekday. If wrong, the pilot starts on a weekend.
+- Ruling: the tests no longer depend on the real date. The clock limit is lifted in the tests, and its own tests set it. If wrong, nothing at run time changes.
+- Ruling: on screens narrower than 1536 pixels the patient summary is 360 pixels wide, so the queue fits without scrolling sideways. If wrong, the summary wraps a little more on laptops.
+
 ## Presentation review (2 Dec 2026)
 
 The owner asked for an end-to-end review so the app can be shown as a production tool. These are the changes and the calls made.

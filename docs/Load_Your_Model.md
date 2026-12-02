@@ -106,6 +106,10 @@ cd backend
 
 A model saved with one scikit-learn version can give wrong results or fail to load in another. That is why the app checks.
 
+## Without Colab
+
+If both notebooks and the two data files are on the laptop, `backend/devtools/build_real_model.py` runs the notebooks' own cells with the backend environment and writes the four files. This is how the model was put in on 2 Dec 2026. Then carry on from Step 3.
+
 ## Step 3. Swap the files in
 
 1. Stop the app with Ctrl+C in its terminal.

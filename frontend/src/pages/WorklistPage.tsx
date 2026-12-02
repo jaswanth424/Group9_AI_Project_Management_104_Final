@@ -1,17 +1,17 @@
-import { ArrowDown, ArrowDownWideNarrow, ArrowUp, Check, ClipboardCheck, EyeOff, PauseCircle, Pencil, Phone, PhoneOutgoing, Search, ShieldCheck, TriangleAlert, Users } from "lucide-react";
+import { ArrowDown, ArrowDownWideNarrow, ArrowUp, Check, ClipboardPen, ClipboardCheck, EyeOff, PauseCircle, Pencil, Phone, PhoneOutgoing, Search, ShieldCheck, TriangleAlert, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import { PatientPanel, dischargeLabel } from "../components/PatientSummary";
 import {
-  Avatar, BAND_BAR, BandBadge, Empty, ErrorText, Loading, Modal, Note, PageHeader, PriorityText, ReasonField, SiteSelect,
+  Avatar, BAND_BAR, BandBadge, HandEntryTag, Empty, ErrorText, Loading, Modal, Note, PageHeader, PriorityText, ReasonField, SiteSelect,
   Stat, Tabs, Tip, errorText, hourLabel, useAction, useApi,
 } from "../components/ui";
 import { REVIEW_FILTERS, type ReviewFilter, dischargeLine, matchesReview, splitReason } from "../queue";
 
 interface Row {
   id: number; name: string; mrn: string; discharge_hour: number; today: boolean; age: string; sex: string;
-  initials: string; room: string; length_of_stay: number; disposition: string; scored: boolean; visible: boolean;
+  initials: string; room: string; manual: boolean; length_of_stay: number; disposition: string; scored: boolean; visible: boolean;
   band: string | null; score: number | null; top_reason: string | null; review_status: string | null;
   priority: string | null; suggested_priority: string | null;
 }
@@ -38,7 +38,7 @@ function ReasonCell({ text }: { text: string | null }) {
   if (!r) return <span className="text-xs text-slate-400">None</span>;
   const Icon = r.direction === "down" ? ArrowDown : ArrowUp;
   return (
-    <span className="flex max-w-[10.5rem] items-start gap-1.5 text-xs leading-snug text-slate-600" title={text ?? undefined}>
+    <span className="flex max-w-[9.75rem] items-start gap-1.5 text-xs leading-snug text-slate-600" title={text ?? undefined}>
       {r.direction && <Icon className={`mt-px h-3.5 w-3.5 shrink-0 ${r.direction === "up" ? "text-risk-high" : "text-brand-600"}`}
         aria-label={r.direction === "up" ? "Raises the score" : "Lowers the score"} />}
       <span className="line-clamp-2">{r.text}</span>
@@ -149,7 +149,10 @@ export default function WorklistPage() {
         subtitle={<>{unit.site}, {unit.name}. See who is going home, review the flagged patients first, and plan the follow-up calls.</>}
         actions={<>
           {!me?.site_id && <SiteSelect value={siteId ?? unit.site_id} onChange={(v) => { setSiteId(v); setParams({}); }} />}
-          <select className="input w-44" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
+          {data.can_review && (
+            <Link to="/worklist/new" className="btn-secondary whitespace-nowrap"><ClipboardPen className="h-4 w-4" aria-hidden />Enter a discharge by hand</Link>
+          )}
+          <select className="input w-52" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
             <option value={1}>Today</option><option value={2}>Today and yesterday</option><option value={7}>Last 7 days</option><option value={14}>Last 14 days</option>
           </select>
         </>}
@@ -194,7 +197,7 @@ export default function WorklistPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-6">
           <section className="card overflow-hidden">
             <div className="space-y-4 px-5 pt-5">
@@ -260,12 +263,13 @@ export default function WorklistPage() {
                                 <span className="block truncate text-[15px] font-medium text-slate-900">{r.name}</span>
                                 <span className="block whitespace-nowrap text-xs text-slate-500">{r.mrn}</span>
                                 <span className="block whitespace-nowrap text-xs text-slate-500">{r.age} yrs, {r.sex}</span>
+                                {r.manual && <span className="mt-1 block"><HandEntryTag /></span>}
                               </span>
                             </button>
                           </td>
                           <td className="td px-3">
                             <span className="block whitespace-nowrap text-[13px] text-slate-700">{dischargeLabel(r.discharge_hour, data.hour)}</span>
-                            <span className={`mt-0.5 block max-w-[10.5rem] text-xs leading-snug line-clamp-2 ${r.disposition === "Not recorded" ? "text-amber-700" : "text-slate-500"}`}
+                            <span className={`mt-0.5 block max-w-[9.75rem] text-xs leading-snug line-clamp-2 ${r.disposition === "Not recorded" ? "text-amber-700" : "text-slate-500"}`}
                               title={dischargeLine(r.disposition, r.length_of_stay)}>{dischargeLine(r.disposition, r.length_of_stay)}</span>
                           </td>
                           <td className="td px-3">

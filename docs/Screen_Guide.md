@@ -24,7 +24,7 @@ Dates are always in the past. The hospital clock cannot run beyond the present d
 ### Overview (shift page)
 
 - **What it is for:** what the nurse needs to do now.
-- **Top line:** the date, the unit and the shift, for example "Fri 16 Oct, Medicine 4B, day shift, 07:00 to 19:00".
+- **Top line:** the date, the unit and the shift, for example "Wed 2 Dec, Medicine 4B, day shift, 07:00 to 19:00".
 - **Unit status tag:**
   - "Scores on": the risk band and reasons show for each patient.
   - "Scores hidden": scores are recorded but not shown.
@@ -69,6 +69,11 @@ Dates are always in the past. The hospital clock cannot run beyond the present d
     - "No extra follow-up".
     - "Disagree with score": a reason is required, and the nurse can still arrange follow-up.
 - After saving, "Next patient to review" opens the next pending patient.
+- **Enter a discharge by hand** (button at the top): for a patient who went home but is missing from the record feed, for example while the feed is down. The nurse types the name, the MRN and the record fields the model uses, grouped as on the patient record. Each field starts at the most common value for adults, and the nurse ticks that they checked the details against the record. "Score and add to queue" scores the patient at once and opens them in the queue, tagged "Entered by hand". The entry is in the audit log under the nurse's name. Ages under 20 and newborn admissions are not offered, because these are adult wards.
+
+### When patients are scored
+
+Each patient is scored once, at the moment of discharge, as the record arrives from the hospital record system (or when a nurse enters it by hand). The score does not change afterwards. The queue re-ranks as new discharges arrive and refreshes every few seconds. Outcomes arrive 30 days later and feed Monitoring, but never change a patient's score.
 
 ### Follow-up plan
 
@@ -151,9 +156,9 @@ Admin console, Data, Saved points:
 
 | Saved point | Hospital date | What it shows |
 |---|---|---|
-| Pilot start | Mon 17 Aug 2026 | Scores hidden. Nurses see patients but no scores. |
-| First outcomes | Thu 1 Oct 2026 | Six weeks of hidden scoring, so Monitoring has data. |
-| Scores live on Medicine 4B | Fri 16 Oct 2026, 14:00 | Scores on since 16 Sep. Today's discharges so far wait for review. Priya has calls assigned to her. |
-| Drift at Maple Harbour General | Wed 25 Nov 2026, 14:00 | A second site whose patients changed from 26 Oct. Drift alerts are open. |
+| Pilot start | Sat 3 Oct 2026 | Scores hidden. Nurses see patients but no scores. |
+| First outcomes | Tue 17 Nov 2026 | Six weeks of hidden scoring, so Monitoring has data. |
+| Scores live on Medicine 4B | Wed 2 Dec 2026, 14:00 | Scores on since 2 Nov. Today's discharges so far wait for review. Priya has calls assigned to her. A new database starts here. |
+| Drift at Maple Harbour General | Wed 2 Dec 2026, 14:00 | A second site whose patients changed from 2 Nov. Drift alerts are open. |
 
 Only adults aged 20 and over are sent to the wards, because these are adult medical units.

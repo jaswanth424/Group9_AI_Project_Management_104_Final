@@ -206,14 +206,14 @@ function Users() {
       <Section title="Users and roles">
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr><th className="th">Name</th><th className="th">Username</th><th className="th">Role</th><th className="th">Site</th><th className="th">Status</th><th className="th" /></tr></thead>
+          <thead><tr><th className="th">Name</th><th className="th">Role</th><th className="th">Site</th><th className="th">Status</th><th className="th" /></tr></thead>
           <tbody className="divide-y divide-slate-100">{data.users.map((u: A) => (
             <tr key={u.id}>
-              <td className="td">{u.display_name}</td><td className="td font-mono text-xs">{u.username}</td>
-              <td className="td"><select className="input w-56" value={u.role} onChange={(e) => open({ title: `Change the role for ${u.display_name}`, detail: `From ${roleName(u.role)} to ${roleName(e.target.value)}. Their access changes the next time a page loads.`, confirm: "Change role", path: `/api/admin/users/${u.id}`, body: { role: e.target.value, site_id: bound(e.target.value) ? (u.site_id ?? 1) : null } })}>
+              <td className="td"><div className="font-medium text-slate-900">{u.display_name}</div><div className="font-mono text-xs text-slate-500">{u.username}</div></td>
+              <td className="td"><select className="input w-48" value={u.role} onChange={(e) => open({ title: `Change the role for ${u.display_name}`, detail: `From ${roleName(u.role)} to ${roleName(e.target.value)}. Their access changes the next time a page loads.`, confirm: "Change role", path: `/api/admin/users/${u.id}`, body: { role: e.target.value, site_id: bound(e.target.value) ? (u.site_id ?? 1) : null } })}>
                 {data.roles.map((r: A) => <option key={r.role} value={r.role}>{r.label}</option>)}</select></td>
               <td className="td">{bound(u.role) ? (
-                <select className="input w-56" value={u.site_id ?? ""} onChange={(e) => open({ title: `Move ${u.display_name} to another site`, detail: `From ${siteName(u.site_id)} to ${siteName(Number(e.target.value))}. They will see only that site's patients.`, confirm: "Change site", path: `/api/admin/users/${u.id}`, body: { site_id: Number(e.target.value) } })}>
+                <select className="input w-48" value={u.site_id ?? ""} onChange={(e) => open({ title: `Move ${u.display_name} to another site`, detail: `From ${siteName(u.site_id)} to ${siteName(Number(e.target.value))}. They will see only that site's patients.`, confirm: "Change site", path: `/api/admin/users/${u.id}`, body: { site_id: Number(e.target.value) } })}>
                   {data.sites.map((s: A) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>) : <span className="text-xs text-slate-500">All sites</span>}</td>
               <td className="td">{u.active ? <StatusPill status="green" label="Active" /> : <StatusPill status="na" label="Disabled" />}</td>
               <td className="td whitespace-nowrap text-right">

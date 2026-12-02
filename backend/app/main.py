@@ -21,6 +21,7 @@ from .dates import now_hour
 from .db import make_session_factory
 from .governance import ReferenceData
 from .holdout import HoldoutStore
+from .manual_routes import router as manual_router
 from .meta_routes import router as meta_router
 from .metrics import Baseline
 from .models import ReferenceRun
@@ -114,7 +115,7 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     app.state.load_test = None
 
     for router in (auth_router, audit_router, meta_router, sim_router, clinical_router, oversight_router,
-                   admin_router, overview_router):
+                   admin_router, overview_router, manual_router):
         app.include_router(router)
 
     @app.get("/api/health")

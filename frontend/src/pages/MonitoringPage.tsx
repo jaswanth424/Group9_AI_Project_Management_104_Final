@@ -128,7 +128,7 @@ export default function MonitoringPage() {
           <p className="mb-2 text-xs text-slate-500">{m.data_quality.rule}</p>
           {full && m.data_quality.fields.length > 0 && (
             <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:px-2 [&_th]:px-2">
               <thead><tr><th className="th">Field</th><th className="th text-right">Missing</th><th className="th text-right">Training</th><th className="th text-right">Rise</th><th className="th" /></tr></thead>
               <tbody className="divide-y divide-slate-100">{m.data_quality.fields.map((f: M) => (
                 <tr key={f.field}><td className="td">{f.label}</td><td className="td text-right tabular-nums">{pctPoints(f.missing_pct)}</td>
