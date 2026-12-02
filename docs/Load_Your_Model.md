@@ -62,6 +62,36 @@ for name in ["readmission_model_v1.joblib", "holdout_test_cleaned.csv", "train_b
 
 The variable names in this code were checked against the notebook on 1 Dec 2026. If the notebook has changed since, check that `final_model`, `encoder`, `final_cols`, `X_raw_test` and `test_idx` still mean the same things.
 
+### Without connecting Google Drive
+
+The first cells connect Google Drive because cell 2 runs the team's EDA notebook from Drive, and that notebook reads the raw data from the Drive folder `Diabetes_Project`. To upload the files to the Colab session instead:
+
+1. Get a copy of `Diabetes_Readmission_Data_EDA.ipynb` from the team's Drive (`Colab Notebooks` folder). It is not on the laptop.
+2. In Colab, open the Files panel (the folder icon on the left) and upload the EDA notebook, `diabetic_data.csv` and `IDS_mapping.csv`. The two CSVs are on the laptop in the MAI 104 folder, under `diabetes+130-us+hospitals+for+years+1999-2008`. They land in `/content`.
+3. Skip cells 0 and 1. Replace cell 2 with this cell and run it:
+
+```python
+import json
+
+EDA = "/content/Diabetes_Readmission_Data_EDA.ipynb"
+DRIVE_FOLDER = "/content/drive/MyDrive/Diabetes_Project"
+
+cells = [c for c in json.load(open(EDA, encoding="utf-8"))["cells"] if c["cell_type"] == "code"]
+for n, cell in enumerate(cells):
+    lines = [l for l in "".join(cell["source"]).splitlines()
+             if "drive.mount" not in l and "import drive" not in l]
+    code = "\n".join(lines).replace(DRIVE_FOLDER, "/content")
+    if "/content/drive" in code:
+        raise RuntimeError(f"EDA code cell {n} still points at Drive. Change this path by hand:\n{code}")
+    if not get_ipython().run_cell(code).success:
+        raise RuntimeError(f"EDA code cell {n} failed. See the error above.")
+print("EDA notebook ran from uploaded files.")
+```
+
+4. Run the rest of the notebook as in Step 1. If a cell says a file is not found, the EDA notebook uses a different file name. Upload the file under the name the error shows.
+
+Uploaded files are deleted when the Colab session ends, so upload them again in a new session.
+
 ## Step 2. Match the library versions on the laptop
 
 The app is set up for LightGBM 4.6.0 and scikit-learn 1.6.1. Look at the `versions.json` Colab printed.
