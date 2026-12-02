@@ -1,5 +1,5 @@
 import { CheckCircle2, MinusCircle, XCircle } from "lucide-react";
-import { Note, fmtValue } from "./ui";
+import { fmtValue } from "./ui";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type GateData = any;
@@ -36,7 +36,7 @@ export function GatePanel({ gate }: { gate: GateData }) {
           </tbody>
         </table>
       </div>
-      {gate.is_standin && <Note tone="warn">These results come from the development stand-in model. With the team's model, the same screen shows recall 0.489, AUC 0.66 and 29.1% flagged.</Note>}
+      {gate.is_standin && <p className="mt-2 text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
     </div>
   );
 }

@@ -10,12 +10,12 @@ export default function SettingsHistoryPage() {
       {isLoading || !data ? <Loading /> : (
         <div className="card overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-slate-50"><tr><th className="th">Version</th><th className="th">Simulated time</th><th className="th">By</th><th className="th">{"<"}30 weight</th><th className="th">Change</th><th className="th">Reason</th><th className="th">Approval</th></tr></thead>
+            <thead className="bg-slate-50"><tr><th className="th">Version</th><th className="th">Time</th><th className="th">By</th><th className="th">{"<"}30 weight</th><th className="th">Change</th><th className="th">Reason</th><th className="th">Approval</th></tr></thead>
             <tbody className="divide-y divide-slate-100">{data.map((v) => (
               <tr key={v.version} className="align-top">
                 <td className="td font-mono">v{v.version}</td><td className="td whitespace-nowrap text-xs">{hourLabel(v.hour)}</td>
                 <td className="td text-xs">{v.by}</td><td className="td font-mono text-xs">{v.weight}</td>
-                <td className="td max-w-sm font-mono text-[11px] text-slate-600">{Object.keys(v.changes).length ? JSON.stringify(v.changes) : "Project defaults"}</td>
+                <td className="td max-w-sm font-mono text-[11px] text-slate-600">{Object.keys(v.changes).length ? JSON.stringify(v.changes).replace(/"simulation"/g, '"data"').replace(/"auto_reviewer"/g, '"covering_nurse_reviews"') : "Starting settings"}</td>
                 <td className="td text-xs">{v.reason}</td><td className="td text-xs">{v.approval_ref ?? ""}</td>
               </tr>
             ))}</tbody>

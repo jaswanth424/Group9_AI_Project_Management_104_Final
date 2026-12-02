@@ -11,7 +11,7 @@ const CATEGORIES = [
   { key: "other", label: "Other", hint: "Suggested severity: Medium." },
 ];
 
-/** Report a concern (brief module D). Available on every screen to every role. */
+/** Report a concern. Available on every screen to every role. */
 export function ConcernButton({ encounterId, label = "Report a concern", compact }: { encounterId?: number; label?: string; compact?: boolean }) {
   const { can } = useAuth();
   const [open, setOpen] = useState(false);

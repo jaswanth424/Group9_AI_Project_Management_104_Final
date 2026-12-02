@@ -5,14 +5,14 @@ import { ErrorText, Loading, Note, ReasonField, Section, hourLabel, useAction, u
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type A = any;
 
-export function StartingPoints() {
+export function SavedPoints() {
   const { data } = useApi<A[]>(["scenarios"], "/api/sim/scenarios");
   const act = useAction<unknown, A>();
   const [busy, setBusy] = useState<string | null>(null);
   if (!data) return <Loading />;
   return (
-    <Section title="Demo starting points">
-      <p className="mb-3 text-sm text-slate-600">Each one resets the simulation and the training results, then replays the steps through the same rules the screens use. Nothing in the audit log is removed.</p>
+    <Section title="Saved points">
+      <p className="mb-3 text-sm text-slate-600">Each one clears the current data and the training results, then replays the steps up to that date through the same rules the screens use. Nothing in the audit log is removed.</p>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {data.map((s) => (
           <div key={s.key} className="flex flex-col rounded-md border border-slate-200 p-3">
@@ -20,7 +20,7 @@ export function StartingPoints() {
             <p className="mt-1 flex-1 text-xs text-slate-600">{s.detail}</p>
             <button className="btn-primary mt-3 self-start" disabled={act.isPending}
               onClick={() => {
-                if (!window.confirm(`Load "${s.title}"? This clears the current run.`)) return;
+                if (!window.confirm(`Load "${s.title}"? This clears the current data.`)) return;
                 setBusy(s.key);
                 act.mutate({ path: `/api/sim/scenarios/${s.key}` }, { onSettled: () => setBusy(null) });
               }}>
@@ -35,7 +35,7 @@ export function StartingPoints() {
   );
 }
 
-export function SimSettings() {
+export function CoveringNurse() {
   const { data } = useApi<A>(["admin-settings"], "/api/admin/settings");
   const act = useAction();
   const [perDay, setPerDay] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export function SimSettings() {
   const s = data.data.simulation;
   const ar = s.auto_reviewer;
   return (
-    <Section title="Simulation settings">
+    <Section title="Covering nurse reviews" subtitle="Nurses on the other shifts review patients the day shift has not reached.">
       <form className="space-y-3" onSubmit={(e) => {
         e.preventDefault();
         act.mutate({ path: "/api/admin/simulation", body: {
@@ -56,16 +56,16 @@ export function SimSettings() {
       }}>
         <div className="flex flex-wrap items-end gap-4">
           <div><label className="label">Discharges per unit per day</label><input className="input w-28" type="number" min={1} max={60} value={perDay ?? s.discharges_per_unit_per_day} onChange={(e) => setPerDay(e.target.value)} /></div>
-          <div><label className="label">Simulated clinician agrees (%)</label><input className="input w-28" type="number" min={0} max={100} value={agree ?? Math.round(ar.agree_rate * 100)} onChange={(e) => setAgree(e.target.value)} /></div>
+          <div><label className="label">Agrees with the score (%)</label><input className="input w-28" type="number" min={0} max={100} value={agree ?? Math.round(ar.agree_rate * 100)} onChange={(e) => setAgree(e.target.value)} /></div>
           <div><label className="label">Review delay (hours)</label><input className="input w-28" type="number" min={1} max={72} value={delay ?? ar.delay_hours} onChange={(e) => setDelay(e.target.value)} /></div>
           <div className="w-80"><ReasonField value={reason} onChange={setReason} /></div>
           <button className="btn-primary" disabled={(perDay === null && agree === null && delay === null) || reason.trim().length < 3}>Save</button>
         </div>
       </form>
       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-sm">
-        <span>Simulated clinician (auto-reviewer) is <strong>{ar.enabled ? "on" : "off"}</strong>. It reviews scores shown in live mode, so clinical-use measures have data. Its reviews are marked as simulated.</span>
+        <span>Covering nurse reviews are <strong>{ar.enabled ? "on" : "off"}</strong>. They review patients whose scores are shown, between 07:00 and 19:00.</span>
         <button className="btn-secondary" onClick={() => {
-          const why = window.prompt("Reason (required)", ar.enabled ? "Staff will review by hand" : "Fill clinical-use measures");
+          const why = window.prompt("Reason (required)", ar.enabled ? "Day shift reviews by hand" : "Cover the other shifts");
           if (why && why.trim().length >= 3) act.mutate({ path: "/api/admin/simulation", body: { auto_reviewer_enabled: !ar.enabled, reason: why } });
         }}>Turn {ar.enabled ? "off" : "on"}</button>
       </div>
@@ -85,7 +85,7 @@ export function Faults() {
   const [secs, setSecs] = useState("12");
   if (!data || !units.data) return <Loading />;
   return (
-    <Section title="Fault and drift injection">
+    <Section title="Site faults" subtitle="Start a fault at a site to check that monitoring and incidents pick it up.">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => {
         e.preventDefault();
         act.mutate({ path: "/api/sim/faults", body: { site_id: site, kind, hours: hours ? Number(hours) : null,
@@ -96,7 +96,7 @@ export function Faults() {
         <div><label className="label">Lasts (hours, blank = until ended)</label><input className="input w-28" type="number" min={1} value={hours} onChange={(e) => setHours(e.target.value)} /></div>
         {kind === "missing_rise" && <div><label className="label">Fields missing (%)</label><input className="input w-24" type="number" min={5} max={90} value={rate} onChange={(e) => setRate(e.target.value)} /></div>}
         {kind === "slow_scoring" && <div><label className="label">Extra seconds per score</label><input className="input w-24" type="number" min={1} max={60} value={secs} onChange={(e) => setSecs(e.target.value)} /></div>}
-        <button className="btn-danger"><Zap className="h-4 w-4" />Inject</button>
+        <button className="btn-danger"><Zap className="h-4 w-4" />Start fault</button>
       </form>
       <p className="mt-2 text-xs text-slate-500">{data.kinds[kind]}. A site's feed must be on for its discharges to arrive. Start a site's feed on the Units tab of the Admin console.</p>
       <ErrorText error={act.error} />
@@ -122,8 +122,18 @@ export function LoadTest() {
         <button className="btn-secondary" disabled={act.isPending} onClick={() => act.mutate({ path: "/api/admin/load-test" })}><Gauge className="h-4 w-4" />{act.isPending ? "Running" : "Send 50 scoring requests at once"}</button>
         {act.data && <Note tone={act.data.passed ? "ok" : "danger"}>95% of {act.data.users} requests finished within {(act.data.p95_ms / 1000).toFixed(2)} s (limit {act.data.limit_ms / 1000} s). Slowest {(act.data.max_ms / 1000).toFixed(2)} s. {act.data.passed ? "Passed." : "Failed."}</Note>}
       </div>
-      <p className="mt-2 text-xs text-slate-500">Labs 5, 9 and 10: 95% of scores shown within 10 seconds with 50 users at once. Each request scores one patient with explanations. The result also shows on Monitoring.</p>
+      <p className="mt-2 text-xs text-slate-500">The target is 95% of scores shown within 10 seconds with 50 users at once. Each request scores one patient with explanations. The result also shows on Monitoring.</p>
       <ErrorText error={act.error} />
     </Section>
+  );
+}
+
+/** Faults and the load test, for checking that monitoring works. */
+export function TestTools() {
+  return (
+    <>
+      <Faults />
+      <LoadTest />
+    </>
   );
 }

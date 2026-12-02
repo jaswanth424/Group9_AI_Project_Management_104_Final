@@ -168,9 +168,9 @@ export default function IncidentsPage() {
   const critical = open.filter((i: A) => i.pause_required && i.paused_hour === null);
   return (
     <div className="max-w-6xl space-y-4">
-      <PageHeader title="Incidents and concerns" subtitle={`Simulated time ${hourLabel(data.hour)}. One business day is counted as 24 simulated hours.`}
+      <PageHeader title="Incidents and concerns" subtitle={`As of ${hourLabel(data.hour)}. Concerns are triaged within 1 business day.`}
         actions={data.can_manage && <button className="btn-secondary" onClick={() => setAdding(true)}>Log an incident</button>} />
-      {critical.length > 0 && <Note tone="danger">{critical.length} Critical incident{critical.length > 1 ? "s need" : " needs"} the score display paused within 1 hour of opening. If the simulation clock was running, it stopped when the incident opened.</Note>}
+      {critical.length > 0 && <Note tone="danger">{critical.length} Critical incident{critical.length > 1 ? "s need" : " needs"} the score display paused within 1 hour of opening.</Note>}
       <UnitControls units={data.units} canPause={data.can_pause} />
       <Tabs tabs={[{ key: "incidents", label: `Incidents (${open.length} open)` }, { key: "concerns", label: "Concerns" }]} value={tab} onChange={setTab} />
       {tab === "incidents" ? (data.incidents.length ? <div className="space-y-2">{data.incidents.map((i: A) => <IncidentRow key={i.id} i={i} canManage={data.can_manage} />)}</div>

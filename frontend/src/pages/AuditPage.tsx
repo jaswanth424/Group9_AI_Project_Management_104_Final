@@ -19,7 +19,7 @@ export default function AuditPage() {
   const { data, isLoading } = useApi<Entry[]>(["audit", q, action], `/api/audit?${params}`, 4000);
   return (
     <div className="max-w-7xl space-y-4">
-      <PageHeader title="Audit log" subtitle="Every score view, decision, mode change, pause, configuration change and export, with user, role and time. Read-only. A simulation reset does not clear it."
+      <PageHeader title="Audit log" subtitle="Every score view, decision, mode change, pause, configuration change and export, with user, role and time. Read-only."
         actions={<button className="btn-secondary" onClick={() => downloadUrl(`/api/audit?${params}&format=csv`)}><Download className="h-4 w-4" />Export CSV</button>} />
       <div className="flex flex-wrap gap-2">
         <div className="relative">
@@ -33,13 +33,11 @@ export default function AuditPage() {
       {isLoading || !data ? <Loading /> : (
         <div className="card overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-slate-50"><tr><th className="th">Run</th><th className="th">Simulated time</th><th className="th">Real time</th><th className="th">User</th><th className="th">Role</th><th className="th">Action</th><th className="th">Target</th><th className="th">Detail</th></tr></thead>
+            <thead className="bg-slate-50"><tr><th className="th">Time</th><th className="th">User</th><th className="th">Role</th><th className="th">Action</th><th className="th">Target</th><th className="th">Detail</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {data.map((a) => (
                 <tr key={a.id} className="align-top">
-                  <td className="td text-xs">{a.run_number}</td>
                   <td className="td whitespace-nowrap text-xs">{hourLabel(a.sim_hour)}</td>
-                  <td className="td whitespace-nowrap text-xs text-slate-500">{new Date(a.real_time).toLocaleTimeString()}</td>
                   <td className="td text-xs">{a.username}</td><td className="td text-xs">{a.role}</td>
                   <td className="td font-mono text-xs">{a.action}</td><td className="td text-xs">{a.target}</td>
                   <td className="td max-w-md truncate font-mono text-[11px] text-slate-500" title={JSON.stringify(a.detail)}>{Object.keys(a.detail).length ? JSON.stringify(a.detail) : ""}</td>
@@ -47,6 +45,7 @@ export default function AuditPage() {
               ))}
             </tbody>
           </table>
+          <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">Showing activity since Mon 5 Oct 2026. The CSV export has every entry.</p>
         </div>
       )}
     </div>

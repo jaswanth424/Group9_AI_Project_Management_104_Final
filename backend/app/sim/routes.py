@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..audit import log_action
+from ..dates import date_label
 from ..auth.deps import get_db, require, require_any
 from ..auth.permissions import Permission
 from ..models import FaultInjection, Site, User
@@ -63,7 +64,7 @@ def pause(request: Request, db: Session = Depends(get_db), user: User = Depends(
 @router.post("/speed")
 def speed(body: SpeedBody, request: Request, db: Session = Depends(get_db), user: User = Depends(control)):
     if body.hours_per_second not in ALLOWED_SPEEDS:
-        raise HTTPException(422, f"Speed must be one of {ALLOWED_SPEEDS} simulated hours per second")
+        raise HTTPException(422, f"Speed must be one of {ALLOWED_SPEEDS} hours per second")
     _engine(request).set_speed(body.hours_per_second)
     log_action(db, user, "sim.speed", detail={"hours_per_second": body.hours_per_second})
     return _engine(request).state()
@@ -75,7 +76,7 @@ def jump(body: JumpBody, request: Request, db: Session = Depends(get_db), user: 
         counts = _engine(request).jump_to_day(body.day)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    log_action(db, user, "sim.jump", f"day {body.day}", counts)
+    log_action(db, user, "sim.jump", date_label(body.day), counts)
     return {"state": _engine(request).state(), "counts": counts}
 
 

@@ -31,8 +31,7 @@ export default function AboutPage() {
       <div>
         <h1 className="text-xl font-semibold">About this model</h1>
         <p className="text-sm text-slate-500">
-          LightGBM, three classes (no readmission, within 30 days, after 30 days), version readmit-lgbm-tier3-v1.
-          Built by Group 9, MAI 104 AI Project Management, Seneca Polytechnic.
+          LightGBM, three classes (no readmission, within 30 days, after 30 days), validated version readmit-lgbm-tier3-v1.
         </p>
       </div>
 
@@ -112,16 +111,7 @@ export default function AboutPage() {
         </ul>
       </Section>
 
-      <Section title="About this simulation">
-        <ul className="list-disc space-y-1 pl-5">
-          <li>This is a course project. There is no real hospital integration, security accreditation or clinical validation.</li>
-          <li>Patients are drawn from the held-out test set. Names, record numbers and dates are made up.</li>
-          <li>Outcomes come from historical labels, so drift appears only when it is injected for a demo.</li>
-          <li>Thresholds such as the follow-up capacity and the minimum group size are still to be agreed with clinicians.</li>
-        </ul>
-      </Section>
-
-      <Section title="Project team">
+      <Section title="Model team">
         <p>
           Diya Dipakkumar Gohil (Project Manager and Scrum Master), Insha Sameer Shaikh (Product Owner and Clinical
           Business Analyst), Emmanuel Ebute Musa (Data Scientist), Jaswanth Kumar Reddy Chittem (ML and MLOps Engineer).

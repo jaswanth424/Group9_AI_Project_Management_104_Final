@@ -33,7 +33,7 @@ export default function MonitoringPage() {
           : "Revised targets in CR-001 are not approved yet, so most model measures show red against the original targets."}
         {" "}A measure turns red only when its whole uncertainty range misses the target.
       </Note>
-      {!m.enough && <Note>Not enough outcomes yet ({m.n_outcomes} arrived). Outcomes arrive 30 simulated days after discharge, so model measures appear after the first month.</Note>}
+      {!m.enough && <Note>Not enough outcomes yet ({m.n_outcomes} arrived). Outcomes arrive 30 days after discharge, so model measures appear after the first month.</Note>}
 
       {m.enough && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -76,7 +76,7 @@ export default function MonitoringPage() {
       {full && m.trend?.length > 1 && (
         <Section title="Rolling 30-day trend">
           <LineChart
-            xLabel="Simulated day (outcome arrival)" yMax={1}
+            xLabel="Outcome date" yMax={1}
             yFormat={(v) => `${Math.round(v * 100)}%`}
             series={[
               { key: "recall", label: "<30 recall", color: "#1f6b55", points: m.trend.map((p: M) => ({ x: p.day, y: p.recall })) },
@@ -159,7 +159,7 @@ export default function MonitoringPage() {
           sub={`${m.system.outage_hours} hours of outage in this window`} />
         <Stat label="Load test" value={m.system.load_test ? `${(m.system.load_test.p95_ms / 1000).toFixed(2)} s` : "Not run"}
           status={m.system.load_test ? (m.system.load_test.passed ? "green" : "red") : "na"}
-          sub={m.system.load_test ? `p95 with ${m.system.load_test.users} requests at once, ${hourLabel(m.system.load_test.hour)}` : "Run it from the Simulation page"} />
+          sub={m.system.load_test ? `p95 with ${m.system.load_test.users} requests at once, ${hourLabel(m.system.load_test.hour)}` : "Run it from Admin console, Data"} />
       </div>
 
       <Section title="Clinical use">
@@ -168,7 +168,7 @@ export default function MonitoringPage() {
           <Stat label="Alert volume" value={pctPoints(m.clinical.alert_volume_pct)} status={m.clinical.alert_volume_status}
             sub={`Expected ${m.clinical.expected_range[0].toFixed(0)}% to ${m.clinical.expected_range[1].toFixed(0)}% from the held-out test set`} />
           <Stat label="Override rate" value={pctPoints(m.clinical.override_rate)} status={m.clinical.override_status}
-            sub={m.clinical.override_change_points === null ? `${m.clinical.reviews} reviews (${m.clinical.simulated_reviews} simulated)` : `Change ${signed(m.clinical.override_change_points, 1)} pts on the previous 30 days`} />
+            sub={m.clinical.override_change_points === null ? `${m.clinical.reviews} reviews` : `Change ${signed(m.clinical.override_change_points, 1)} pts on the previous 30 days`} />
           <Stat label="Agreement with scores" value={pctPoints(m.clinical.agreement_rate)} status={m.clinical.agreement_status} sub={m.clinical.over_reliance_rule} />
           <Stat label="Flags reviewed" value={pctPoints(m.clinical.review_coverage_pct)} sub="Every flag is reviewed by a clinician" />
           <Stat label="Follow-up completion" value={pctPoints(m.clinical.follow_up_completion_pct)} sub="Follow-ups arranged more than 48 hours ago" />

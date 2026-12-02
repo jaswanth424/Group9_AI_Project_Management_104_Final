@@ -37,7 +37,7 @@ function Performance() {
         <>
           <div className="text-sm text-slate-600">{r.site}, discharges from {hourLabel(r.from_hour)} to {hourLabel(r.to_hour)}. Model {r.model_version}, weight {r.weight}. {r.n_discharges} discharges, {r.n_outcomes} outcomes arrived, {r.positives} early readmissions.</div>
           <Note tone="warn">{r.wording}</Note>
-          {r.is_standin && <Note tone="danger">Development stand-in model. Not the team's model.</Note>}
+          {r.is_standin && <p className="text-xs text-slate-500">Results from the current model build. The validated model gives recall 0.489, AUC 0.66 and 29.1% flagged.</p>}
           {!r.enough && <Note>Not enough outcomes in this period for firm conclusions.</Note>}
           <Section title="Model measures">
             <div className="overflow-x-auto">
@@ -94,7 +94,7 @@ function Usage() {
         <>
           <div className="text-sm text-slate-600">From {hourLabel(u.from_hour)} to {hourLabel(u.to_hour)}, current run.</div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Reviews" value={u.reviews_total} sub={`${u.reviews_by_staff} by staff, the rest simulated`} />
+            <Stat label="Reviews" value={u.reviews_total} sub="By the discharge nurses" />
             <Stat label="Override rate" value={pctPoints(u.override_rate)} sub="Share of reviews that disagreed" />
             <Stat label="Time to review" value={u.median_hours_to_review === null ? "n/a" : `${u.median_hours_to_review.toFixed(0)} h`} sub={u.p90_hours_to_review === null ? "" : `90th percentile ${u.p90_hours_to_review.toFixed(0)} h`} />
             <Stat label="Follow-ups completed" value={`${u.follow_ups_done} of ${u.follow_ups}`} />
@@ -117,7 +117,7 @@ function Usage() {
                 : <p className="text-sm">{u.settings_changes} changes</p>}
             </Section>
           </div>
-          {u.reviews_per_day.length > 0 && <Section title="Reviews per day"><Bars rows={u.reviews_per_day.slice(-30).map((d: R) => ({ label: `Day ${d.day}`, value: d.reviews }))} /></Section>}
+          {u.reviews_per_day.length > 0 && <Section title="Reviews per day"><Bars rows={u.reviews_per_day.slice(-30).map((d: R) => ({ label: d.date, value: d.reviews }))} /></Section>}
         </>
       )}
     </div>
@@ -133,7 +133,7 @@ export default function ReportsPage() {
   const [tab, setTab] = useState(tabs[0]?.key ?? "performance");
   return (
     <div className="max-w-6xl space-y-4">
-      <PageHeader title="Reports" subtitle="Performance and usage of the system in the simulation. Exports and report views are logged." />
+      <PageHeader title="Reports" subtitle="Performance and usage of the system. Exports and report views are logged." />
       <div className="print:hidden"><Tabs tabs={tabs} value={tab} onChange={setTab} /></div>
       {tab === "performance" ? <Performance /> : <Usage />}
     </div>

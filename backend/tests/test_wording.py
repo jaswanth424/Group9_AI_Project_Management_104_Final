@@ -67,3 +67,11 @@ def test_patient_record_has_plain_wording(client):
         r = client.get(f"/api/patients/{pid}")
         assert r.status_code == 200
         assert _bad(r.json()) == []
+
+
+def test_data_tab_has_plain_wording(client):
+    sign_in(client, "admin")
+    for path in ("/api/sim/summary", "/api/sim/faults", "/api/admin/settings"):
+        r = client.get(path)
+        assert r.status_code == 200, (path, r.text)
+        assert _bad(r.json()) == [], path

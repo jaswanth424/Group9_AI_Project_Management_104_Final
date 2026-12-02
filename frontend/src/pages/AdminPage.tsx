@@ -1,6 +1,8 @@
 import { RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth";
+import { useSearchParams } from "react-router-dom";
+import DataTab from "../components/DataTab";
 import { GatePanel } from "../components/Gate";
 import { ErrorText, Loading, Note, PageHeader, ReasonField, Section, StatusPill, Tabs, hourLabel, useAction, useApi } from "../components/ui";
 import { TradeoffChart, WeightNumbers } from "../components/Tradeoff";
@@ -124,7 +126,7 @@ function Rules() {
           <div className="w-96"><ReasonField value={resetReason} onChange={setResetReason} /></div>
           <button className="btn-danger" disabled={resetReason.trim().length < 3}>Reset all settings to defaults</button>
         </form>
-        <p className="mt-2 text-xs text-slate-500">Restores the weight 1.15 and every rule from the brief. The history is kept.</p>
+        <p className="mt-2 text-xs text-slate-500">Restores the weight 1.15 and every starting rule. The history is kept.</p>
       </Section>
     </div>
   );
@@ -229,7 +231,7 @@ function Users() {
         {act.data?.message && <p className="mt-2 text-sm text-emerald-700">{act.data.message}</p>}
         <p className="mt-2 text-xs text-slate-500">What each role can do is fixed in this version, so a change here cannot lock everyone out. You cannot disable yourself or change your own role.</p>
       </Section>
-      <Section title="Add a demo user">
+      <Section title="Add a user">
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: "/api/admin/users", body: { ...nu, site_id: bound(nu.role) ? nu.site_id : null } }, { onSuccess: () => setNu({ ...nu, username: "", display_name: "" }) }); }}>
           <div><label className="label">Name</label><input className="input w-48" value={nu.display_name} onChange={(e) => setNu({ ...nu, display_name: e.target.value })} /></div>
           <div><label className="label">Username</label><input className="input w-36" value={nu.username} onChange={(e) => setNu({ ...nu, username: e.target.value.toLowerCase() })} /></div>
@@ -237,7 +239,7 @@ function Users() {
           {bound(nu.role) && <div><label className="label">Site</label><select className="input w-56" value={nu.site_id} onChange={(e) => setNu({ ...nu, site_id: Number(e.target.value) })}>{data.sites.map((s: A) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>}
           <button className="btn-primary" disabled={nu.username.length < 3 || nu.display_name.length < 2}>Add user</button>
         </form>
-        <p className="mt-2 text-xs text-slate-500">New users get the demo password. Use fictional names only.</p>
+        <p className="mt-2 text-xs text-slate-500">New users get the starting password and should change it at first sign-in.</p>
       </Section>
     </div>
   );
@@ -251,17 +253,22 @@ export default function AdminPage() {
     can("sites.manage") && { key: "units", label: "Units" },
     can("clinical_options.edit") && { key: "clinical", label: "Clinical options" },
     can("users.manage") && { key: "users", label: "Users and roles" },
+    can("sim.control") && { key: "data", label: "Data" },
   ].filter(Boolean) as { key: string; label: string }[];
-  const [tab, setTab] = useState(tabs[0]?.key ?? "threshold");
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab");
+  const tab = asked && tabs.some((t) => t.key === asked) ? asked : (tabs[0]?.key ?? "threshold");
+  const setTab = (key: string) => setParams({ tab: key }, { replace: true });
   return (
     <div className="max-w-6xl space-y-4">
-      <PageHeader title="Admin console" subtitle="Every change makes a new numbered settings version with a required reason, and goes in the audit log. Simulation settings and fault injection are on the Simulation page. Reports have their own page." />
+      <PageHeader title="Admin console" subtitle="Every change makes a new numbered settings version with a required reason, and goes in the audit log. Reports have their own page." />
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       {tab === "threshold" && <Threshold />}
       {tab === "rules" && <Rules />}
       {tab === "units" && <Units />}
       {tab === "clinical" && <Clinical />}
       {tab === "users" && <Users />}
+      {tab === "data" && <DataTab />}
     </div>
   );
 }
