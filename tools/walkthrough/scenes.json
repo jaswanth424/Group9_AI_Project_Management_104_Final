@@ -144,12 +144,6 @@
    "say": "The audit log records every action as a plain sentence, with the time, the person, and their role."
   },
   {
-   "id": "reports",
-   "title": "Reports",
-   "body": "A performance report and a usage report for the project team, ready to download or print.",
-   "say": "And Reports gives the project team performance and usage reports."
-  },
-  {
    "id": "login3",
    "title": "Signing in",
    "body": "Priya Raman signs in again on the ward.",

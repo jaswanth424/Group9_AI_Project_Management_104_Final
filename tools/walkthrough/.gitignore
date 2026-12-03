@@ -9,3 +9,5 @@ cues.json
 durations.json
 fail.png
 tts.log
+frames-clean/
+frames-clean.txt

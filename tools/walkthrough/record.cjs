@@ -9,8 +9,10 @@ const ROOT = path.resolve(__dirname, "../..");
 const PW = JSON.parse(fs.readFileSync(ROOT + "/backend/app/seed_accounts.json", "utf8")).demo_password;
 const BASE = "http://127.0.0.1:8000";
 const OUT = __dirname;
-const FRAMES = path.join(OUT, "frames");
 const SHOTS = process.argv.includes("--shots");
+const CLEAN = process.argv.includes("--clean"); // no captions: same pacing, for a presenter to talk over
+const FRAMES_DIR = CLEAN ? "frames-clean" : "frames";
+const FRAMES = path.join(OUT, FRAMES_DIR);
 const OVERLAY = fs.readFileSync(path.join(OUT, "overlay.js"), "utf8");
 const SCENES = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(OUT, "scenes.json"), "utf8")).scenes.map((s) => [s.id, s]));
 const DUR = fs.existsSync(path.join(OUT, "durations.json")) ? JSON.parse(fs.readFileSync(path.join(OUT, "durations.json"), "utf8")) : {};
@@ -43,7 +45,7 @@ async function begin(id) {
   if (scene) await untilT(scene.start + scene.dwell);
   const s = SCENES[id];
   if (!s) throw new Error("no scene " + id);
-  if (!s.card) {
+  if (!s.card && !CLEAN) {
     if (captionOn) { await rec("hideCaption"); await wait(320); }
     await rec("caption", s.title, s.body, id.startsWith("login") ? "calc(44% + 48px)" : undefined);
     captionOn = true;
@@ -330,8 +332,6 @@ async function story() {
   await at(0.5);
   await scrollBy(300, 1200);
 
-  await click(nav("/reports"), { after: 1100 });
-  await begin("reports");
   await finish();
   await hideCaption();
   await signOut();
@@ -356,9 +356,9 @@ async function build() {
     list.push(`file '${frames[i].file.replace(/\\/g, "/")}'`, `duration ${Math.max(d, 0.001).toFixed(4)}`);
   }
   list.push(`file '${frames[frames.length - 1].file.replace(/\\/g, "/")}'`);
-  fs.writeFileSync(path.join(OUT, "frames.txt"), list.join("\n"));
+  fs.writeFileSync(path.join(OUT, CLEAN ? "frames-clean.txt" : "frames.txt"), list.join("\n"));
   const start = frames[0].t;
-  fs.writeFileSync(path.join(OUT, "cues.json"), JSON.stringify(cues.map((c) => ({ id: c.id, at: +(c.t - start).toFixed(3) })), null, 1));
+  if (!CLEAN) fs.writeFileSync(path.join(OUT, "cues.json"), JSON.stringify(cues.map((c) => ({ id: c.id, at: +(c.t - start).toFixed(3) })), null, 1));
   log(`frames ${frames.length}, length ${(end - start).toFixed(1)}s`);
 }
 
