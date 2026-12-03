@@ -1,0 +1,9 @@
+{
+  "_note": "Demo accounts for the simulation. All names are fictional. Change the password before the app is put online.",
+  "demo_password": "CedarValley-Demo-26",
+  "accounts": [
+    {"username": "nurse1", "display_name": "Priya Raman", "role": "nurse", "site": "CV"},
+    {"username": "nurse2", "display_name": "Tomas Lindqvist", "role": "nurse", "site": "CV"},
+    {"username": "admin", "display_name": "Daniel Brooks", "role": "sys_admin", "site": null}
+  ]
+}

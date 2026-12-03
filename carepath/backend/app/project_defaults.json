@@ -1,0 +1,62 @@
+{
+  "decision_weights": [1.0, 1.15, 1.0],
+
+  "notebook_test_results": {
+    "source": "Diabetes_ModelValidation (5).ipynb, held-out test set, weight 1.15",
+    "n": 20075,
+    "recall_lt30": 0.489,
+    "precision_lt30": 0.193,
+    "f1_lt30": 0.277,
+    "auc_lt30": 0.66,
+    "macro_auc": 0.666,
+    "macro_f1": 0.432,
+    "cv_macro_f1": 0.433,
+    "balanced_accuracy": 0.469,
+    "accuracy": 0.480,
+    "pct_flagged": 29.1
+  },
+
+  "rules": {
+    "response_time_p95_seconds": 10,
+    "response_time_concurrent_users": 50,
+    "missing_inputs_max_pct": 5,
+    "missing_inputs_rise_alert_points": 5,
+    "silent_coverage_min_pct": 99,
+    "silent_min_days": 28,
+    "alert_volume_tolerance_points": 5,
+    "over_reliance_agree_pct": 95,
+    "fairness_flag_gap_points": 5,
+    "fairness_pilot_red_gap_points": 10,
+    "min_group_size": 50,
+    "auroc_drop_trigger": 0.03,
+    "psi_max": 0.25,
+    "psi_key_predictors": ["number_inpatient", "number_emergency", "number_diagnoses",
+                           "time_in_hospital", "num_medications", "discharge_disposition", "age"],
+    "feed_failure_high_hours": 4,
+    "override_rate_change_points": 10,
+    "privacy_pause_hours": 1,
+    "critical_response_hours": 1,
+    "concern_triage_business_days": 1,
+    "concern_answer_business_days": 5,
+    "workload_max_hours_per_week": 24,
+    "budget_variance_report_pct": 10,
+    "risk_scale": {"low": [1, 4], "moderate": [5, 9], "high": [10, 16], "critical": [17, 25]}
+  },
+
+  "simulation": {
+    "discharges_per_unit_per_day": 20,
+    "discharge_hours": [8, 20],
+    "outcome_delay_hours": 720,
+    "pool_sizes": {"pilot": 8000, "rollout": 4000},
+    "auto_reviewer": {"enabled": false, "agree_rate": 0.85, "delay_hours": 4}
+  },
+
+  "units": {
+    "default_follow_up_capacity": 6
+  },
+
+  "clinical": {
+    "follow_up_types": ["Call within 48 hours", "Diabetes medicine review", "Diabetes clinic appointment", "Home care referral"],
+    "disagree_reasons": ["Clinical context not in data", "Data looks wrong", "Patient already has a plan", "Other"]
+  }
+}

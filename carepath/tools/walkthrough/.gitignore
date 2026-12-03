@@ -1,0 +1,14 @@
+frames/
+shots/
+explore/
+voice/
+*.mp4
+*.wav
+frames.txt
+cues.json
+durations.json
+fail.png
+tts.log
+frames-clean/
+frames-clean.txt
+node_modules/
