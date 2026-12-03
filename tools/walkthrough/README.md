@@ -1,11 +1,15 @@
 # Walkthrough video
 
-These scripts record the 3 to 4 minute CarePath walkthrough in a hidden browser. They never use the real mouse or keyboard.
+These scripts record the 5 minute CarePath walkthrough in a hidden browser and add a voice-over. They never use the real mouse or keyboard.
+
+`scenes.json` holds every scene: the caption title and text, and the line the narrator says. Each scene stays on screen until its narration has finished and its caption has had time to be read (about 200 words a minute).
 
 1. Start the app on port 8000.
-2. Run `node record.cjs` from this folder. It loads the live point, plays the nurse and admin story with captions, and writes the frames and `frames.txt`. Add `--shots` for a quick check with one still per caption.
-3. Turn the frames into a video with ffmpeg (the copy that comes with CapCut works):
+2. `python tts.py` makes one voice clip per scene in `voice/` with the Microsoft Edge voice Ava (`pip install edge-tts`). The text is sent to Microsoft's online speech service. It writes `durations.json`. To redo only some lines, name them: `python tts.py intro outro`.
+3. `node record.cjs` loads the live point, plays the nurse and admin story, and writes the frames, `frames.txt` and `cues.json` (when each scene starts). Add `--shots` for a quick check with one still per scene.
+4. Make the captioned video with ffmpeg (the copy that comes with CapCut works):
    `ffmpeg -f concat -safe 0 -i frames.txt -vf "fps=60,format=yuv420p" -c:v h264_nvenc -cq 20 CarePath_Walkthrough.mp4`
-4. Run `node reset.cjs` to put the app back at the live point.
+5. `python mix.py CarePath_Walkthrough.mp4 CarePath_Walkthrough_Narrated.mp4` lays each voice clip at its scene and adds the voice track.
+6. `node reset.cjs` puts the app back at the live point.
 
-The scripts need ffmpeg on the PATH and `playwright-core` (run `npm install playwright-core` in this folder). The captions are in `record.cjs` and the cursor, captions and title cards are drawn by `overlay.js`.
+The scripts need ffmpeg on the PATH and `playwright-core` (run `npm install playwright-core` in this folder). The cursor, captions and title cards are drawn by `overlay.js`.

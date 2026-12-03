@@ -1,0 +1,170 @@
+{
+ "voice": "en-US-AvaMultilingualNeural",
+ "rate": "+0%",
+ "scenes": [
+  {
+   "id": "intro",
+   "card": true,
+   "say": "This is CarePath, a discharge dashboard for adults with diabetes. It ranks which patients going home are most likely to come back within thirty days, and shows why, so the team can plan follow-up before they leave."
+  },
+  {
+   "id": "part1",
+   "card": true,
+   "say": "First, the discharge nurse, Priya Raman, on Medicine 4B."
+  },
+  {
+   "id": "login1",
+   "title": "Signing in",
+   "body": "Priya Raman signs in with a hospital username and password. What each person sees depends on their role.",
+   "say": "Priya signs in with her own hospital account. What she sees depends on her role."
+  },
+  {
+   "id": "home",
+   "title": "Priya's shift page",
+   "body": "Reviews still to do today, calls assigned to her and any overdue calls. Below are the next patients to review.",
+   "say": "Her overview is her shift page: reviews still to do today, calls assigned to her, and anything overdue. Below are the next patients to review."
+  },
+  {
+   "id": "worklist",
+   "title": "Discharge overview",
+   "body": "Who is going home today, how many are in the High band, reviews done and follow-up call slots left.",
+   "say": "The discharge overview shows the whole unit at a glance. Who is going home today, how many are in the High band, and how many call slots are left."
+  },
+  {
+   "id": "queue",
+   "title": "The discharge queue",
+   "body": "Pending reviews come first, ranked by score. Each row shows the band and the factor that moved the score most.",
+   "say": "Pending reviews come first, highest scores at the top. Each row shows the risk band and the factor that moved the score most."
+  },
+  {
+   "id": "patient",
+   "title": "Patient discharge summary",
+   "body": "The band and score, why this patient ranks here, facts from the record and points to confirm before discharge.",
+   "say": "Selecting a patient opens the discharge summary. Samuel Pereira is in the High band, with a score of 36. The score ranks patients for review. It is not a chance of readmission. The panel explains why this patient ranks here, and what to confirm before discharge."
+  },
+  {
+   "id": "disagree",
+   "title": "A reason is needed to disagree",
+   "body": "The nurse decides. If the nurse disagrees with the score, the review cannot be saved without a reason.",
+   "say": "The nurse always makes the call. This patient is going to another care facility that will manage the follow-up, so Priya disagrees. She can't save without a reason, so she picks one, and saves."
+  },
+  {
+   "id": "arrange",
+   "title": "Arranging follow-up",
+   "body": "The next patient opens. The nurse sets the priority, the type of follow-up and who makes the call.",
+   "say": "The next patient opens straight away. This time Priya arranges follow-up. She sets the priority, picks a call within 48 hours, and assigns it to herself."
+  },
+  {
+   "id": "saved",
+   "title": "Saved to the plan",
+   "body": "The review is recorded and the call joins the follow-up plan. The count of reviews to do drops by one.",
+   "say": "The call joins the follow-up plan, and her count of reviews to do drops by one."
+  },
+  {
+   "id": "manual",
+   "title": "Entering a discharge by hand",
+   "body": "For a patient with diabetes who is missing from the record feed. Only patients with diabetes can be scored.",
+   "say": "If a patient is missing from the record feed, Priya can enter the discharge by hand. She fills in what differs from the defaults, and confirms the patient has diabetes, because the model only scores patients with diabetes."
+  },
+  {
+   "id": "scored",
+   "title": "Scored straight away",
+   "body": "The patient joins the queue with a band, a score and the reasons, tagged as entered by hand.",
+   "say": "The patient is scored straight away, and tagged as entered by hand."
+  },
+  {
+   "id": "followups",
+   "title": "Follow-up plan",
+   "body": "The call list for the unit. Each call has a priority, a type and the person who makes it.",
+   "say": "The follow-up plan is the unit's call list. Each call has a priority, a type, and a person who makes it."
+  },
+  {
+   "id": "calls",
+   "title": "Logging a call",
+   "body": "No answer keeps the call open and records the attempt. Reaching the patient marks the follow-up done.",
+   "say": "If nobody answers, the attempt is logged and the call stays open. When she reaches the patient, the follow-up is done."
+  },
+  {
+   "id": "concern",
+   "title": "Reporting a concern",
+   "body": "Any nurse can raise a concern. A patient safety concern opens a Critical incident for the administrator.",
+   "say": "Any nurse can report a concern. A patient safety concern opens a Critical incident for the administrator right away."
+  },
+  {
+   "id": "part2",
+   "card": true,
+   "say": "Now the system administrator, Daniel Brooks, who looks after the model, incidents, and settings."
+  },
+  {
+   "id": "login2",
+   "title": "Signing in",
+   "body": "Daniel Brooks signs in with a hospital username and password. What each person sees depends on their role.",
+   "say": "Daniel signs in, and sees a different set of screens."
+  },
+  {
+   "id": "adminhome",
+   "title": "Administrator overview",
+   "body": "What needs attention, model health beside the test-set baseline, and the units at each site.",
+   "say": "His overview shows what needs attention, the model's health next to its test-set results, and the status of each unit."
+  },
+  {
+   "id": "incident",
+   "title": "A Critical incident",
+   "body": "The patient safety concern opened a Critical incident. The score display on the unit must be paused within one hour.",
+   "say": "Priya's concern is here as a Critical incident. The score display on her unit must be paused within one hour."
+  },
+  {
+   "id": "paused",
+   "title": "Scores paused",
+   "body": "Medicine 4B now shows the pause with its reason. The incident records that the display was paused within the hour.",
+   "say": "Daniel pauses the scores and gives a reason. The incident records that it was done within the hour."
+  },
+  {
+   "id": "monitoring",
+   "title": "Monitoring",
+   "body": "Each measure uses only the outcomes that have arrived, with its 95% range and the test-set baseline beside it.",
+   "say": "Monitoring tracks the model as real outcomes arrive, with each measure shown against its test-set baseline."
+  },
+  {
+   "id": "fairness",
+   "title": "Fairness",
+   "body": "Recall and the share flagged by age band, sex and race, so a gap between groups is seen early.",
+   "say": "Fairness breaks results down by age band, sex, and race, so a gap between groups shows up early."
+  },
+  {
+   "id": "weight",
+   "title": "The decision weight",
+   "body": "Moving the weight shows how recall, precision and the share flagged would change on the test set, before anything is applied.",
+   "say": "In the admin console, Daniel can try out the decision weight. Moving it shows how recall, precision, and the share flagged would change, before anything is applied."
+  },
+  {
+   "id": "audit",
+   "title": "Audit log",
+   "body": "Every step in this walkthrough is recorded as a plain sentence with the time, the person and their role.",
+   "say": "The audit log records every action as a plain sentence, with the time, the person, and their role."
+  },
+  {
+   "id": "reports",
+   "title": "Reports",
+   "body": "A performance report and a usage report for the project team, ready to download or print.",
+   "say": "And Reports gives the project team performance and usage reports."
+  },
+  {
+   "id": "login3",
+   "title": "Signing in",
+   "body": "Priya Raman signs in again on the ward.",
+   "say": "Back to Priya."
+  },
+  {
+   "id": "ward",
+   "title": "Back on the ward",
+   "body": "Priya now sees that the scores are paused and why. Patients still get the usual discharge care while the scores are hidden.",
+   "say": "On the ward, she now sees that the scores are paused, and why. Every patient still gets the usual discharge care."
+  },
+  {
+   "id": "outro",
+   "card": true,
+   "say": "That's CarePath. The score helps the team decide who to review first. The nurse always decides the follow-up."
+  }
+ ]
+}
