@@ -8,7 +8,7 @@ Built by Group 9 for MAI 104 AI Project Management at Seneca Polytechnic.
 
 ## Who did what
 
-The data exploration (EDA), preprocessing, and model development and evaluation were done by our team. That work is in [Group9_AI_Project_Management_104_Final](Group9_AI_Project_Management_104_Final), which holds the model notebook and the dataset. We compared multinomial logistic regression, LightGBM and CatBoost with five-fold cross-validation grouped by patient, and chose a class-weighted LightGBM model. On the held-out test set it reaches recall 0.489 and precision 0.193 for readmission within 30 days, and flags 29.1% of patients.
+The data exploration (EDA), preprocessing, and model development and evaluation were done by our team. That work is in the [main folder of this repository](..), which holds the model notebook and the dataset. We compared multinomial logistic regression, LightGBM and CatBoost with five-fold cross-validation grouped by patient, and chose a class-weighted LightGBM model. On the held-out test set it reaches recall 0.489 and precision 0.193 for readmission within 30 days, and flags 29.1% of patients.
 
 The app was developed with the help of AI. It is meant to showcase the model working in a discharge setting: how a nurse would see the scores, review patients and plan follow-up calls, and how an administrator would monitor the model, check fairness and respond to concerns.
 
