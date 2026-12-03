@@ -1,15 +1,76 @@
-# CarePath: Readmission Risk Dashboard (Simulation)
+# CarePath: Readmission Risk Dashboard
 
-A simulated version of the Group 9 (MAI 104) early hospital readmission risk dashboard for adults with diabetes. It runs the team's LightGBM model on held-out patients inside a simulated hospital with a clock, two roles (the discharge nurse and the system administrator), monitoring, fairness, incidents and an admin console.
+CarePath is a discharge dashboard for adults with diabetes. It ranks the patients going home by how likely they are to come back to hospital within 30 days, shows the reasons behind each score, and helps the discharge nurse plan follow-up before the patient leaves. A system administrator watches how the model performs once it is in use.
 
-**Simulation only. Not for clinical use.**
+Built by Group 9 for MAI 104 AI Project Management at Seneca Polytechnic.
 
-The screens read like a tool in use at the hospital and do not say they are a simulation (owner ruling, 2 Dec 2026). This README and the team documents still describe it as one. [docs/Screen_Guide.md](docs/Screen_Guide.md) describes every screen for the submission.
+**Not for clinical use.** The hospital, units, staff and patient names are made up. The patients are held-out records from the [Diabetes 130-US Hospitals for Years 1999-2008](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008) dataset.
+
+## Who did what
+
+The data exploration (EDA), preprocessing, and model development and evaluation were done by our team. That work is in [Group9_AI_Project_Management_104_Final](Group9_AI_Project_Management_104_Final), which holds the model notebook and the dataset. We compared multinomial logistic regression, LightGBM and CatBoost with five-fold cross-validation grouped by patient, and chose a class-weighted LightGBM model. On the held-out test set it reaches recall 0.489 and precision 0.193 for readmission within 30 days, and flags 29.1% of patients.
+
+The app was developed with the help of AI. It is meant to showcase the model working in a discharge setting: how a nurse would see the scores, review patients and plan follow-up calls, and how an administrator would monitor the model, check fairness and respond to concerns.
+
+## Screenshots
+
+### Discharge nurse
+
+**Sign in.** Each person signs in with a username and password, and their role decides which screens they see.
+
+![Sign in](docs/screenshots/sign-in.png)
+
+**Shift overview.** Reviews still to do today, calls assigned to the nurse, and the next patients to review.
+
+![Nurse overview](docs/screenshots/nurse-overview.png)
+
+**Discharge overview.** Today's numbers, the discharge queue ranked by score, and the selected patient's summary side by side.
+
+![Discharge overview](docs/screenshots/discharge-overview.png)
+
+**Patient record.** The risk band and score, why the patient ranks where they do, the factors that moved the score, and every input the model used.
+
+![Patient record](docs/screenshots/patient-record.png)
+
+**Follow-up plan.** The unit's call list, with a priority, a follow-up type and the person who makes each call.
+
+![Follow-up plan](docs/screenshots/follow-up-plan.png)
+
+**Entering a discharge by hand.** For a patient with diabetes who is missing from the record feed. The patient is scored as soon as the entry is saved.
+
+![Enter a discharge by hand](docs/screenshots/manual-entry.png)
+
+### System administrator
+
+**Administrator overview.** What needs attention, model health next to the test-set baseline, and the status of each unit.
+
+![Administrator overview](docs/screenshots/admin-overview.png)
+
+**Monitoring.** Each measure uses only the outcomes that have arrived, with its 95% range and the test-set baseline beside it.
+
+![Monitoring](docs/screenshots/monitoring.png)
+
+**Fairness.** Recall and the share flagged by age band, sex and race, so a gap between groups shows up early.
+
+![Fairness](docs/screenshots/fairness.png)
+
+**Admin console.** Moving the decision weight shows how recall, precision and the share flagged would change, before anything is applied.
+
+![Admin console](docs/screenshots/admin-console.png)
+
+**Audit log.** Every action is recorded as a plain sentence with the time, the person and their role.
+
+![Audit log](docs/screenshots/audit-log.png)
+
+## Documents
 
 - Design: [docs/Implementation_Plan.md](docs/Implementation_Plan.md)
+- Every screen described: [docs/Screen_Guide.md](docs/Screen_Guide.md)
 - Demo script: [docs/Demo_Script.md](docs/Demo_Script.md)
 - Decisions made during the build: [docs/Build_Notes.md](docs/Build_Notes.md)
 - Putting the team's model on the app: [docs/Load_Your_Model.md](docs/Load_Your_Model.md)
+
+The screens read like a tool in use at a hospital and do not mention that the setting is simulated. The team documents still describe it as a simulation.
 
 ## Quick start on this laptop
 
