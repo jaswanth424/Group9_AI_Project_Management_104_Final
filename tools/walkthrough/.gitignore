@@ -11,3 +11,4 @@ fail.png
 tts.log
 frames-clean/
 frames-clean.txt
+node_modules/
