@@ -23,7 +23,7 @@ RUN mkdir -p data && chown -R app /home/app
 USER app
 
 # Served over HTTPS by the host. Quick sign-in stays on so an audience can switch roles with one click.
-# Set RSIM_QUICK_SIGNIN=0 to require passwords, and RSIM_DEMO_PASSWORD to replace the published one.
-ENV RSIM_COOKIE_SECURE=1 RSIM_QUICK_SIGNIN=1 RSIM_FRONTEND_DIST=/home/app/frontend/dist PORT=7860
+# Everyone signs in with a username and password. Set RSIM_DEMO_PASSWORD to replace the published one.
+ENV RSIM_COOKIE_SECURE=1 RSIM_FRONTEND_DIST=/home/app/frontend/dist PORT=7860
 EXPOSE 7860
 CMD ["sh", "-c", "python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port ${PORT}"]

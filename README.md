@@ -21,7 +21,7 @@ Needs Python 3.13 and Node.js.
 
 This sets up anything missing, builds the front end and opens http://localhost:8000. Use `-Fresh` for a clean database before a demo, and `-Network` to let other devices on the same Wi-Fi open it.
 
-The sign-in page lists the demo accounts: two discharge nurses and the system administrator. The demo password is in `backend/app/seed_accounts.json`.
+Sign in with a username and password. The accounts are two discharge nurses (`nurse1` Priya Raman, `nurse2` Tomas Lindqvist) and the system administrator (`admin` Daniel Brooks). All three share the password in `backend/app/seed_accounts.json`.
 
 ## What is in the app
 
@@ -64,7 +64,7 @@ The `Dockerfile` builds one container that serves the whole app. It suits Huggin
 2. In the Space settings, add a secret `RSIM_DEMO_PASSWORD` so the password in this repository does not work there.
 3. Share the direct app link (ending in `.hf.space`), not the Space page. Browsers can block sign-in cookies inside the Space page's frame.
 
-Quick sign-in stays on in the container so an audience can switch accounts in one click. Anyone with the link can then act as the admin, which is fine for synthetic data. Set `RSIM_QUICK_SIGNIN=0` to require passwords. The database resets when the host restarts.
+Everyone signs in with a username and password. The database resets when the host restarts.
 
 ## Running for development
 
@@ -104,7 +104,7 @@ Environment variables, all optional:
 |---|---|---|
 | `RSIM_ARTIFACTS_DIR` | `backend/artifacts` | Where the model files are |
 | `RSIM_DB_URL` | `sqlite:///backend/data/readmission_sim.db` | Database |
-| `RSIM_QUICK_SIGNIN` | `1` | One-click demo sign-in |
+| `RSIM_QUICK_SIGNIN` | `0` | One-click sign-in route, used by the tests only |
 | `RSIM_DEMO_PASSWORD` | from `seed_accounts.json` | Password given to demo accounts when the database is created |
 | `RSIM_COOKIE_SECURE` | `0` | Set to `1` when served over HTTPS |
 | `RSIM_SEED` | `42` | Seed for the simulation |

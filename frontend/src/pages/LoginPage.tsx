@@ -1,13 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Building2, HeartPulse, LogIn } from "lucide-react";
+import { Building2, HeartPulse, LogIn } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { api, ApiError, type DemoAccount, type Me } from "../api";
+import { api, ApiError, type Me } from "../api";
 import { useAuth } from "../auth";
-
-
-function initials(name: string) {
-  return name.replace("Dr. ", "").split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase();
-}
 
 export default function LoginPage() {
   const { signedIn } = useAuth();
@@ -15,29 +9,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const demo = useQuery({
-    queryKey: ["demo-accounts"],
-    queryFn: () => api<DemoAccount[]>("/api/auth/demo-accounts").catch(() => [] as DemoAccount[]),
-  });
-
-  async function run(action: () => Promise<Me>) {
+  async function submit(e: FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      signedIn(await action());
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Sign-in failed. Check the username and password.");
+      signedIn(await api<Me>("/api/auth/login", { method: "POST", body: { username, password } }));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Sign-in failed. Check the username and password.");
     } finally {
       setBusy(false);
     }
   }
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    void run(() => api<Me>("/api/auth/login", { method: "POST", body: { username, password } }));
-  }
-
-  const accounts = demo.data ?? [];
   return (
     <div className="flex min-h-screen flex-col bg-canvas lg:flex-row">
       <aside className="flex flex-col justify-between bg-forest px-8 py-8 text-[#e6efe8] lg:w-[44%] lg:px-14 lg:py-12">
@@ -63,33 +47,13 @@ export default function LoginPage() {
       </aside>
 
       <main className="flex flex-1 items-start justify-center px-6 py-10 lg:items-center lg:px-12">
-        <div className="w-full max-w-xl">
-          {accounts.length > 0 && (
-            <section>
-              <h2 className="text-[22px] font-semibold text-slate-900">Recent on this workstation</h2>
-              <p className="mt-1 text-sm text-slate-500">Choose your name to sign in.</p>
-              <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                {accounts.map((a) => (
-                  <button key={a.username} disabled={busy}
-                    onClick={() => void run(() => api<Me>("/api/auth/quick-signin", { method: "POST", body: { username: a.username } }))}
-                    className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition-colors hover:border-brand-300 hover:bg-mint-soft disabled:opacity-60">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600 group-hover:bg-white">{initials(a.display_name)}</span>
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span className="block truncate text-sm font-medium text-slate-900">{a.display_name}</span>
-                      <span className="block truncate text-xs text-slate-500">{a.role_label}{a.site_name ? `, ${a.site_name}` : ""}</span>
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-slate-300 group-hover:text-brand-600" aria-hidden />
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <form onSubmit={submit} className={`card space-y-4 p-6 ${accounts.length ? "mt-8" : ""}`}>
+        <div className="w-full max-w-md">
+          <form onSubmit={(e) => void submit(e)} className="card space-y-4 p-6">
             <div>
-              <h2 className="text-[16px] font-semibold">Sign in with your hospital account</h2>
+              <h2 className="text-[22px] font-semibold text-slate-900">Sign in</h2>
+              <p className="mt-1 text-sm text-slate-500">Use your hospital username and password.</p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-3">
               <div>
                 <label className="label" htmlFor="username">Username</label>
                 <input id="username" className="input" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />

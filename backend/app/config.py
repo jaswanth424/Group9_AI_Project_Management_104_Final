@@ -18,7 +18,7 @@ class AppSettings:
         "RSIM_ARTIFACTS_DIR", BACKEND_DIR / "artifacts")))
     db_url: str = field(default_factory=lambda: os.environ.get(
         "RSIM_DB_URL", f"sqlite:///{BACKEND_DIR / 'data' / 'readmission_sim.db'}"))
-    quick_signin: bool = field(default_factory=lambda: _flag("RSIM_QUICK_SIGNIN", True))
+    quick_signin: bool = field(default_factory=lambda: _flag("RSIM_QUICK_SIGNIN", False))
     cookie_secure: bool = field(default_factory=lambda: _flag("RSIM_COOKIE_SECURE", False))
     seed: int = field(default_factory=lambda: int(os.environ.get("RSIM_SEED", "42")))
     start_runner: bool = field(default_factory=lambda: _flag("RSIM_START_RUNNER", True))

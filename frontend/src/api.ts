@@ -68,14 +68,6 @@ export interface Status {
   unit: { id: number; name: string; mode: "silent" | "live" | "paused"; site: string; pause_reason: string | null } | null;
 }
 
-export interface DemoAccount {
-  username: string;
-  display_name: string;
-  role: string;
-  role_label: string;
-  site_name: string | null;
-}
-
 export interface SiteSummary {
   site_id: number;
   site: string;

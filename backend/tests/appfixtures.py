@@ -11,6 +11,8 @@ ROLES_TO_USER = {"nurse": "nurse1", "sys_admin": "admin"}
 
 
 def make_app(artifacts_dir, tmp_path, **overrides):
+    # Tests sign in through the quick route to save typing. The app itself has it off.
+    overrides.setdefault("quick_signin", True)
     settings = AppSettings(artifacts_dir=artifacts_dir, db_url=f"sqlite:///{tmp_path / 'app.db'}",
                            start_runner=False, frontend_dist=tmp_path / "no-dist", **overrides)
     return create_app(settings)

@@ -1,6 +1,6 @@
 # Demo Script: CarePath
 
-This script walks through the dashboard as it is used at Cedar Valley Hospital, from hidden scoring to scores on the ward and a concern. It takes about 10 minutes. Two kinds of staff use it: the discharge nurse and the system administrator. To switch person, open the menu under your name at the bottom of the side menu, pick "Sign out", then pick the next person under "Recent on this workstation".
+This script walks through the dashboard as it is used at Cedar Valley Hospital, from hidden scoring to scores on the ward and a concern. It takes about 10 minutes. Two kinds of staff use it: the discharge nurse and the system administrator. To switch person, open the menu under your name at the bottom of the side menu, pick "Sign out", then sign in as the next person with their username and password (`nurse1`, `nurse2` or `admin`, password in `backend/app/seed_accounts.json`).
 
 The screens do not say the app is a simulation. This script is for the team. The hospital, staff and patients are fictional. Until the team's model files are loaded, the admin's test-set results, Monitoring and Reports screens carry one grey line giving the validated results. [Load_Your_Model.md](Load_Your_Model.md) explains how to load the model. [Screen_Guide.md](Screen_Guide.md) describes every screen.
 

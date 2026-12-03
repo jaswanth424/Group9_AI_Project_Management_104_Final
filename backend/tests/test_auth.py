@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.auth.deps import COOKIE
+from app.config import AppSettings
 from app.models import AuthSession, User
 from app.seed import ACCOUNTS_FILE
 
@@ -96,6 +97,11 @@ def test_logout_ends_session(client):
     client.cookies.clear()
     client.cookies.set(COOKIE, token)
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_quick_signin_is_off_unless_switched_on(monkeypatch):
+    monkeypatch.delenv("RSIM_QUICK_SIGNIN", raising=False)
+    assert AppSettings().quick_signin is False
 
 
 def test_quick_signin_off_404(artifacts_dir, tmp_path):

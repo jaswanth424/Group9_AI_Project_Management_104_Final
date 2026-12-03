@@ -17,7 +17,7 @@ Dates are always in the past. The hospital clock cannot run beyond the present d
 
 - **Who:** everyone.
 - **What it is for:** signing in on a ward computer.
-- **Headings:** "Recent on this workstation" lists the people who use this computer. One click signs them in. "Sign in with your hospital account" takes a username and password.
+- **Headings:** "Sign in" takes a hospital username and password. There are no one-click accounts.
 
 ## Discharge nurse
 
